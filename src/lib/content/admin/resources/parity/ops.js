@@ -6,7 +6,7 @@
  */
 export const resources = {
   "shipping.delhivery": {
-    title: "Delhivery Orders",
+    title: "Delivery Orders",
     description: "Shipments booked on Delhivery. A cancelled_at date shows the shipment as Cancelled.",
     permission: "shipping.delhivery",
     search: "Waybill, order ID, invoice or vendor ID",
@@ -112,7 +112,7 @@ export const resources = {
     search: "AWB/LR, carrier or order",
     exportable: true,
     filters: [{ key: "mode", label: "Mode", options: ["Courier", "Surface cargo", "PTL", "FTL", "Transporter"] }],
-    tabs: { field: "status", values: ["Created", "Pickup scheduled", "Picked", "In transit", "Delayed", "Out for delivery", "Delivered", "RTO"] },
+    tabs: { field: "status", values: ["Created", "Pickup scheduled", "Picked", "In transit", "Delayed", "Out for delivery", "Delivered", "RTO", "Lost", "Damaged", "Cancelled"] },
     defaultSort: "id:desc",
     columns: [
       { key: "orderNumber", label: "Order", type: "mono", href: "/admin/b2b/orders/{orderId}" },

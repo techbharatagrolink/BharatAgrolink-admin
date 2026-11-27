@@ -9,12 +9,7 @@ import { parityResources, parityRoutes } from "./parity";
 import { portResources, portRoutes } from "./port";
 import { sellerServiceResources } from "./seller-services";
 
-/**
- * Declarative list screens. A resource describes columns, filters, actions and
- * forms; the generic ResourcePage renders it and the resource service applies
- * actions on the server, so the client only ever sends an action id.
- */
-export const resources = {
+const registry = {
   ...coreResources,
   ...catalogResources,
   ...orderResources,
@@ -26,6 +21,19 @@ export const resources = {
   ...portResources,
   ...sellerServiceResources,
 };
+
+/**
+ * Declarative list screens. A resource describes columns, filters, actions and
+ * forms; the generic ResourcePage renders it and the resource service applies
+ * actions on the server, so the client only ever sends an action id.
+ *
+ * Every list is exportable (CSV of all rows matching the filters, for super admins
+ * only): the admin API's resource engine serves GET <path>/export for each of them.
+ * A resource opts out with `exportable: false`.
+ */
+export const resources = Object.fromEntries(
+  Object.entries(registry).map(([key, resource]) => [key, resource.exportable === undefined ? { ...resource, exportable: true } : resource]),
+);
 
 /** Admin route → resource key, for routes rendered by the generic page. */
 export const resourceRoutes = {
@@ -102,9 +110,19 @@ export const resourceRoutes = {
   "/admin/b2b/quotations": "b2b.quotations",
   "/admin/b2b/orders": "b2b.orders",
   "/admin/b2b/payments": "b2b.payments",
+  "/admin/b2b/receivables": "b2b.receivables",
+  "/admin/b2b/credit-requests": "b2b.creditRequests",
   "/admin/b2b/settlements": "b2b.settlements",
   "/admin/b2b/claims": "b2b.claims",
   "/admin/b2b/alerts": "b2b.alerts",
+  "/admin/b2b/sku-links": "b2b.skuLinks",
+  "/admin/b2b/audit-log": "b2b.auditLog",
+  "/admin/b2b/pricing-rules": "b2b.pricingRules",
+  "/admin/b2b/approval-tiers": "b2b.approvalTiers",
+  "/admin/b2b/pricing-rule-history": "b2b.pricingRuleVersions",
+  "/admin/b2b/policy-decisions": "b2b.policyDecisions",
+  "/admin/b2b/packing-versions": "b2b.packagingVersions",
+  "/admin/b2b/jobs": "b2b.jobs",
   "/admin/bulk-orders": "bulk",
   "/admin/bulk-orders/warehouses": "bulk.warehouses",
 

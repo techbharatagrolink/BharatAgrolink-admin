@@ -465,6 +465,36 @@
 .ui-stagger > :nth-child(5) { animation-delay: 140ms; }
 .ui-stagger > :nth-child(n + 6) { animation-delay: 175ms; }
 
+/* Quick pop-in for things that appear on click (chips, added rows, opened panels). */
+@keyframes ui-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ui-pop {
+  animation: ui-pop 0.18s ease-out both;
+}
+
+/* Phone bottom sheets slide up from the bottom edge. */
+@keyframes ui-sheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.ui-sheet {
+  animation: ui-sheet 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
 /* Skeleton shimmer (replaces a flat pulse). */
 @keyframes ui-shimmer {
   from {
@@ -508,6 +538,8 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   .ui-stagger > *,
+  .ui-pop,
+  .ui-sheet,
   .ui-shimmer,
   .ui-indeterminate {
     animation: none;
@@ -523,6 +555,82 @@ html {
   width: 100%;
 }
 
+.ba-grid .ag-header-cell-label {
+  width: 100%;
+  overflow: visible;
+}
+
+.ba-grid .ag-header-cell-text {
+  overflow: visible;
+  white-space: nowrap;
+}
+
+/* Tablet widths (grid shown from 768px): tighter cell and header padding so more columns fit before
+   the grid scrolls sideways; desktop keeps the roomier Zoho-style spacing. */
+@media (max-width: 1279px) {
+  .ba-grid .ag-row .ag-cell,
+  .ba-grid .ag-header .ag-header-cell {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+/* Tablets (and other touch screens): keep the grid's horizontal scrollbar visible while sliding sideways.
+   Touch browsers use overlay scrollbars that AG Grid fades out; this gives it a fixed, visible bar. */
+@media (max-width: 1279px), (hover: none) {
+  .ba-grid .ag-body-horizontal-scroll,
+  .ba-grid .ag-body-horizontal-scroll.ag-scrollbar-invisible {
+    min-height: 10px;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .ba-grid .ag-horizontal-left-spacer,
+  .ba-grid .ag-horizontal-right-spacer {
+    min-height: 10px;
+  }
+
+  .ba-grid .ag-body-horizontal-scroll-viewport {
+    min-height: 10px;
+    overflow-x: scroll;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  .ba-grid .ag-body-horizontal-scroll-viewport::-webkit-scrollbar {
+    -webkit-appearance: none;
+    height: 8px;
+  }
+
+  .ba-grid .ag-body-horizontal-scroll-viewport::-webkit-scrollbar-track {
+    background: var(--surface-muted);
+    border-radius: 9999px;
+  }
+
+  .ba-grid .ag-body-horizontal-scroll-viewport::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border-radius: 9999px;
+  }
+}
+
+/* S.No. column: slim padding so the narrow column still fits "S.No." and 4-digit row numbers. */
+.ba-grid .ag-header .ag-header-cell.ba-serial,
+.ba-grid .ag-row .ag-cell.ba-serial {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.ba-grid .ag-header-cell.ba-serial .ag-header-cell-comp-wrapper {
+  justify-content: center;
+}
+
+/* Header tools — filter (horizontal bars) and column menu (⋮): always visible on every column. */
+.ba-grid .ag-header-cell .ba-col-menu {
+  opacity: 1;
+  visibility: visible;
+}
+
 /* Selectors carry ".ag-row" so they outrank AG Grid's theme CSS, which is injected after this file. */
 /* Zoho Books-style rows: every cell top-aligned so multi-line values line up on their first line. */
 .ba-grid .ag-row .ag-cell {
@@ -530,6 +638,12 @@ html {
   align-items: flex-start;
   line-height: 1.45;
   overflow: hidden;
+}
+
+/* Finance Report (orders): fixed-height rows, so values sit in the middle of the row and stay on one line. */
+.ba-grid.ba-report-grid .ag-row .ag-cell {
+  align-items: center;
+  white-space: nowrap;
 }
 
 /* AG Grid wraps auto-height cells in .ag-cell-wrapper/.ag-cell-value: keep them inside the cell. */
@@ -549,7 +663,12 @@ html {
   overflow-wrap: break-word;
 }
 
-/* Resize handle: hidden like Zoho Books, shown only while hovering a header so columns stay resizable. */
+/* Column divider: a short vertical line at every header edge (it is also the resize handle), with the
+   filter / ⋮ buttons beside it; it darkens on hover to show the column can be resized. */
+.ba-grid .ag-header .ag-header-cell .ag-header-cell-resize::after {
+  background-color: var(--line);
+}
+
 .ba-grid .ag-header .ag-header-cell:hover .ag-header-cell-resize::after {
   background-color: var(--line-strong);
 }
@@ -633,5 +752,74 @@ html {
   select,
   textarea {
     font-size: var(--fs-input);
+  }
+}
+
+/* ---- Phone button rows (table toolbars, page header actions) --------------------------------
+   On phones the buttons sit in one even row of equal-width buttons instead of wrapping unevenly.
+   Wider pieces (filter groups, inputs, forms) take a full row. Below 360px the small icons hide
+   so three buttons still fit on one line. Tablet and desktop are unchanged. */
+@media (max-width: 639.98px) {
+  /* Only rows that actually hold buttons/links (a text-only slot, e.g. a month label, stays as it is). */
+  .ba-phone-actions:has(> button, > a, > .relative > button) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr));
+    gap: 0.375rem;
+    width: 100%;
+  }
+  .ba-phone-actions > * {
+    width: 100%;
+    min-width: 0;
+  }
+  .ba-phone-actions > div:not(.relative),
+  .ba-phone-actions > input,
+  .ba-phone-actions > form {
+    grid-column: 1 / -1;
+  }
+  .ba-phone-actions > button,
+  .ba-phone-actions > a,
+  .ba-phone-actions > .relative > button {
+    width: 100%;
+    padding-inline: 0.5rem;
+  }
+}
+/* Only rows of three or more buttons drop their icons on very narrow screens; two always fit. */
+@media (max-width: 359.98px) {
+  .ba-phone-actions:has(> :nth-child(3)) > button > svg:not(.animate-spin),
+  .ba-phone-actions:has(> :nth-child(3)) > a > svg,
+  .ba-phone-actions:has(> :nth-child(3)) > .relative > button > svg {
+    display: none;
+  }
+}
+
+/* Phones: date / month boxes use less inner padding so "dd-mm-yyyy" fits beside the calendar icon,
+   even when two of them share a row. */
+@media (max-width: 639.98px) {
+  input[type="date"],
+  input[type="month"] {
+    padding-inline: 0.5rem;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="month"]::-webkit-calendar-picker-indicator {
+    margin-inline-start: 2px;
+    padding: 0;
+  }
+}
+
+/* Phones: placeholder hints are a size smaller than typed text so they fit in half-width boxes
+   ("Search Order ID", "Customer Name"), and end with an ellipsis if they still do not fit. Typed
+   text stays 16px, so iPhones do not zoom in on focus (only the input font size triggers that). */
+@media (max-width: 639.98px) {
+  input::placeholder,
+  textarea::placeholder {
+    font-size: 0.875rem;
+  }
+  input:placeholder-shown {
+    text-overflow: ellipsis;
+  }
+  /* Date / month boxes: their "dd-mm-yyyy" text is the browser date display, not a placeholder. */
+  input[type="date"]::-webkit-datetime-edit,
+  input[type="month"]::-webkit-datetime-edit {
+    font-size: 0.875rem;
   }
 }
