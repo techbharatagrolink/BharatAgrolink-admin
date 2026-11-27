@@ -121,3 +121,8 @@ export async function runProductCheckAction() {
 export async function recalcReadinessAction() {
   return seoWrite("edit", "readiness/recalculate");
 }
+
+/** Links recent orders to the website visit they came from, now (it also runs every hour; database only). */
+export async function runAttributionAction() {
+  return seoWrite("edit", "organic-commerce/run");
+}
