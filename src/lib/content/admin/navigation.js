@@ -43,6 +43,21 @@ export const navigation = [
         ],
       },
       {
+        // Behaviour Analytics (/admin/analytics API). admin_menus rows: API migration
+        // 2026-11-27-102-analytics-admin-menu.sql. Every screen shares the menu link behaviour_analytics.php.
+        key: "behaviour-analytics",
+        label: "Behaviour Analytics",
+        icon: "FileBarChart",
+        children: [
+          { key: "analytics-overview", label: "Behaviour Overview", href: "/admin/analytics", page: "behaviour_analytics.php", permission: "analytics", icon: "LayoutDashboard" },
+          { key: "analytics-visitors", label: "Visitor Journey", href: "/admin/analytics/visitors", page: "behaviour_analytics.php", permission: "analytics", icon: "UsersRound" },
+          { key: "analytics-funnel", label: "Conversion Funnel", href: "/admin/analytics/funnel", page: "behaviour_analytics.php", permission: "analytics", icon: "Target" },
+          { key: "analytics-products", label: "Product Performance", href: "/admin/analytics/products", page: "behaviour_analytics.php", permission: "analytics", icon: "Package" },
+          { key: "analytics-customers", label: "Customer Segments", href: "/admin/analytics/customers", page: "behaviour_analytics.php", permission: "analytics", icon: "UsersRound" },
+          { key: "analytics-retention", label: "Customer Retention", href: "/admin/analytics/retention", page: "behaviour_analytics.php", permission: "analytics", icon: "History" },
+        ],
+      },
+      {
         key: "decision-control",
         label: "Decision & Control",
         icon: "Gauge",

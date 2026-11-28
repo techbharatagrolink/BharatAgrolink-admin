@@ -1,0 +1,152 @@
+import Link from "next/link";
+import { Route, Search } from "lucide-react";
+import { loadAnalytics } from "@/lib/services/admin/analytics";
+import { formatDateTime, formatNumber } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Card, CardHeader } from "@/components/ui/card";
+import { MiniTable } from "@/components/admin/dashboard/range-switch";
+import { AnalyticsLoadState, DEVICE_LABELS, LocationCell, RangeNote, Tip, analyticsPage, locationText, rangeParams, sourceLabel } from "@/components/admin/analytics/analytics-parts";
+
+export const metadata = { title: "Visitor Journey" };
+
+const TYPES = [
+  { value: "all", label: "All Visitors" },
+  { value: "customers", label: "Logged-in Customers" },
+  { value: "anonymous", label: "Anonymous Visitors" },
+];
+
+const journeyHref = (id) => `/admin/analytics/visitors/${encodeURIComponent(id)}`;
+
+/** Visitor Journey: every visitor of the period; open one to see their complete journey. */
+export default async function VisitorJourneyListPage({ searchParams }) {
+  const sp = (await searchParams) ?? {};
+  const page = await analyticsPage({ screen: "visitors", title: "Visitor Journey", description: "Every visitor in the selected period. Open a visitor to see each visit and every action they took, in order.", searchParams: sp });
+  if (page.denied) return page.denied;
+
+  const type = TYPES.some((t) => t.value === sp.type) ? sp.type : "all";
+  const q = typeof sp.q === "string" ? sp.q.slice(0, 100) : "";
+  const pageNo = Math.max(1, Number(sp.page) || 1);
+  const result = await loadAnalytics(page.user, "visitors", { ...rangeParams(sp), q: q || undefined, type, page: pageNo });
+  const blocked = AnalyticsLoadState({ result, what: "visitors" });
+  if (blocked)
+    return (
+      <>
+        {page.header(null)}
+        {blocked}
+      </>
+    );
+
+  const { range, total, visitors, pageSize } = result.data;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const link = (changes) => {
+    const params = new URLSearchParams({ from: range.from, to: range.to, type, ...(q ? { q } : {}), ...changes });
+    for (const [k, v] of [...params]) if (!v || (k === "type" && v === "all") || (k === "page" && v === "1")) params.delete(k);
+    return `/admin/analytics/visitors?${params}`;
+  };
+
+  return (
+    <>
+      {page.header(range)}
+      <RangeNote range={{ ...range, comparison: null }} />
+
+      <Card>
+        <form method="get" action="/admin/analytics/visitors" className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
+          <input type="hidden" name="from" value={range.from} />
+          <input type="hidden" name="to" value={range.to} />
+          {type !== "all" && <input type="hidden" name="type" value={type} />}
+          <label className="flex min-w-64 flex-1 flex-col gap-1 text-xs font-medium text-ink-soft">
+            Search visitor
+            <input
+              name="q"
+              defaultValue={q}
+              placeholder="Customer name, mobile number, customer ID or visitor ID"
+              className="h-9 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink outline-none focus:border-brand-600"
+            />
+          </label>
+          <Button type="submit" size="md" variant="primary">
+            <Search className="size-4" aria-hidden />
+            Search
+          </Button>
+          {q && (
+            <ButtonLink href={link({ q: "" })} size="md" variant="ghost">
+              Clear
+            </ButtonLink>
+          )}
+        </form>
+        <div className="flex flex-wrap items-center gap-1 px-4 py-2" role="group" aria-label="Visitor type">
+          {TYPES.map((t) => (
+            <ButtonLink key={t.value} href={link({ type: t.value, page: "1" })} size="xs" variant={type === t.value ? "primary" : "outline"} aria-pressed={type === t.value}>
+              {t.label}
+            </ButtonLink>
+          ))}
+          <span className="ml-auto text-xs text-ink-muted">
+            {formatNumber(total)} visitor{total === 1 ? "" : "s"} · most recent first
+          </span>
+        </div>
+        <MiniTable
+          columns={[
+            {
+              key: "visitor",
+              label: "Visitor",
+              render: (r) => (
+                <Link href={journeyHref(r.visitorId)} className="font-medium text-brand-700 hover:underline">
+                  {r.name || (r.customerId ? "Customer (name not set)" : "Anonymous Visitor")}
+                </Link>
+              ),
+              exportValue: (r) => r.name || (r.customerId ? "Customer" : "Anonymous"),
+            },
+            { key: "type", label: "Visitor Type", render: (r) => <Badge tone={r.customerId ? "success" : "neutral"}>{r.customerId ? "Customer" : "Anonymous"}</Badge>, exportValue: (r) => (r.customerId ? "Customer" : "Anonymous") },
+            { key: "mobile", label: "Mobile", render: (r) => (r.mobile ? <span className="tabular">{r.mobile}</span> : <span className="text-ink-muted">{r.customerId ? "—" : "Not logged in"}</span>), exportValue: (r) => r.mobile ?? "" },
+            { key: "location", label: "Location", wrap: true, render: (r) => <LocationCell location={r.location} />, exportValue: (r) => (r.location ? `${locationText(r.location)} (${r.location.source})` : "") },
+            { key: "sessions", label: "Visits", render: (r) => formatNumber(r.sessions) },
+            { key: "pageViews", label: "Pages Viewed", render: (r) => formatNumber(r.pageViews) },
+            { key: "productViews", label: "Products Viewed", render: (r) => formatNumber(r.productViews) },
+            { key: "searches", label: "Searches", render: (r) => formatNumber(r.searches) },
+            { key: "cartAdds", label: "Cart Adds", render: (r) => formatNumber(r.cartAdds) },
+            { key: "orders", label: "Orders", render: (r) => (r.orders ? <span className="font-medium text-success-ink">{formatNumber(r.orders)}</span> : "0"), exportValue: (r) => r.orders },
+            { key: "device", label: "Device", render: (r) => DEVICE_LABELS[r.device] ?? r.device ?? "—", exportValue: (r) => DEVICE_LABELS[r.device] ?? r.device ?? "" },
+            { key: "source", label: "Traffic Source", render: (r) => sourceLabel(r.source), exportValue: (r) => sourceLabel(r.source) },
+            { key: "firstSeen", label: "First Visit", render: (r) => formatDateTime(r.firstSeen), exportValue: (r) => r.firstSeen },
+            { key: "lastSeen", label: "Last Activity", render: (r) => formatDateTime(r.lastSeen), exportValue: (r) => r.lastSeen },
+            { key: "customerId", label: "Customer ID", render: (r) => r.customerId ?? "—" },
+            { key: "visitorId", label: "Visitor ID", render: (r) => <span className="font-mono text-xs">{r.visitorId}</span>, exportValue: (r) => r.visitorId },
+            {
+              key: "open",
+              label: "Actions",
+              export: false,
+              render: (r) => (
+                <ButtonLink href={journeyHref(r.visitorId)} variant="outline" size="xs" title="See this visitor's journey">
+                  <Route className="size-3.5" aria-hidden />
+                  View Journey
+                </ButtonLink>
+              ),
+            },
+          ]}
+          rows={visitors.map((v) => ({ id: v.visitorId, ...v }))}
+          empty={q ? "No visitor matches this search in the selected period." : "No visitors in the selected period."}
+          exportName={page.exportable ? "visitors" : undefined}
+        />
+        {pages > 1 && (
+          <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2 text-sm">
+            <span className="text-ink-muted">
+              Page {pageNo} of {pages}
+            </span>
+            <span className="flex gap-1">
+              <ButtonLink href={link({ page: String(pageNo - 1) })} size="xs" variant="outline" aria-disabled={pageNo <= 1} className={pageNo <= 1 ? "pointer-events-none opacity-50" : ""}>
+                Previous
+              </ButtonLink>
+              <ButtonLink href={link({ page: String(pageNo + 1) })} size="xs" variant="outline" aria-disabled={pageNo >= pages} className={pageNo >= pages ? "pointer-events-none opacity-50" : ""}>
+                Next
+              </ButtonLink>
+            </span>
+          </div>
+        )}
+        <Tip>
+          Click a visitor or View Journey to see each visit and every action in order. Mobile and delivery location are shown for logged-in customers
+          (full number for super admins only); for anonymous visitors the location comes from a pincode they checked or, approximately, their internet connection.
+        </Tip>
+      </Card>
+    </>
+  );
+}
