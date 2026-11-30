@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Lock, Paperclip, SendHorizontal, Settings, X } from "lucide-react";
+import { Loader2, Lock, Paperclip, Pencil, SendHorizontal, Settings, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Select } from "@/components/ui/form";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { formatPhpDate } from "@/lib/format";
-import { ticketMessageAction, updateTicketAction } from "@/lib/actions/admin/workflows";
+import { deleteTicketMessageAction, editTicketMessageAction, ticketMessageAction, updateTicketAction } from "@/lib/actions/admin/workflows";
 
 /* Ticket detail widgets, as PHP support/admin_ticket_details.php. */
 
@@ -157,10 +158,88 @@ function useLiveTicket(realtime) {
   }, [key, cluster, channel, event, router]);
 }
 
-function MessageBubble({ message: m, mine }) {
-  const bubble = m.internal ? "ml-auto border border-[#ffe69c] bg-[#fff5c4]" : mine ? "ml-auto rounded-tr-none bg-[#d9fdd3]" : "mr-auto rounded-tl-none bg-white";
+/** Edit box for one message: starts from its text; Enter saves, Shift+Enter new line, Esc cancels. */
+function MessageEditor({ message: m, bubble, onCancel, onSave, saving }) {
+  const [draft, setDraft] = useState(m.message);
+  const draftRef = useRef(null);
+  useEffect(() => {
+    const box = draftRef.current;
+    if (!box) return;
+    box.focus();
+    box.setSelectionRange(box.value.length, box.value.length);
+  }, []);
+  useEffect(() => {
+    const box = draftRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${Math.min(box.scrollHeight, 240)}px`;
+  }, [draft]);
+  const save = () => draft.trim() && onSave(m.id, draft);
   return (
-    <li className={cn("relative mb-2 w-fit max-w-[85%] rounded-lg px-3 py-2 text-[0.95rem] leading-snug text-[#111b21] shadow-[0_1px_2px_rgba(0,0,0,0.1)]", bubble)}>
+    <li className={cn("relative mb-2 w-full max-w-[85%] rounded-lg px-3 py-2 text-[0.95rem] text-[#111b21] shadow-[0_1px_2px_rgba(0,0,0,0.1)]", bubble)}>
+      <textarea
+        ref={draftRef}
+        value={draft}
+        rows={1}
+        maxLength={MAX_MESSAGE}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") return onCancel();
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            save();
+          }
+        }}
+        aria-label="Edit message"
+        className="block w-full resize-none rounded border border-[#008069]/40 bg-white/80 px-2 py-1 leading-snug outline-none focus:border-[#008069]"
+      />
+      <div className="mt-1.5 flex justify-end gap-2 text-xs">
+        <button type="button" onClick={onCancel} disabled={saving} className="rounded px-2 py-1 text-[#54656f] hover:bg-black/5">
+          Cancel
+        </button>
+        <button type="button" onClick={save} disabled={saving || !draft.trim()} className="flex items-center gap-1 rounded bg-[#008069] px-2.5 py-1 font-medium text-white hover:bg-[#006d5b] disabled:bg-[#ccc]">
+          {saving && <Loader2 className="size-3 animate-spin" aria-hidden />} Save
+        </button>
+      </div>
+    </li>
+  );
+}
+
+/*
+ * One chat bubble. An admin's own message (any admin's for a super admin) opens an Edit / Delete menu on click or
+ * right click; Edit swaps the text for MessageEditor.
+ */
+function MessageBubble({ message: m, mine, manageable, menuOpen, onMenu, editing, onEdit, onCancelEdit, onSave, onDelete, saving }) {
+  const bubble = m.internal ? "ml-auto border border-[#ffe69c] bg-[#fff5c4]" : mine ? "ml-auto rounded-tr-none bg-[#d9fdd3]" : "mr-auto rounded-tl-none bg-white";
+
+  const openMenu = (event) => {
+    if (!manageable || editing) return;
+    if (event.target.closest("a, button, textarea")) return;
+    if (event.type === "click" && window.getSelection()?.toString()) return; // selecting text to copy
+    event.preventDefault();
+    onMenu(menuOpen ? null : m.id);
+  };
+
+  if (editing) return <MessageEditor message={m} bubble={bubble} onCancel={onCancelEdit} onSave={onSave} saving={saving} />;
+
+
+  return (
+    <li
+      onClick={openMenu}
+      onContextMenu={openMenu}
+      title={manageable ? "Click to edit or delete" : undefined}
+      className={cn("relative mb-2 w-fit max-w-[85%] rounded-lg px-3 py-2 text-[0.95rem] leading-snug text-[#111b21] shadow-[0_1px_2px_rgba(0,0,0,0.1)]", bubble, manageable && "cursor-pointer")}
+    >
+      {menuOpen && (
+        <div role="menu" className="absolute top-1 right-full z-30 mr-1.5 w-32 overflow-hidden rounded-md border border-[#dee2e6] bg-white py-1 text-sm shadow-lg">
+          <button type="button" role="menuitem" onClick={() => onEdit(m.id)} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[#111b21] hover:bg-[#f0f2f5]">
+            <Pencil className="size-3.5" aria-hidden /> Edit
+          </button>
+          <button type="button" role="menuitem" onClick={() => onDelete(m)} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-red-600 hover:bg-red-50">
+            <Trash2 className="size-3.5" aria-hidden /> Delete
+          </button>
+        </div>
+      )}
       {m.internal && (
         <div className="mb-1 flex items-center gap-1 border-b border-[#ffc107] pb-1 text-xs font-bold text-[#cc9a06]">
           <Lock className="size-3" aria-hidden /> INTERNAL
@@ -183,6 +262,7 @@ function MessageBubble({ message: m, mine }) {
 
 /** The WhatsApp-style chat: header, messages, image attach with preview, internal-note switch, send. */
 export function TicketChat({ id, subject, requesterName, messages, viewer, realtime, canReply }) {
+  const router = useRouter();
   const { notify } = useToast();
   const [text, setText] = useState("");
   const [internal, setInternal] = useState(false);
@@ -192,12 +272,61 @@ export function TicketChat({ id, subject, requesterName, messages, viewer, realt
   const [busy, startBusy] = useTransition();
   const bodyRef = useRef(null);
   const fileRef = useRef(null);
+  const [menuFor, setMenuFor] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const [changing, startChange] = useTransition();
+  // Edits / deletes this tab made, shown until the refreshed page has them.
+  const [changed, setChanged] = useState({});
   useLiveTicket(realtime);
 
   // Server rows win; a message this tab just sent shows until the refreshed page includes it.
   const known = new Set(messages.map((m) => String(m.id)));
-  const shown = [...messages, ...sent.filter((m) => !known.has(String(m.id)))];
+  const shown = [...messages, ...sent.filter((m) => !known.has(String(m.id)))]
+    .filter((m) => !changed[m.id]?.deleted)
+    .map((m) => (changed[m.id]?.message != null ? { ...m, message: changed[m.id].message } : m));
   const isMine = (m) => m.senderType === "admin" && viewer?.id != null && String(m.senderId) === String(viewer.id);
+  // Own messages, or any admin's for a super admin (the API checks the same).
+  const canManage = (m) => m.senderType === "admin" && (isMine(m) || Boolean(viewer?.superAdmin));
+
+  useEffect(() => {
+    if (menuFor == null) return;
+    const close = (event) => !event.target.closest?.('[role="menu"]') && setMenuFor(null);
+    const onKey = (event) => event.key === "Escape" && setMenuFor(null);
+    const timer = setTimeout(() => document.addEventListener("click", close), 0);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("click", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuFor]);
+
+  const saveEdit = (messageId, draft) =>
+    startChange(async () => {
+      const r = await editTicketMessageAction(id, messageId, draft);
+      if (!r?.ok) {
+        notify({ message: r?.message || "Could not edit the message.", tone: "error" });
+        return;
+      }
+      setChanged((c) => ({ ...c, [messageId]: { message: r.item?.message ?? draft.trim() } }));
+      setEditingId(null);
+      router.refresh();
+    });
+
+  const confirmDelete = () =>
+    startChange(async () => {
+      const target = deleting;
+      const r = await deleteTicketMessageAction(id, target.id);
+      if (!r?.ok) {
+        notify({ message: r?.message || "Could not delete the message.", tone: "error" });
+        return;
+      }
+      setChanged((c) => ({ ...c, [target.id]: { deleted: true } }));
+      setDeleting(null);
+      notify({ message: "Message deleted.", tone: "success" });
+      router.refresh();
+    });
 
   useEffect(() => {
     const el = bodyRef.current;
@@ -300,7 +429,26 @@ export function TicketChat({ id, subject, requesterName, messages, viewer, realt
 
       <ol ref={bodyRef} className="relative z-10 min-h-0 flex-1 overflow-y-auto p-5" aria-label="Messages" aria-live="polite">
         {shown.map((m) => (
-          <MessageBubble key={m.id} message={m} mine={isMine(m)} />
+          <MessageBubble
+            key={m.id}
+            message={m}
+            mine={isMine(m)}
+            manageable={canReply && canManage(m)}
+            menuOpen={menuFor === m.id}
+            onMenu={setMenuFor}
+            editing={editingId === m.id}
+            onEdit={(messageId) => {
+              setMenuFor(null);
+              setEditingId(messageId);
+            }}
+            onCancelEdit={() => setEditingId(null)}
+            onSave={saveEdit}
+            onDelete={(msg) => {
+              setMenuFor(null);
+              setDeleting(msg);
+            }}
+            saving={changing}
+          />
         ))}
       </ol>
 
@@ -352,6 +500,16 @@ export function TicketChat({ id, subject, requesterName, messages, viewer, realt
           </button>
         </form>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        onClose={() => !changing && setDeleting(null)}
+        onConfirm={confirmDelete}
+        loading={changing}
+        title="Delete this message?"
+        description={`"${String(deleting?.message ?? "").slice(0, 120)}${String(deleting?.message ?? "").length > 120 ? "…" : ""}" will be removed from the chat for the admin team and the ${requesterName ? requesterName : "requester"} too. This cannot be undone.`}
+        confirmLabel="Delete"
+      />
     </section>
   );
 }
