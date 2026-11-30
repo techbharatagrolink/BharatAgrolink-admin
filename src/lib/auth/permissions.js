@@ -26,9 +26,16 @@ export function canExport(user) {
   return Boolean(user?.role?.superAdmin || user?.superAdmin);
 }
 
-/** Orders Report (/admin/orders/report) export: super admins and the "Admin" role. */
+/** Staff accounts (admin_login.seller_id) that may also export the Orders Report: Piyush Saxena's two logins. */
+const ORDER_REPORT_EXPORTERS = new Set([54, 57]);
+
+/** Orders Report (/admin/orders/report) export: super admins, the "Admin" role and ORDER_REPORT_EXPORTERS. */
 export function canExportOrderReport(user) {
-  return canExport(user) || String(user?.role?.name ?? "").trim().toLowerCase() === "admin";
+  return (
+    canExport(user) ||
+    String(user?.role?.name ?? "").trim().toLowerCase() === "admin" ||
+    ORDER_REPORT_EXPORTERS.has(Number(user?.id))
+  );
 }
 
 export const EXPORT_DENIED = "Only a super admin can export data.";
