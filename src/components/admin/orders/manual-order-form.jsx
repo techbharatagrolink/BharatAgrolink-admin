@@ -130,7 +130,7 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
         if (lookedUpRef.current !== code) return;
         if (!data || data.ok === false || !data.found) {
           leadShippingRef.current = null;
-          setLeadInfo({ status: "missing" });
+          setLeadInfo({ status: "idle" });
           return;
         }
         leadShippingRef.current = data.shipping || null;
@@ -144,7 +144,19 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
             if (match) chooseCustomer(match);
           });
         } else {
-          setNewCustomer((form) => ({ ...form, fullname: data.leadName || data.shipping?.name || "", phone: digits(data.mobile, 10) }));
+          const ship = data.shipping || {};
+          setNewCustomer((form) => ({
+            ...form,
+            fullname: data.leadName || ship.name || "",
+            phone: digits(data.mobile, 10),
+            alternatePhone: digits(ship.alternateMobile, 10) || form.alternatePhone,
+            address1: ship.address1 || form.address1,
+            address2: ship.address2 || form.address2,
+            pincode: digits(ship.pincode, 6) || form.pincode,
+            postOffice: ship.postOffice || form.postOffice,
+            city: ship.city || form.city,
+            state: ship.state || form.state,
+          }));
           setCustomerModal(true);
         }
       });
@@ -781,25 +793,10 @@ function blankCustomer() {
   };
 }
 
-const LEAD_SOURCE = {
-  lead: "address saved on the lead",
-  order: "address from the last order of this mobile",
-  "lead-partial": "no saved address - fill it in",
-};
-
-/** What the lead code lookup found; edits made below are saved to the lead when the order is created. */
+/** One short line when the lead code filled the form; nothing while looking up or when the lead is unknown. */
 function LeadStatus({ info }) {
-  if (info.status === "idle") return null;
-  if (info.status === "loading") return <p className="mt-1 text-xs text-ink-muted">Looking up the lead…</p>;
-  if (info.status === "missing") return <p className="mt-1 text-xs text-danger-ink">Lead not found.</p>;
-  const ship = info.shipping;
-  const source = ship?.source === "order" && ship.orderId ? `${LEAD_SOURCE.order} (${ship.orderId})` : LEAD_SOURCE[ship?.source] || "";
-  return (
-    <p className="mt-1 text-xs text-success-ink">
-      ✓ {info.name || "Lead found"}
-      {source ? ` · ${source}` : ""}. Changes you make are saved to the lead with the order.
-    </p>
-  );
+  if (info.status !== "found") return null;
+  return <p className="mt-1 text-xs text-success-ink">✓ {info.name || "Lead"}: details filled. Changes are saved to this lead with the order.</p>;
 }
 
 function patchShipping(setShipping, patch) {
