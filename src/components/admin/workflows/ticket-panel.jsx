@@ -16,6 +16,61 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const PUSHER_SRC = "https://js.pusher.com/8.2/pusher.min.js";
 const POLL_MS = 15000;
 
+const MAX_MESSAGE = 4000;
+const MAX_INPUT_PX = 160;
+
+/*
+ * Rich text pasted from ChatGPT, Word or a web page arrives as HTML; the chat stores plain text. Keep its
+ * structure as text: paragraphs and headings on their own lines, list items as "• " / "1. " lines, line breaks.
+ */
+function htmlToChatText(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const BLOCK = new Set(["P", "DIV", "H1", "H2", "H3", "H4", "H5", "H6", "UL", "OL", "LI", "TABLE", "TR", "BLOCKQUOTE", "PRE", "HR", "SECTION", "ARTICLE"]);
+  let out = "";
+  const newline = (count = 1) => {
+    // A list item's own <p> must not push its text off the "1. " / "• " marker line.
+    if (/(^|\n)[ \t]*(•|\d+\.) $/.test(out)) return;
+    const trimmed = out.replace(/[ \t]+$/, "");
+    const have = trimmed.length - trimmed.replace(/\n+$/, "").length;
+    out = trimmed + "\n".repeat(trimmed ? Math.max(0, count - have) : 0);
+  };
+  const walk = (node, depth) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const inPre = node.parentElement?.closest("pre");
+      out += inPre ? node.textContent : node.textContent.replace(/\s+/g, " ");
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    const tag = node.tagName;
+    if (tag === "SCRIPT" || tag === "STYLE") return;
+    if (tag === "BR") return newline();
+    if (tag === "LI") {
+      newline();
+      const list = node.parentElement;
+      const index = list?.tagName === "OL" ? [...list.children].filter((c) => c.tagName === "LI").indexOf(node) + Number(list.getAttribute("start") || 1) : 0;
+      out += `${"  ".repeat(Math.max(0, depth - 1))}${index ? `${index}.` : "•"} `;
+      node.childNodes.forEach((child) => walk(child, depth));
+      return newline();
+    }
+    if (tag === "TD" || tag === "TH") {
+      node.childNodes.forEach((child) => walk(child, depth));
+      out += " | ";
+      return;
+    }
+    const block = BLOCK.has(tag);
+    if (block) newline(/^H\d$|^P$|^UL$|^OL$|^TABLE$|^BLOCKQUOTE$|^PRE$/.test(tag) && !node.closest("li") ? 2 : 1);
+    node.childNodes.forEach((child) => walk(child, tag === "UL" || tag === "OL" ? depth + 1 : depth));
+    if (block) newline(/^H\d$|^P$|^UL$|^OL$|^TABLE$|^BLOCKQUOTE$|^PRE$/.test(tag) && !node.closest("li") ? 2 : 1);
+  };
+  walk(doc.body, 0);
+  return out
+    .split("\n")
+    .map((line) => line.replace(/ \| $/, "").replace(/[ \t]+$/, ""))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 // A select shows its first option when the stored value is not one of them (as the PHP form did).
 const pick = (value, options) => (options.includes(value) ? value : options[0]);
 
@@ -174,9 +229,47 @@ export function TicketChat({ id, subject, requesterName, messages, viewer, realt
     setPreview(URL.createObjectURL(chosen));
   };
 
+  const inputRef = useRef(null);
+  // The message box grows with its text (up to MAX_INPUT_PX, then scrolls), as in WhatsApp.
+  useEffect(() => {
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${Math.min(box.scrollHeight, MAX_INPUT_PX)}px`;
+  }, [text]);
+
+  // Enter sends; Shift+Enter is a new line (not while an IME is composing a word).
+  const onMessageKeyDown = (event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    event.currentTarget.form?.requestSubmit();
+  };
+
+  // Formatted text (ChatGPT, Word, web pages): keep its lines, lists and paragraphs. Markdown from ChatGPT's
+  // copy button (plain text only) loses its **bold** / __bold__ markers and "#" heading marks, which the
+  // chat would show as-is.
+  const onMessagePaste = (event) => {
+    const html = event.clipboardData?.getData("text/html");
+    const plain = event.clipboardData?.getData("text/plain") ?? "";
+    const markdown = !html && /\*\*[^*\n]+\*\*|__[^_\n]+__|^#{1,6} /m.test(plain);
+    if (!html && !markdown) return;
+    const pasted = html
+      ? htmlToChatText(html)
+      : plain.replace(/\*\*([^*\n]+)\*\*/g, "$1").replace(/__([^_\n]+)__/g, "$1").replace(/^#{1,6} +/gm, "").replace(/^[ \t]*[-*] +/gm, "• ");
+    if (!pasted) return;
+    event.preventDefault();
+    const box = event.currentTarget;
+    const start = box.selectionStart ?? text.length;
+    const end = box.selectionEnd ?? text.length;
+    const next = (text.slice(0, start) + pasted + text.slice(end)).slice(0, MAX_MESSAGE);
+    setText(next);
+    const caret = Math.min(start + pasted.length, next.length);
+    requestAnimationFrame(() => box.setSelectionRange(caret, caret));
+  };
+
   const send = (event) => {
     event.preventDefault();
-    if (!text.trim()) return;
+    if (!text.trim() || busy) return;
     const formData = new FormData();
     formData.set("message", text);
     if (internal) formData.set("is_internal", "1");
@@ -227,23 +320,26 @@ export function TicketChat({ id, subject, requesterName, messages, viewer, realt
       )}
 
       {canReply && (
-        <form onSubmit={send} className="relative z-10 flex items-center gap-2 bg-[#f0f2f5] p-2.5">
+        <form onSubmit={send} className="relative z-10 flex items-end gap-2 bg-[#f0f2f5] p-2.5">
           <input ref={fileRef} type="file" name="image" accept="image/*" className="hidden" onChange={chooseFile} />
           <button type="button" onClick={() => fileRef.current?.click()} className="rounded-full p-1.5 text-[#54656f] hover:bg-black/5" aria-label="Attach image" title="Attach image">
             <Paperclip className="size-5" />
           </button>
           <div className="flex min-w-0 flex-1 items-center rounded-3xl bg-white px-4 py-2">
-            <input
-              type="text"
+            <textarea
+              ref={inputRef}
               name="message"
+              rows={1}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Message..."
+              onKeyDown={onMessageKeyDown}
+              onPaste={onMessagePaste}
+              placeholder="Message... (Shift+Enter for a new line)"
               required
-              maxLength={4000}
+              maxLength={MAX_MESSAGE}
               autoComplete="off"
               aria-label="Message"
-              className="w-full border-none bg-transparent py-0.5 text-[#111b21] outline-none placeholder:text-[#8696a0]"
+              className="block w-full resize-none border-none bg-transparent py-0.5 leading-snug text-[#111b21] outline-none placeholder:text-[#8696a0]"
             />
           </div>
           <label title="Internal Note" className="flex cursor-pointer items-center">
