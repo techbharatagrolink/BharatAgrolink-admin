@@ -71,6 +71,10 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
   const [customerOpen, setCustomerOpen] = useState(false);
   const [customer, setCustomer] = useState(null);
   const [lead, setLead] = useState(leadCode);
+  // Lead lookup: idle | loading | found | missing, and the lead's shipping details waiting for the customer.
+  const [leadInfo, setLeadInfo] = useState({ status: "idle" });
+  const leadShippingRef = useRef(null);
+  const lookedUpRef = useRef("");
   const [shipping, setShipping] = useState({
     name: "", address1: "", address2: "", pincode: "", postOffice: "", city: "", state: "", phone: "", alternateMobile: "",
   });
@@ -110,25 +114,43 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
     advanceNote,
   }), [customer, shipping, paymentMode, items, lead, appliedCoupon, useWallet, walletAmount, advance, advanceNote]);
 
+  // Typing a lead code (or opening the page with ?lead=) fills the form from the lead: its customer account (or the
+  // new-customer form) and its shipping details - the address saved on the lead, else the newest order of its
+  // mobile. Creating the order saves the details used back to the lead.
   useEffect(() => {
-    if (!leadCode) return;
-    lookupManualLeadAction(leadCode).then((data) => {
-      if (!data || data.ok === false || !data.found) return;
-      if (data.userFound && data.user?.phone) {
-        setCustomerQuery(data.user.phone);
-        searchManualCustomersAction(data.user.phone).then((rows) => {
-          const match = (rows || []).find((row) => String(row.id) === String(data.user.id)) || rows?.[0];
-          // chooseCustomer is declared further down; it only runs after this async lookup resolves.
-          // eslint-disable-next-line react-hooks/immutability
-          if (match) chooseCustomer(match);
-        });
-      } else {
-        setNewCustomer((form) => ({ ...form, fullname: data.leadName || "", phone: digits(data.mobile, 10) }));
-        setCustomerModal(true);
-      }
-    });
-    // The lead is only read once, from the URL.
-  }, [leadCode]);
+    const code = lead.trim();
+    if (code.length < 3 || code === lookedUpRef.current) {
+      if (!code) setLeadInfo({ status: "idle" });
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      lookedUpRef.current = code;
+      setLeadInfo({ status: "loading" });
+      lookupManualLeadAction(code).then((data) => {
+        if (lookedUpRef.current !== code) return;
+        if (!data || data.ok === false || !data.found) {
+          leadShippingRef.current = null;
+          setLeadInfo({ status: "missing" });
+          return;
+        }
+        leadShippingRef.current = data.shipping || null;
+        setLeadInfo({ status: "found", name: data.leadName || data.shipping?.name || "", shipping: data.shipping || null });
+        if (data.userFound && data.user?.phone) {
+          setCustomerQuery(data.user.phone);
+          searchManualCustomersAction(data.user.phone).then((rows) => {
+            const match = (rows || []).find((row) => String(row.id) === String(data.user.id)) || rows?.[0];
+            // chooseCustomer is declared further down; it only runs after this async lookup resolves.
+            // eslint-disable-next-line react-hooks/immutability
+            if (match) chooseCustomer(match);
+          });
+        } else {
+          setNewCustomer((form) => ({ ...form, fullname: data.leadName || data.shipping?.name || "", phone: digits(data.mobile, 10) }));
+          setCustomerModal(true);
+        }
+      });
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [lead]);
 
   useEffect(() => {
     if (customerQuery.trim().length < 2) {
@@ -169,7 +191,12 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
           ...current,
           city: current.city || data.district || "",
           state: current.state || data.state || "",
-          postOffice: current.postOffice || data.postOffices?.[0] || "",
+          // A post office named in the address (e.g. "PO Rachapalli" from a lead's last order), else the first one.
+          postOffice:
+            current.postOffice ||
+            (data.postOffices || []).find((name) => `${current.address1} ${current.address2}`.toLowerCase().includes(String(name).toLowerCase())) ||
+            data.postOffices?.[0] ||
+            "",
         }));
       });
     }, 300);
@@ -207,7 +234,7 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
     setCustomerOpen(false);
     setUseWallet(false);
     setWalletAmount("");
-    setShipping({
+    const fromAccount = {
       name: row.fullname || "",
       address1: address.address1 || address.fulladdress || "",
       address2: address.address2 || "",
@@ -217,6 +244,23 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
       state: address.state || row.state || "",
       phone: digits(row.phone, 10),
       alternateMobile: digits(row.alternatePhone, 10),
+    };
+    // A looked-up lead's details win over the account's saved address (once, for the lead's customer).
+    const fromLead = leadShippingRef.current;
+    leadShippingRef.current = null;
+    if (!fromLead) return setShipping(fromAccount);
+    const pick = (key, value) => (String(value ?? "").trim() ? value : fromAccount[key]);
+    const addressFromLead = Boolean(String(fromLead.address1 ?? "").trim());
+    setShipping({
+      name: pick("name", fromLead.name),
+      address1: addressFromLead ? fromLead.address1 : fromAccount.address1,
+      address2: addressFromLead ? fromLead.address2 || "" : fromAccount.address2,
+      pincode: digits(addressFromLead || !fromAccount.pincode ? fromLead.pincode || fromAccount.pincode : fromAccount.pincode, 6),
+      postOffice: addressFromLead ? fromLead.postOffice || "" : fromAccount.postOffice,
+      city: addressFromLead ? fromLead.city || fromAccount.city : fromAccount.city || fromLead.city || "",
+      state: addressFromLead ? fromLead.state || fromAccount.state : fromAccount.state || fromLead.state || "",
+      phone: digits(pick("phone", fromLead.phone), 10),
+      alternateMobile: digits(pick("alternateMobile", fromLead.alternateMobile), 10),
     });
   }
 
@@ -353,7 +397,10 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
     }
     notify({ message: result.message, tone: "success" });
     setCustomerModal(false);
-    if (result.leadCode) setLead(result.leadCode);
+    if (result.leadCode) {
+      if (!lead.trim()) lookedUpRef.current = result.leadCode;
+      setLead(result.leadCode);
+    }
     const saved = result.customer;
     if (saved) {
       chooseCustomer({
@@ -424,7 +471,12 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
               )}
             </Field>
             <Field label="Lead code">
-              {({ id }) => <Input id={id} value={lead} placeholder="Lead code" onChange={(event) => setLead(event.target.value)} />}
+              {({ id }) => (
+                <div>
+                  <Input id={id} value={lead} placeholder="Lead code (fills the form)" autoComplete="off" onChange={(event) => setLead(event.target.value)} />
+                  <LeadStatus info={leadInfo} />
+                </div>
+              )}
             </Field>
           </div>
 
@@ -727,6 +779,27 @@ function blankCustomer() {
     season: "", crop: "", soil: "", water: "", address1: "", address2: "", pincode: "", postOffice: "",
     city: "", state: "", addressType: "Home",
   };
+}
+
+const LEAD_SOURCE = {
+  lead: "address saved on the lead",
+  order: "address from the last order of this mobile",
+  "lead-partial": "no saved address - fill it in",
+};
+
+/** What the lead code lookup found; edits made below are saved to the lead when the order is created. */
+function LeadStatus({ info }) {
+  if (info.status === "idle") return null;
+  if (info.status === "loading") return <p className="mt-1 text-xs text-ink-muted">Looking up the lead…</p>;
+  if (info.status === "missing") return <p className="mt-1 text-xs text-danger-ink">Lead not found.</p>;
+  const ship = info.shipping;
+  const source = ship?.source === "order" && ship.orderId ? `${LEAD_SOURCE.order} (${ship.orderId})` : LEAD_SOURCE[ship?.source] || "";
+  return (
+    <p className="mt-1 text-xs text-success-ink">
+      ✓ {info.name || "Lead found"}
+      {source ? ` · ${source}` : ""}. Changes you make are saved to the lead with the order.
+    </p>
+  );
 }
 
 function patchShipping(setShipping, patch) {
