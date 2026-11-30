@@ -55,6 +55,7 @@ export const navigation = [
           { key: "analytics-products", label: "Product Performance", href: "/admin/analytics/products", page: "behaviour_analytics.php", permission: "analytics", icon: "Package" },
           { key: "analytics-customers", label: "Customer Segments", href: "/admin/analytics/customers", page: "behaviour_analytics.php", permission: "analytics", icon: "UsersRound" },
           { key: "analytics-retention", label: "Customer Retention", href: "/admin/analytics/retention", page: "behaviour_analytics.php", permission: "analytics", icon: "History" },
+          { key: "analytics-recommendations", label: "Recommendations", href: "/admin/analytics/recommendations", page: "behaviour_analytics.php", permission: "analytics", icon: "Star" },
         ],
       },
       {

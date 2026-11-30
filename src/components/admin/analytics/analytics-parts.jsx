@@ -20,6 +20,7 @@ export const ANALYTICS_SCREENS = [
   { value: "products", href: "/admin/analytics/products", label: "Product Performance" },
   { value: "customers", href: "/admin/analytics/customers", label: "Customer Segments" },
   { value: "retention", href: "/admin/analytics/retention", label: "Customer Retention" },
+  { value: "recommendations", href: "/admin/analytics/recommendations", label: "Recommendations" },
 ];
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
