@@ -109,10 +109,10 @@ export async function assertPermission(permission, action) {
   return { ok: true, user };
 }
 
-/** For export server actions and download routes: super admins only (see `canExport`). */
-export async function assertExport() {
+/** For export server actions and download routes: super admins only (see `canExport`), or the given rule. */
+export async function assertExport(allowed = canExport) {
   const user = await getCurrentAdmin();
   if (!user) return { ok: false, user: null, status: 401, message: "Your session has expired. Please log in again." };
-  if (!canExport(user)) return { ok: false, user, status: 403, message: EXPORT_DENIED };
+  if (!allowed(user)) return { ok: false, user, status: 403, message: EXPORT_DENIED };
   return { ok: true, user };
 }

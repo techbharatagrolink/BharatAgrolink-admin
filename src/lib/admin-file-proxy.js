@@ -10,9 +10,9 @@ export async function exportDenied() {
   return auth.ok ? null : text(auth.status === 401 ? "Sign in to download this file." : auth.message, auth.status);
 }
 
-/** Streams an API export (xlsx / csv) to the browser with the admin session token, passing only `params`. Super admins only. */
-export async function proxyFileDownload(request, apiPath, params) {
-  const auth = await assertExport();
+/** Streams an API export (xlsx / csv) to the browser with the admin session token, passing only `params`. Super admins only, unless `allowed` says otherwise. */
+export async function proxyFileDownload(request, apiPath, params, { allowed } = {}) {
+  const auth = await assertExport(allowed);
   if (!auth.ok) return text(auth.status === 401 ? "Sign in to download this file." : auth.message, auth.status);
   const { user } = auth;
   const search = new URL(request.url).searchParams;
