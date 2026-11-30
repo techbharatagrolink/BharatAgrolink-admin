@@ -61,16 +61,26 @@ export function SearchInput({ placeholder = "Search…", className }) {
   const urlValue = get("q");
   const [value, setValue] = useState(urlValue);
   const [lastUrl, setLastUrl] = useState(urlValue);
+  // What this box last put in the URL. When the URL catches up with it, the box keeps what was typed since
+  // (copying the URL back wiped the half-typed rest of a number); any other URL change (Clear filters, back
+  // button, a link) still fills the box.
+  const [sent, setSent] = useState(urlValue);
   if (lastUrl !== urlValue) {
     setLastUrl(urlValue);
-    setValue(urlValue);
+    if (urlValue !== sent) {
+      setValue(urlValue);
+      setSent(urlValue);
+    }
   }
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   const onChange = (next) => {
     setValue(next);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setParams({ q: next.trim() }), 800);
+    timer.current = setTimeout(() => {
+      setSent(next.trim());
+      setParams({ q: next.trim() });
+    }, 800);
   };
   return (
     <div className={cn("relative min-w-0", className)}>
