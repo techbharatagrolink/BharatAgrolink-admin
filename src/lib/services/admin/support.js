@@ -15,6 +15,8 @@ function liveError(error, fallback) {
  *   GET   /api/admin/support/{id}            ticket, requester profile, messages, realtime (Pusher) settings
  *   POST  /api/admin/support/{id}/messages   multipart: message, internal, image (optional)
  *   PATCH /api/admin/support/{id}            { status, department } - notifies the ticket creator
+ *   PATCH /api/admin/support/{id}/messages/{messageId}   { message } - an admin's own message (super admin: any admin's)
+ *   DELETE /api/admin/support/{id}/messages/{messageId}  same rule
  * Internal notes are stored with is_internal=1; the customer/vendor chat pages skip them.
  */
 
@@ -86,6 +88,31 @@ export async function addTicketMessage(id, input, user) {
   s.ticketMessages.push(item);
   appendAudit({ actorId: user.id, actor: user.name, module: "Support", action: internal ? "Added internal note" : "Replied to requester", entity: id });
   return { ok: true, message: internal ? "Internal note added." : "Reply sent.", item };
+}
+
+/** Edit an admin's chat message (the API allows only the sender, or a super admin). */
+export async function editTicketMessage(id, messageId, message, user) {
+  const text = String(message ?? "").trim();
+  if (!text) return { ok: false, message: "Write a message first." };
+  if (text.length > 4000) return { ok: false, message: "Message is too long (max 4000 characters)." };
+  if (!user?.token) return { ok: false, message: "Editing messages needs the live admin API." };
+  try {
+    const { data } = await api(`admin/support/${encodeURIComponent(id)}/messages/${encodeURIComponent(messageId)}`, { method: "PATCH", token: user.token, body: { message: text } });
+    return data;
+  } catch (error) {
+    return liveError(error, "Could not edit the message.");
+  }
+}
+
+/** Delete an admin's chat message (the API allows only the sender, or a super admin). */
+export async function deleteTicketMessage(id, messageId, user) {
+  if (!user?.token) return { ok: false, message: "Deleting messages needs the live admin API." };
+  try {
+    const { data } = await api(`admin/support/${encodeURIComponent(id)}/messages/${encodeURIComponent(messageId)}`, { method: "DELETE", token: user.token });
+    return data;
+  } catch (error) {
+    return liveError(error, "Could not delete the message.");
+  }
 }
 
 export async function updateTicket(id, input, user) {

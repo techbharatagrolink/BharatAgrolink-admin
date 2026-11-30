@@ -5,7 +5,7 @@ import { getCurrentAdmin } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { createReturnRequest, createReturnShipment, getReturnShipmentForm, previewRefund, processReturn, returnCustomerOrders, searchReturnCustomers } from "@/lib/services/admin/returns";
 import { payoutAction } from "@/lib/services/admin/payouts";
-import { addTicketMessage, updateTicket } from "@/lib/services/admin/support";
+import { addTicketMessage, deleteTicketMessage, editTicketMessage, updateTicket } from "@/lib/services/admin/support";
 import { logLeadActivity } from "@/lib/services/admin/pipeline";
 
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
@@ -114,6 +114,22 @@ export async function ticketMessageAction(id, formData) {
     },
     user,
   );
+}
+
+export async function editTicketMessageAction(id, messageId, message) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  const result = await editTicketMessage(str(id), str(messageId), str(message), user);
+  if (result?.ok) revalidatePath(`/admin/support/${id}`);
+  return result;
+}
+
+export async function deleteTicketMessageAction(id, messageId) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  const result = await deleteTicketMessage(str(id), str(messageId), user);
+  if (result?.ok) revalidatePath(`/admin/support/${id}`);
+  return result;
 }
 
 export async function logLeadActivityAction(id, input) {
