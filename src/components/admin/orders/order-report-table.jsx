@@ -227,17 +227,19 @@ const FORMATS = [
   { value: "csv", label: "CSV (.csv)", icon: FileText },
 ];
 
-function orderReportExportHref(filters, format, columns = null) {
+function orderReportExportHref(filters, format, columns = null, ids = null) {
   const out = new URLSearchParams();
   for (const [key, value] of Object.entries(filters ?? {})) {
     if (value && key !== "page" && key !== "pageSize") out.set(key, String(value));
   }
   if (columns && columns.length) out.set("columns", columns.join(","));
+  if (ids) out.set("ids", ids.join(","));
   out.set("format", format);
   return `/admin/orders/report-export?${out.toString()}`;
 }
 
-export function OrderReportExportMenu({ filters, columns }) {
+/** `ids`: when header filters are on, the ids of the rows they left (only those are exported). */
+export function OrderReportExportMenu({ filters, columns, ids = null }) {
   const canExport = useCanExportOrderReport();
   const allColumns = useMemo(() => {
     if (columns && columns.length) return columns;
@@ -280,13 +282,16 @@ export function OrderReportExportMenu({ filters, columns }) {
           <Checkbox key={c.value} label={c.label} checked={selected.includes(c.value)} onChange={() => toggle(c.value)} className="flex" />
         ))}
       </div>
-      {selected.length === 0 ? (
+      {ids && <p className="border-b border-line px-3.5 py-2 text-xs text-brand-700">Column filters on: exports the {ids.length} matching row{ids.length === 1 ? "" : "s"} shown.</p>}
+      {ids && ids.length === 0 ? (
+        <p className="px-3.5 py-2.5 text-xs text-ink-muted">No rows match the column filters.</p>
+      ) : selected.length === 0 ? (
         <p className="px-3.5 py-2.5 text-xs text-ink-muted">Tick at least one column to export.</p>
       ) : (
         <ul className="p-1">
           {FORMATS.map(({ value, label: formatLabel, icon: Icon }) => (
             <li key={value}>
-              <a href={orderReportExportHref(filters, value, chosen)} className="flex items-center gap-2 rounded-md px-2.5 py-2 text-small text-ink hover:bg-surface-muted">
+              <a href={orderReportExportHref(filters, value, chosen, ids)} className="flex items-center gap-2 rounded-md px-2.5 py-2 text-small text-ink hover:bg-surface-muted">
                 <Icon className="size-4 text-ink-muted" aria-hidden /> {formatLabel}
               </a>
             </li>
@@ -396,7 +401,7 @@ export function OrderReportTable({ report, filters, exportColumns, canEdit }) {
           <h2 className="text-sm font-semibold text-ink">Order Details</h2>
           <p className="text-xs text-ink-muted">{formatNumber(total)} order lines{filters?.status ? ` · Status: ${filters.status}` : ""}</p>
         </div>
-        <OrderReportExportMenu filters={filters} columns={exportColumns} />
+        <OrderReportExportMenu filters={filters} columns={exportColumns} ids={filteredCount != null ? [...new Set(shownRows.map((r) => String(r.id)))] : null} />
       </div>
       <ReportGrid.Provider value={grid}>
         <div className="ba-grid ba-report-grid hidden h-[70vh] md:block">
