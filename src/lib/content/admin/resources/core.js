@@ -445,7 +445,8 @@ export const coreResources = {
     searchFields: ["id", "returnId", "orderId", "customer"],
     filterFields: ["method"],
     filters: [{ key: "method", label: "Method", options: ["Razorpay refund", "Bank transfer (manual)"] }],
-    tabs: { field: "status", values: ["Initiated", "Pending Manual Transfer", "Processed"] },
+    // Same two states the API derives (Pending until refunded or a refund date is set).
+    tabs: { field: "status", values: ["Pending", "Processed"] },
     defaultSort: "createdAt:desc",
     exportable: true,
     columns: [

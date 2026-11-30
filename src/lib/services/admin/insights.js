@@ -62,6 +62,17 @@ export async function getOperationsCenter(user) {
   return data ?? EMPTY_CENTER;
 }
 
+/** Operations Live Dashboard counts (GET /admin/operations/dashboard); null when the API could not be reached. */
+export async function getOperationsLiveDashboard(user) {
+  if (!user?.token) return null;
+  try {
+    const { data } = await api("admin/operations/dashboard", { token: user.token });
+    return data ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** filters: { from, to, days } as on operations_team/dashboard.php. */
 export async function getOperationsTeam(user, filters) {
   if (!user?.token) return EMPTY_TEAM;

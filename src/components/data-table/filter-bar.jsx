@@ -161,13 +161,22 @@ export function TextFilter({ name, label }) {
 
 export function SelectFilter({ name, label, options, className = "w-full lg:w-44" }) {
   const { get, setParams } = useQueryState();
+  const value = get(name);
+  // An applied filter reads "Status: Out for Delivery" (not just the value) and is outlined, so a list
+  // opened from a dashboard card shows at a glance which filter is on.
+  const shown = value
+    ? options.map((o) => {
+        const item = typeof o === "object" ? o : { value: o, label: o };
+        return item.value === value ? { ...item, label: `${label}: ${item.label}` } : item;
+      })
+    : options;
   return (
     <Select
       aria-label={label}
-      className={className}
-      value={get(name)}
+      className={cn(className, value && "rounded-lg ring-2 ring-brand-600/50")}
+      value={value}
       placeholder={`${label}: all`}
-      options={options}
+      options={shown}
       onChange={(e) => setParams({ [name]: e.target.value })}
     />
   );

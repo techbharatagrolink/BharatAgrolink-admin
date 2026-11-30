@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { checkPermission } from "@/lib/auth/session";
+import { can } from "@/lib/auth/permissions";
 import { getOperationsCenter } from "@/lib/services/admin/insights";
 import { formatDateTime, formatINR } from "@/lib/format";
 import { PageHeader, StatCard } from "@/components/ui/page";
@@ -19,7 +20,9 @@ export default async function OperationsCenterPage() {
 
   return (
     <>
-      <PageHeader title="Command Center" description={d.scoped ? "Live view of the order lines assigned to you." : "Live order-line pipeline, SLA health, NDR and escalations across the operations team."} />
+      <PageHeader title="Command Center" description={d.scoped ? "Live view of the order lines assigned to you." : "Live order-line pipeline, SLA health, NDR and escalations across the operations team."}
+        actions={can(user, "operations.dashboard") ? <Link href="/admin/operations/dashboard" className="text-small font-medium text-brand-700 hover:underline">Operations Live Dashboard →</Link> : null}
+      />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         {d.kpis.map((k) => (
           <StatCard key={k.label} label={k.label} value={k.value} hint={k.hint} tone={k.tone} href={k.href} />
