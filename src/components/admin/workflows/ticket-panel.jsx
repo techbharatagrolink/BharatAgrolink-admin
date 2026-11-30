@@ -245,11 +245,17 @@ export function TicketChat({ id, subject, requesterName, messages, viewer, realt
     event.currentTarget.form?.requestSubmit();
   };
 
-  // Formatted text (ChatGPT, Word, web pages): keep its lines, lists and paragraphs.
+  // Formatted text (ChatGPT, Word, web pages): keep its lines, lists and paragraphs. Markdown from ChatGPT's
+  // copy button (plain text only) loses its **bold** / __bold__ markers and "#" heading marks, which the
+  // chat would show as-is.
   const onMessagePaste = (event) => {
     const html = event.clipboardData?.getData("text/html");
-    if (!html) return;
-    const pasted = htmlToChatText(html);
+    const plain = event.clipboardData?.getData("text/plain") ?? "";
+    const markdown = !html && /\*\*[^*\n]+\*\*|__[^_\n]+__|^#{1,6} /m.test(plain);
+    if (!html && !markdown) return;
+    const pasted = html
+      ? htmlToChatText(html)
+      : plain.replace(/\*\*([^*\n]+)\*\*/g, "$1").replace(/__([^_\n]+)__/g, "$1").replace(/^#{1,6} +/gm, "").replace(/^[ \t]*[-*] +/gm, "• ");
     if (!pasted) return;
     event.preventDefault();
     const box = event.currentTarget;
