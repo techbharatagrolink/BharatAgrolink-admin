@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { canExport } from "@/lib/auth/permissions";
+import { canExport, canExportOrderReport } from "@/lib/auth/permissions";
 
 const AdminUserContext = createContext(null);
 
@@ -17,4 +17,9 @@ export function useAdminUser() {
 /** Whether to show Export buttons (super admins only). Only hides UI: export actions and routes re-check on the server. */
 export function useCanExport() {
   return canExport(useContext(AdminUserContext));
+}
+
+/** Orders Report Export button: super admins and the "Admin" role. */
+export function useCanExportOrderReport() {
+  return canExportOrderReport(useContext(AdminUserContext));
 }

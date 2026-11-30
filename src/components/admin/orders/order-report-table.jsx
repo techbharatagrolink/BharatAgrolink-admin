@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { Popover } from "@/components/ui/popover";
 import { Checkbox, Field, Input } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
-import { useCanExport } from "@/components/admin/shell/admin-user";
+import { useCanExportOrderReport } from "@/components/admin/shell/admin-user";
 import { formatDate, formatDateTime, formatINR, formatNumber } from "@/lib/format";
 import { saveOrderReportOverrideAction } from "@/lib/actions/admin/orders-report";
 
@@ -235,7 +235,7 @@ function orderReportExportHref(filters, format, columns = null) {
 }
 
 export function OrderReportExportMenu({ filters, columns }) {
-  const canExport = useCanExport();
+  const canExport = useCanExportOrderReport();
   const allColumns = useMemo(() => {
     if (columns && columns.length) return columns;
     return COLUMNS.map(([value, label]) => ({ value, label }));
@@ -253,7 +253,7 @@ export function OrderReportExportMenu({ filters, columns }) {
       return cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key];
     });
   const chosen = selected.length && selected.length < allKeys.length ? selected : null;
-  // Exports are for super admins only (the download route re-checks).
+  // Super admins and the "Admin" role (the download route re-checks).
   if (!canExport) return null;
 
   return (

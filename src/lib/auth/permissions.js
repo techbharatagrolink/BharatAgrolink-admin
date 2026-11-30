@@ -26,6 +26,11 @@ export function canExport(user) {
   return Boolean(user?.role?.superAdmin || user?.superAdmin);
 }
 
+/** Orders Report (/admin/orders/report) export: super admins and the "Admin" role. */
+export function canExportOrderReport(user) {
+  return canExport(user) || String(user?.role?.name ?? "").trim().toLowerCase() === "admin";
+}
+
 export const EXPORT_DENIED = "Only a super admin can export data.";
 
 /**
