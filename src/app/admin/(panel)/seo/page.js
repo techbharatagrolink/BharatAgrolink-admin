@@ -4,7 +4,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ProgressBar } from "@/components/ui/page";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
-import { IntegrationsCard, KpiCard, RangeNote, SeoLoadState, Unavailable, seoPage } from "@/components/admin/seo/seo-parts";
+import { AlertsCard, IntegrationsCard, KpiCard, RangeNote, SeoLoadState, Unavailable, seoPage } from "@/components/admin/seo/seo-parts";
 import { ProgressToTarget, ReadinessCategories, ReadinessGauge, RecalcButton } from "@/components/admin/seo/readiness";
 
 export const metadata = { title: "SEO & AI Command Center" };
@@ -52,6 +52,12 @@ export default async function SeoOverviewPage({ searchParams }) {
           <KpiCard key={k.key} kpi={k} />
         ))}
       </div>
+
+      {d.monitoring && (
+        <div className="mt-4">
+          <AlertsCard monitoring={d.monitoring} />
+        </div>
+      )}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card className="min-w-0">
