@@ -28,11 +28,19 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
       </>
     );
 
-  const { range, trackingSince, kpis: k, changes: c, trend, sources, devices, pages, events, visitorMix, computed } = result.data;
+  const { range, trackingSince, kpis: k, changes: c, trend, hourly, sources, devices, pages, events, visitorMix, computed } = result.data;
   const keep = new URLSearchParams({ from: range.from, to: range.to }).toString();
-  // Visits exist only from the day tracking started: earlier days are left off the visits chart, not drawn as zero.
-  const visitsTrend = trackingSince ? trend.filter((d) => d.day >= trackingSince) : [];
-  const visitsPartial = trackingSince && trackingSince > range.from;
+  const dayLink = (day) => `/admin/analytics?from=${day}&to=${day}`;
+  // One day (e.g. Today): hour by hour; a point opens that day's visitors, a bar the orders list.
+  // Longer periods: day by day; a point or bar opens that day (shown hour by hour).
+  const byHour = Array.isArray(hourly) && hourly.length > 0;
+  const visitsData = byHour
+    ? hourly.map((h) => ({ ...h, href: `/admin/analytics/visitors?${keep}` }))
+    : // Visits exist only from the day tracking started: earlier days are left off, not drawn as zero.
+      (trackingSince ? trend.filter((d) => d.day >= trackingSince) : []).map((d) => ({ ...d, href: dayLink(d.day) }));
+  const ordersData = byHour ? hourly.map((h) => ({ ...h, href: "/admin/orders" })) : trend.map((d) => ({ ...d, href: dayLink(d.day) }));
+  const visitsPartial = !byHour && trackingSince && trackingSince > range.from;
+  const axisX = byHour ? "Hour of the day (IST)" : "Date (MM-DD)";
   const totalSessions = sources.reduce((s, x) => s + x.sessions, 0);
   const totalViews = pages.reduce((s, x) => s + x.views, 0);
   return (
@@ -76,20 +84,46 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader
-            title="Daily Visits Trend"
-            description={`Sessions and unique visitors per day${visitsPartial ? `, from ${formatDate(trackingSince)} (when tracking started)` : ""}. Hover to see each day's numbers.`}
+            title={byHour ? "Hourly Visits Trend" : "Daily Visits Trend"}
+            description={
+              byHour
+                ? "Sessions and unique visitors per hour. Hover or tap a point to see the numbers; click it to see that day's visitors."
+                : `Sessions and unique visitors per day${visitsPartial ? `, from ${formatDate(trackingSince)} (when tracking started)` : ""}. Hover or tap a point to see the numbers; click it to see that day hour by hour.`
+            }
           />
           <CardBody>
-            <AxisFrame y="Number of Sessions / Visitors" x="Date (MM-DD)">
-              <LineChart data={visitsTrend} series={[{ key: "sessions", label: "Sessions", color: "#3b82f6" }, { key: "visitors", label: "Visitors", color: "#10b981" }]} label="Sessions and visitors by day" empty="No sessions in this period." />
+            <AxisFrame y="Number of Sessions / Visitors" x={axisX}>
+              <LineChart
+                data={visitsData}
+                series={[{ key: "sessions", label: "Sessions", color: "#3b82f6" }, { key: "visitors", label: "Visitors", color: "#10b981" }]}
+                label={byHour ? "Sessions and visitors by hour" : "Sessions and visitors by day"}
+                empty="No sessions in this period."
+                dots
+                hrefKey="href"
+                linkHint={byHour ? "Click to see the visitors" : "Click to see this day hour by hour"}
+              />
             </AxisFrame>
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title="Daily Orders Trend" description="Orders placed per day. Hover a bar to see the number." />
+          <CardHeader
+            title={byHour ? "Hourly Orders Trend" : "Daily Orders Trend"}
+            description={
+              byHour
+                ? `Orders placed per hour${k.ordersPlaced === 0 ? " (none placed yet in this period)" : ""}. Hover or tap a bar to see the number; click it to open Manage Orders.`
+                : "Orders placed per day. Hover or tap a bar to see the number; click it to see that day hour by hour."
+            }
+          />
           <CardBody>
-            <AxisFrame y="Number of Orders" x="Date (MM-DD)">
-              <BarChart data={trend} series={[{ key: "orders", label: "Orders", color: "#f59e0b" }]} label="Orders placed by day" empty="No orders in this period." />
+            <AxisFrame y="Number of Orders" x={axisX}>
+              <BarChart
+                data={ordersData}
+                series={[{ key: "orders", label: "Orders", color: "#f59e0b" }]}
+                label={byHour ? "Orders placed by hour" : "Orders placed by day"}
+                empty="No orders in this period."
+                hrefKey="href"
+                linkHint={byHour ? "Click to open Manage Orders" : "Click to see this day hour by hour"}
+              />
             </AxisFrame>
           </CardBody>
         </Card>

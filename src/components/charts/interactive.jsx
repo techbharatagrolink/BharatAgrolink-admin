@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChartLine } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatINR, formatNumber } from "@/lib/format";
@@ -58,7 +59,34 @@ function useActiveIndex(count, toIndex) {
   };
 }
 
-function Tooltip({ leftPct, title, rows }) {
+/**
+ * Opt-in click-through for the cartesian charts: with `hrefKey`, clicking / tapping the active point or bar (or Enter)
+ * opens data[active][hrefKey]. Without it the chart behaves exactly as before.
+ */
+function useChartLink(data, hrefKey, active) {
+  const router = useRouter();
+  // Touch: the first tap shows a point's numbers, a second tap on the same point opens it. Mouse: one click opens.
+  const shownBeforeTap = useRef(null);
+  const href = hrefKey && active != null ? data[active]?.[hrefKey] : null;
+  const open = () => href && router.push(href);
+  return {
+    href,
+    linkProps: hrefKey
+      ? {
+          onPointerDownCapture: (e) => {
+            shownBeforeTap.current = e.pointerType === "mouse" ? "mouse" : active;
+          },
+          onClick: () => {
+            if (shownBeforeTap.current === "mouse" || shownBeforeTap.current === active) open();
+          },
+          onKeyUp: (e) => e.key === "Enter" && open(),
+          style: { cursor: href ? "pointer" : "default" },
+        }
+      : {},
+  };
+}
+
+function Tooltip({ leftPct, title, rows, hint }) {
   const left = Math.min(82, Math.max(18, leftPct));
   return (
     <div
@@ -76,6 +104,7 @@ function Tooltip({ leftPct, title, rows }) {
           <span className="font-medium text-ink tabular">{r.value}</span>
         </p>
       ))}
+      {hint && <p className="mt-1 border-t border-line pt-1 text-[11px] font-medium text-brand-700">{hint}</p>}
     </div>
   );
 }
@@ -108,14 +137,21 @@ function useHiddenSeries(series) {
   return [hidden, toggle];
 }
 
-export function LineChart({ data, series, height = 220, className, label, empty }) {
+/**
+ * `dots`: a marker on every point (on by default when there are only one or two points, which a line alone cannot
+ * show). `hrefKey` / `linkHint`: see useChartLink.
+ */
+export function LineChart({ data, series, height = 220, className, label, empty, dots, hrefKey, linkHint = "Click to open" }) {
   const width = 640;
   const pad = { top: 12, right: 12, bottom: 26, left: 44 };
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
   const [hidden, toggle] = useHiddenSeries(series);
   const shown = series.filter((s) => !hidden.includes(s.key));
-  const max = niceMax(Math.max(1, ...data.flatMap((d) => shown.map((s) => d[s.key] || 0))));
+  const values = data.flatMap((d) => shown.map((s) => d[s.key] || 0));
+  const rawMax = niceMax(Math.max(1, ...values));
+  // Counts (whole numbers): a top that divides into 4 whole steps, so the gridlines never read "1.25 visitors".
+  const max = values.every(Number.isInteger) ? Math.max(4, Math.ceil(rawMax / 4) * 4) : rawMax;
   const x = (i) => pad.left + (data.length <= 1 ? innerW / 2 : (i / (data.length - 1)) * innerW);
   const y = (v) => pad.top + innerH - (v / max) * innerH;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
@@ -124,11 +160,13 @@ export function LineChart({ data, series, height = 220, className, label, empty 
     const i = Math.round(((f * width - pad.left) / innerW) * (data.length - 1));
     return Math.max(0, Math.min(data.length - 1, i));
   });
+  const { href, linkProps } = useChartLink(data, hrefKey, active);
+  const showDots = dots ?? data.length <= 2;
   if (!data.length) return <ChartEmpty className={className} message={empty} />;
 
   return (
     <figure className={cn("relative w-full", className)}>
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand-500" role="img" aria-label={`${label}. Use arrow keys to read values.`} {...svgProps}>
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand-500" role="img" aria-label={`${label}. Use arrow keys to read values.`} {...svgProps} {...linkProps}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeDasharray={t === 0 ? "" : "3 4"} />
@@ -149,20 +187,22 @@ export function LineChart({ data, series, height = 220, className, label, empty 
             <g key={`${s.key}-${max}`}>
               {si === 0 && <polygon className="chart-fade" points={`${x(0)},${y(0)} ${points} ${x(data.length - 1)},${y(0)}`} fill={color} opacity="0.08" />}
               <polyline className="chart-draw" pathLength="1" points={points} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+              {showDots && data.map((d, i) => <circle key={i} cx={x(i)} cy={y(d[s.key] || 0)} r={data.length > 40 ? 2 : 3.5} fill={color} stroke="var(--surface)" strokeWidth="1.5" />)}
               {active != null && <circle cx={x(active)} cy={y(data[active][s.key] || 0)} r="4.5" fill="var(--surface)" stroke={color} strokeWidth="2.5" />}
             </g>
           );
         })}
       </svg>
       {active != null && (
-        <Tooltip leftPct={(x(active) / width) * 100} title={data[active].label} rows={shown.map((s) => ({ label: s.label, color: colorOf(s, series.indexOf(s)), value: formatValue(s, data[active][s.key] || 0) }))} />
+        <Tooltip leftPct={(x(active) / width) * 100} title={data[active].label} rows={shown.map((s) => ({ label: s.label, color: colorOf(s, series.indexOf(s)), value: formatValue(s, data[active][s.key] || 0) }))} hint={href ? linkHint : null} />
       )}
       <Legend series={series} hidden={hidden} onToggle={toggle} />
     </figure>
   );
 }
 
-export function BarChart({ data, series, height = 220, className, label, stacked = false, empty }) {
+/** `hrefKey` / `linkHint`: see useChartLink. */
+export function BarChart({ data, series, height = 220, className, label, stacked = false, empty, hrefKey, linkHint = "Click to open" }) {
   const width = 640;
   const pad = { top: 12, right: 8, bottom: 26, left: 44 };
   const innerW = width - pad.left - pad.right;
@@ -177,11 +217,12 @@ export function BarChart({ data, series, height = 220, className, label, stacked
   const ticks = [0, 0.5, 1].map((t) => t * max);
   const labelEvery = Math.ceil(data.length / 10);
   const { active, svgProps } = useActiveIndex(data.length, (f) => Math.max(0, Math.min(data.length - 1, Math.floor((f * width - pad.left) / band))));
+  const { href, linkProps } = useChartLink(data, hrefKey, active);
   if (!data.length) return <ChartEmpty className={className} message={empty} />;
 
   return (
     <figure className={cn("relative w-full", className)}>
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand-500" role="img" aria-label={`${label}. Use arrow keys to read values.`} {...svgProps}>
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand-500" role="img" aria-label={`${label}. Use arrow keys to read values.`} {...svgProps} {...linkProps}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeDasharray={t === 0 ? "" : "3 4"} />
@@ -222,6 +263,7 @@ export function BarChart({ data, series, height = 220, className, label, stacked
             ...shown.map((s) => ({ label: s.label, color: colorOf(s, series.indexOf(s)), value: formatValue(s, data[active][s.key] || 0) })),
             ...(stacked && shown.length > 1 ? [{ label: "Total", color: "transparent", value: formatValue(shown[0], totals[active]) }] : []),
           ]}
+          hint={href ? linkHint : null}
         />
       )}
       {series.length > 1 && <Legend series={series} hidden={hidden} onToggle={toggle} />}
