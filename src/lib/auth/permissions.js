@@ -22,25 +22,21 @@ function isOperationsTeam(user) {
   return /^operation/i.test(String(user?.role?.name ?? "").trim());
 }
 
+/** Staff accounts (admin_login.seller_id) that may export everything whatever their role: Piyush Saxena's two logins. */
+const EXPORTERS = new Set([54, 57]);
+
 /**
- * Data exports (CSV / Excel downloads of admin lists and reports): super admins and the operations team.
+ * Data exports (CSV / Excel downloads of admin lists and reports): super admins, the operations team and EXPORTERS.
  * Client code uses it to hide Export buttons; every export server action and download route
  * re-checks it with `assertExport` (lib/auth/session.js).
  */
 export function canExport(user) {
-  return Boolean(user?.role?.superAdmin || user?.superAdmin || isOperationsTeam(user));
+  return Boolean(user?.role?.superAdmin || user?.superAdmin || isOperationsTeam(user) || EXPORTERS.has(Number(user?.id)));
 }
 
-/** Staff accounts (admin_login.seller_id) that may also export the Orders Report: Piyush Saxena's two logins. */
-const ORDER_REPORT_EXPORTERS = new Set([54, 57]);
-
-/** Orders Report (/admin/orders/report) export: super admins, the "Admin" role and ORDER_REPORT_EXPORTERS. */
+/** Orders Report (/admin/orders/report) export: everyone who may export (canExport) and the "Admin" role. */
 export function canExportOrderReport(user) {
-  return (
-    canExport(user) ||
-    String(user?.role?.name ?? "").trim().toLowerCase() === "admin" ||
-    ORDER_REPORT_EXPORTERS.has(Number(user?.id))
-  );
+  return canExport(user) || String(user?.role?.name ?? "").trim().toLowerCase() === "admin";
 }
 
 export const EXPORT_DENIED = "You do not have permission to export data.";
