@@ -37,7 +37,7 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
-import { formatDateTime, formatINR, initials } from "@/lib/format";
+import { formatDate, formatDateTime, formatINR, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { changeLineStatusAction, updateLineBoxAction } from "@/lib/actions/admin/orders";
 import { cancelShipmentsAction, openLabelAction, regenerateLabelAction } from "@/lib/actions/admin/shipping";
@@ -611,7 +611,7 @@ export function OrderDesk({ order, groups, totals, editor, orderCosts = [], canE
               <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-ink-muted">
                 <CalendarClock className="size-3.5 shrink-0" aria-hidden />
                 Placed {formatDateTime(order.createdAt)} via {order.channel}
-                <CopyButton value={formatDateTime(order.createdAt)} label="placed date" />
+                <CopyButton value={formatDate(order.createdAt)} label="placed date" />
               </p>
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 <StatusBadge status={order.status} />
