@@ -28,7 +28,7 @@ const STATE_TONE = { Running: "success", Closed: "neutral", Upcoming: "info" };
 /** PHP payout_new.php columns, in PHP's order. Items / pending items are extra and hidden by default. */
 const COLUMNS = [
   { key: "sr", label: "SR.", type: "number", width: 64 },
-  { key: "vendor", label: "Vendor", sub: "vendorId", href: "/admin/vendors/{sellerId}", width: 280, wrap: true, sortable: true },
+  { key: "vendor", label: "Vendor", sub: "vendorId", href: "{viewHref}", width: 280, wrap: true, sortable: true },
   { key: "orders", label: "Orders", type: "number", sortable: true },
   { key: "items", label: "Items", type: "number", hidden: true },
   { key: "gross", label: "Gross Amount", type: "currency", sortable: true },
@@ -46,7 +46,6 @@ const COLUMNS = [
 ];
 
 const ROW_ACTIONS = [
-  { id: "open", label: "View payout", href: "{viewHref}" },
   { id: "items", label: "View payout items", href: "/admin/payouts/items?vendorId={vendorId}" },
   { id: "vendor", label: "Open vendor", href: "/admin/vendors/{sellerId}" },
 ];
