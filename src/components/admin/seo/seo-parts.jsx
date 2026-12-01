@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleOff, Clock } from "lucide-react";
 import { PageHeader, Notice } from "@/components/ui/page";
@@ -70,7 +71,8 @@ export function RangeNote({ range }) {
   );
 }
 
-const formatValue = (unit, v) => (unit === "inr" ? formatINR(v) : unit === "score100" ? `${formatNumber(v)} / 100` : formatNumber(v));
+const formatValue = (unit, v) =>
+  unit === "inr" ? formatINR(v) : unit === "score100" ? `${formatNumber(v)} / 100` : unit === "percent" ? `${formatNumber(v)}%` : unit === "position" ? `#${formatNumber(v)}` : formatNumber(v);
 
 /** One KPI card: value + change + source + last sync, or "Data unavailable" + why. */
 export function KpiCard({ kpi }) {
@@ -88,7 +90,7 @@ export function KpiCard({ kpi }) {
           <p className="mt-1.5 truncate text-[22px] font-semibold tracking-tight text-ink tabular">{formatValue(kpi.unit, kpi.value)}</p>
           <p className="mt-1 text-xs">
             {kpi.change != null ? (
-              <span className={cn("font-medium", kpi.change >= 0 ? "text-success-ink" : "text-danger-ink")}>
+              <span className={cn("font-medium", (kpi.lowerIsBetter ? kpi.change <= 0 : kpi.change >= 0) ? "text-success-ink" : "text-danger-ink")}>
                 {kpi.change >= 0 ? "▲" : "▼"} {Math.abs(kpi.change).toFixed(1)}% vs previous period
               </span>
             ) : (
@@ -160,5 +162,46 @@ export function Unavailable({ children, className }) {
       <p className="text-sm font-medium text-ink-soft">Data unavailable</p>
       {children && <p className="mx-auto mt-1 max-w-md text-xs text-ink-muted">{children}</p>}
     </div>
+  );
+}
+
+const ALERT = {
+  high: { label: "Needs action", tone: "danger" },
+  medium: { label: "Check", tone: "warning" },
+  info: { label: "Info", tone: "neutral" },
+};
+
+/** Monitoring alerts (dashboard `monitoring`): what needs attention, each with its source and a link. */
+export function AlertsCard({ monitoring }) {
+  const alerts = monitoring?.alerts ?? [];
+  return (
+    <Card className="min-w-0">
+      <CardHeader
+        title="Alerts"
+        description={
+          monitoring?.error ??
+          "Failed or stale syncs, Google traffic drops, sitemap and robots.txt problems, critical site or product issues, and falling AI mentions."
+        }
+      />
+      {alerts.length ? (
+        <ul className="divide-y divide-line">
+          {alerts.map((a) => (
+            <li key={a.key} className="flex items-start justify-between gap-3 px-4 py-2.5 text-sm">
+              <span className="min-w-0">
+                <Link href={a.link} className="block font-medium text-ink hover:underline">
+                  {a.title}
+                </Link>
+                <span className="block text-xs text-ink-muted">
+                  {a.detail} · Source: {a.source}
+                </span>
+              </span>
+              <Badge tone={ALERT[a.severity]?.tone}>{ALERT[a.severity]?.label ?? a.severity}</Badge>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="px-4 py-4 text-sm text-ink-soft">{monitoring?.error ? "—" : "Nothing needs attention right now."}</p>
+      )}
+    </Card>
   );
 }
