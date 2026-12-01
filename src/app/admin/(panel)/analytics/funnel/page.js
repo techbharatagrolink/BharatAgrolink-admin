@@ -6,7 +6,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/page";
 import { ButtonLink } from "@/components/ui/button";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
-import { AnalyticsLoadState, DEVICE_LABELS, ISSUE_LABELS, ISSUE_TIPS, RangeNote, Tip, analyticsPage, rangeParams } from "@/components/admin/analytics/analytics-parts";
+import { AnalyticsLoadState, DEVICE_LABELS, ISSUE_LABELS, ISSUE_TIPS, RangeNote, Tip, TrackingNote, analyticsPage, rangeParams } from "@/components/admin/analytics/analytics-parts";
 
 export const metadata = { title: "Conversion Funnel" };
 
@@ -37,13 +37,14 @@ export default async function AnalyticsFunnelPage({ searchParams }) {
       </>
     );
 
-  const { range, steps, byDevice, issues, zeroResultSearches } = result.data;
+  const { range, trackingSince, steps, byDevice, issues, zeroResultSearches } = result.data;
   const top = steps[0]?.sessions || 0;
   const biggest = steps.slice(1).reduce((worst, s) => (s.dropOff != null && s.dropOff > (worst?.dropOff ?? -1) ? s : worst), null);
   return (
     <>
       {page.header(range)}
       <RangeNote range={{ ...range, comparison: null }} />
+      <TrackingNote range={range} since={trackingSince} what="The funnel, website issues and searches" />
 
       <Card>
         <CardHeader title="Funnel" description="Sessions that reached each step (a session counts at every step it reached that day)." />

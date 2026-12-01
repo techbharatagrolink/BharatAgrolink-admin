@@ -1,12 +1,11 @@
 import { Eye, IndianRupee, MousePointerClick, Percent, ShoppingBag, ShoppingCart, Truck, Users } from "lucide-react";
 import { loadAnalytics } from "@/lib/services/admin/analytics";
-import { formatINR, formatNumber, formatPercent } from "@/lib/format";
+import { formatDate, formatINR, formatNumber, formatPercent } from "@/lib/format";
 import { StatCard, StatGrid } from "@/components/ui/page";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { BarChart, DonutChart, LineChart } from "@/components/charts/charts";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
-import { AnalyticsLoadState, AxisFrame, ComputedNote, DEVICE_LABELS, EVENT_LABELS, PAGE_LABELS, RangeNote, Tip, analyticsPage, rangeParams, sourceLabel } from "@/components/admin/analytics/analytics-parts";
-
+import { AnalyticsLoadState, AxisFrame, ComputedNote, DEVICE_LABELS, EVENT_LABELS, PAGE_LABELS, RangeNote, Tip, TrackingNote, analyticsPage, rangeParams, sourceLabel } from "@/components/admin/analytics/analytics-parts";
 export const metadata = { title: "Behaviour Overview" };
 
 const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
@@ -29,14 +28,18 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
       </>
     );
 
-  const { range, kpis: k, changes: c, trend, sources, devices, pages, events, visitorMix, computed } = result.data;
+  const { range, trackingSince, kpis: k, changes: c, trend, sources, devices, pages, events, visitorMix, computed } = result.data;
   const keep = new URLSearchParams({ from: range.from, to: range.to }).toString();
+  // Visits exist only from the day tracking started: earlier days are left off the visits chart, not drawn as zero.
+  const visitsTrend = trackingSince ? trend.filter((d) => d.day >= trackingSince) : [];
+  const visitsPartial = trackingSince && trackingSince > range.from;
   const totalSessions = sources.reduce((s, x) => s + x.sessions, 0);
   const totalViews = pages.reduce((s, x) => s + x.views, 0);
   return (
     <>
       {page.header(range)}
       <RangeNote range={range} />
+      <TrackingNote range={range} since={trackingSince} />
 
       <StatGrid>
         <StatCard label="Visitors" value={formatNumber(k.visitors)} icon={Users} tone="info" delta={vs(c.visitors)} hint={`${formatNumber(visitorMix.returning)} returning · see each visitor`} href={`/admin/analytics/visitors?${keep}`} />
@@ -72,10 +75,13 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card>
-          <CardHeader title="Daily Visits Trend" description="Sessions and unique visitors per day. Hover to see each day's numbers." />
+          <CardHeader
+            title="Daily Visits Trend"
+            description={`Sessions and unique visitors per day${visitsPartial ? `, from ${formatDate(trackingSince)} (when tracking started)` : ""}. Hover to see each day's numbers.`}
+          />
           <CardBody>
             <AxisFrame y="Number of Sessions / Visitors" x="Date (MM-DD)">
-              <LineChart data={trend} series={[{ key: "sessions", label: "Sessions", color: "#3b82f6" }, { key: "visitors", label: "Visitors", color: "#10b981" }]} label="Sessions and visitors by day" empty="No sessions in this period." />
+              <LineChart data={visitsTrend} series={[{ key: "sessions", label: "Sessions", color: "#3b82f6" }, { key: "visitors", label: "Visitors", color: "#10b981" }]} label="Sessions and visitors by day" empty="No sessions in this period." />
             </AxisFrame>
           </CardBody>
         </Card>
