@@ -6,7 +6,8 @@ import { ProgressBar } from "@/components/ui/page";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SeoLoadState, Unavailable, seoPage } from "@/components/admin/seo/seo-parts";
-import { EditTaskButton, MilestoneButton, MODULE_OPTIONS, NewTaskButton, PRIORITY_OPTIONS, STATUS_OPTIONS } from "@/components/admin/seo/task-editor";
+import { EditTaskButton, MilestoneButton, NewTaskButton } from "@/components/admin/seo/task-editor";
+import { MODULE_OPTIONS, PRIORITY_OPTIONS, STATUS_OPTIONS } from "@/lib/content/admin/seo-tasks";
 import { ExportButton } from "@/components/data-table/export-button";
 
 export const metadata = { title: "Tasks & Team" };

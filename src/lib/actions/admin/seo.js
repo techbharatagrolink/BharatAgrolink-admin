@@ -8,11 +8,14 @@ import { loadSeo, writeSeo } from "@/lib/services/admin/seo";
  * SEO & AI Command Center writes. The permission is checked here and again by the API.
  */
 
-/** Starts a ChatGPT check of every active prompt; the API runs it in the background. */
-export async function runAiCheckAction() {
+const AI_PLATFORMS = ["chatgpt", "gemini", "grok"];
+
+/** Starts an AI check (ChatGPT, Gemini or Grok) of every active prompt; the API runs it in the background. */
+export async function runAiCheckAction(platform = "chatgpt") {
   const gate = await assertPermission("seo", "edit");
   if (!gate.ok) return { ok: false, message: gate.message };
-  const result = await writeSeo(gate.user, "ai-visibility/run");
+  if (!AI_PLATFORMS.includes(platform)) return { ok: false, message: "Unknown AI platform." };
+  const result = await writeSeo(gate.user, "ai-visibility/run", { body: { platform } });
   if (result.ok) revalidatePath("/admin/seo", "layout");
   return result;
 }
@@ -125,4 +128,16 @@ export async function recalcReadinessAction() {
 /** Links recent orders to the website visit they came from, now (it also runs every hour; database only). */
 export async function runAttributionAction() {
   return seoWrite("edit", "organic-commerce/run");
+}
+
+/** Starts a Search Console sync now (it also runs daily); the API runs it in the background. */
+export async function runGscSyncAction() {
+  return seoWrite("edit", "search-performance/run");
+}
+
+/** Checks that the service account can see the Search Console property (read-only). */
+export async function testGscAction() {
+  const gate = await assertPermission("seo", "edit");
+  if (!gate.ok) return { ok: false, message: gate.message };
+  return writeSeo(gate.user, "search-performance/test");
 }

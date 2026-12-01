@@ -8,8 +8,15 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { runAiCheckAction } from "@/lib/actions/admin/seo";
 
-/** "Run now" for the ChatGPT check. Confirms first because every run calls the paid OpenAI API. */
-export function AiRunButton({ promptCount, running }) {
+// What one run costs on each platform, shown before it starts.
+const COST = {
+  chatgpt: "through the OpenAI API (paid: about $0.025 per prompt with web search)",
+  gemini: "through the Gemini API (free tier without Google Search grounding; with grounding switched on, Google bills per search)",
+  grok: "through the xAI API (paid: billed per request and per web search)",
+};
+
+/** "Run now" for one AI platform's check. Confirms first because every run calls an external, possibly paid API. */
+export function AiRunButton({ platform = "chatgpt", label = "ChatGPT", promptCount, running }) {
   const router = useRouter();
   const { notify } = useToast();
   const [open, setOpen] = useState(false);
@@ -17,9 +24,9 @@ export function AiRunButton({ promptCount, running }) {
 
   const run = () =>
     startTransition(async () => {
-      const res = await runAiCheckAction();
+      const res = await runAiCheckAction(platform);
       setOpen(false);
-      notify(res.ok ? { message: "ChatGPT check started. Results appear here in a few minutes; refresh to see them." } : { tone: "error", message: res.message });
+      notify(res.ok ? { message: `${label} check started. Results appear here in a few minutes; refresh to see them.` } : { tone: "error", message: res.message });
       if (res.ok) router.refresh();
     });
 
@@ -27,7 +34,7 @@ export function AiRunButton({ promptCount, running }) {
     <>
       <Button size="sm" variant="primary" onClick={() => setOpen(true)} disabled={running || !promptCount} loading={pending}>
         <Play className="size-4" aria-hidden />
-        {running ? "Check running…" : "Run ChatGPT check now"}
+        {running ? "Check running…" : `Run ${label} check now`}
       </Button>
       <ConfirmDialog
         open={open}
@@ -35,8 +42,8 @@ export function AiRunButton({ promptCount, running }) {
         onConfirm={run}
         loading={pending}
         tone="warning"
-        title="Run the ChatGPT check?"
-        description={`Asks ChatGPT all ${promptCount} active prompts through the OpenAI API (paid: about $0.025 per prompt with web search) and takes a few minutes. After this first run it repeats automatically every 14 days.`}
+        title={`Run the ${label} check?`}
+        description={`Asks ${label} all ${promptCount} active prompts ${COST[platform] ?? ""} and takes a few minutes. After this first run it repeats automatically (interval in Settings).`}
         confirmLabel="Run now"
       />
     </>

@@ -15,6 +15,10 @@ const TITLES = {
   crawl_limits: "Website crawler",
   ai_platforms: "AI platforms",
   ai_openai: "ChatGPT checks",
+  ai_gemini: "Gemini checks",
+  ai_grok: "Grok checks",
+  competitors: "Competitors (AI share of voice)",
+  keyword_groups: "Keyword groups (Search Console)",
 };
 const LOCKED_REASON = {
   organic_revenue: "Finance decision (Organic GMV, Delivered only). Changed only on finance approval.",
@@ -23,9 +27,10 @@ const LOCKED_REASON = {
 };
 const ACTION = { "settings.update": "changed", "prompts.add": "added prompt", "prompts.toggle": "switched prompt" };
 
+const item = (x) => (x && typeof x === "object" ? [x.name, x.domain ? `(${x.domain})` : ""].filter(Boolean).join(" ") : String(x));
 const show = (v) =>
   Array.isArray(v)
-    ? v.join(", ")
+    ? v.map(item).join(", ")
     : typeof v === "object" && v
       ? Object.entries(v)
           .map(([k, x]) => `${k.replace(/_/g, " ")}: ${Array.isArray(x) ? x.join(", ") : String(x)}`)

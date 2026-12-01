@@ -9,25 +9,10 @@ import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/format";
 import { createSeoTaskAction, loadSeoTaskAction, saveSeoMilestoneAction, updateSeoTaskAction } from "@/lib/actions/admin/seo";
+import { MODULE_OPTIONS, PRIORITY_OPTIONS, STATUS_OPTIONS } from "@/lib/content/admin/seo-tasks";
 
 /* Tasks & milestones editors (task #104, subtasks 9-10). The API re-validates everything. */
 
-export const STATUS_OPTIONS = [
-  { value: "PENDING", label: "Pending" },
-  { value: "IN_PROGRESS", label: "In progress" },
-  { value: "BLOCKED", label: "Blocked" },
-  { value: "COMPLETED", label: "Completed" },
-];
-export const PRIORITY_OPTIONS = ["CRITICAL", "HIGH", "MEDIUM", "LOW"].map((v) => ({ value: v, label: v.charAt(0) + v.slice(1).toLowerCase() }));
-export const MODULE_OPTIONS = [
-  { value: "website_health", label: "Website Health" },
-  { value: "product_data", label: "Product Data" },
-  { value: "seo_google", label: "SEO & Google" },
-  { value: "ai_visibility", label: "AI Recommendations" },
-  { value: "orders_revenue", label: "Orders & Revenue" },
-  { value: "content", label: "Content" },
-  { value: "other", label: "Other" },
-];
 const STATUS_LABEL = Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label]));
 
 const EMPTY = { title: "", description: "", module: "other", ownerId: "", priority: "MEDIUM", dueDate: "", milestoneId: "", status: "PENDING", evidence: "", note: "" };
@@ -179,7 +164,9 @@ export function EditTaskButton({ taskId, owners, milestones, children }) {
   };
   const save = () => {
     const patch = { ...form };
-    if (patch.status === task.status) delete patch.status;
+    // task?. not task.: the React Compiler (reactCompiler: true) reads this closure's dependencies on
+    // every render to memoize save, and task is null until the dialog has loaded it.
+    if (patch.status === task?.status) delete patch.status;
     if (!patch.note) delete patch.note;
     run(() => updateSeoTaskAction(taskId, patch), "Task saved.", () => setOpen(false));
   };

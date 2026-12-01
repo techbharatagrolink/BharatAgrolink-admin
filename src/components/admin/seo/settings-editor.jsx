@@ -27,7 +27,28 @@ const TITLES = {
   brand_terms: "Brand terms",
   crawl_limits: "Website crawler",
   ai_openai: "ChatGPT checks",
+  ai_gemini: "Gemini checks",
+  ai_grok: "Grok checks",
+  competitors: "Competitors",
+  keyword_groups: "Keyword groups",
 };
+
+// "Name | domain" per line (domain optional).
+const competitorLines = (text) =>
+  lines(text).map((l) => {
+    const [name, domain = ""] = l.split("|").map((x) => x.trim());
+    return { name, domain };
+  });
+// "Group: term, term" per line.
+const groupLines = (text) =>
+  Object.fromEntries(
+    lines(text).map((l) => {
+      const at = l.indexOf(":");
+      const name = (at < 0 ? l : l.slice(0, at)).trim();
+      const terms = (at < 0 ? "" : l.slice(at + 1)).split(",").map((t) => t.trim()).filter(Boolean);
+      return [name, terms];
+    })
+  );
 
 function toForm(key, v) {
   switch (key) {
@@ -37,6 +58,10 @@ function toForm(key, v) {
       return { ...v, exclude_patterns: (v?.exclude_patterns ?? []).join("\n") };
     case "ai_openai":
       return { ...v, brand_domains: (v?.brand_domains ?? []).join("\n") };
+    case "competitors":
+      return { list: (v ?? []).map((c) => (c.domain ? `${c.name} | ${c.domain}` : c.name)).join("\n") };
+    case "keyword_groups":
+      return { list: Object.entries(v ?? {}).map(([g, t]) => `${g}: ${(t ?? []).join(", ")}`).join("\n") };
     default:
       return { ...(v ?? {}) };
   }
@@ -54,6 +79,13 @@ function fromForm(key, f) {
       return { base_url: String(f.base_url ?? "").trim(), max_pages: Number(f.max_pages), delay_ms: Number(f.delay_ms), exclude_patterns: lines(f.exclude_patterns) };
     case "ai_openai":
       return { model: String(f.model ?? "").trim(), web_search: Boolean(f.web_search), interval_days: Number(f.interval_days), brand_domains: lines(f.brand_domains) };
+    case "ai_gemini":
+    case "ai_grok":
+      return { model: String(f.model ?? "").trim(), web_search: Boolean(f.web_search), interval_days: Number(f.interval_days) };
+    case "competitors":
+      return competitorLines(f.list);
+    case "keyword_groups":
+      return groupLines(f.list);
     default:
       return f;
   }
@@ -115,6 +147,42 @@ function Fields({ settingKey, form, set, categories }) {
             {({ id }) => <Textarea id={id} rows={2} value={form.brand_domains ?? ""} onChange={(e) => set({ brand_domains: e.target.value })} />}
           </Field>
         </div>
+      );
+    case "ai_gemini":
+    case "ai_grok": {
+      const gemini = settingKey === "ai_gemini";
+      return (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={gemini ? "Gemini model" : "xAI (Grok) model"} hint={gemini ? "e.g. gemini-flash-lite-latest" : "e.g. grok-4-latest"}>
+            {({ id }) => <Input id={id} value={form.model ?? ""} onChange={(e) => set({ model: e.target.value })} />}
+          </Field>
+          {num("interval_days", "Run every (days)", "7–90.", { min: 7, max: 90 })}
+          <div className="sm:col-span-2">
+            <Switch
+              checked={Boolean(form.web_search)}
+              onChange={(v) => set({ web_search: v })}
+              label={gemini ? "Google Search grounding" : "Web search"}
+              description={
+                gemini
+                  ? "On: answers use live Google Search, like the Gemini app, but it needs billing on the key's Google Cloud project (no free quota). Off: free; answers show what Gemini knows without searching."
+                  : "On: answers use live web search, like the Grok app. xAI bills per request and per search."
+              }
+            />
+          </div>
+        </div>
+      );
+    }
+    case "competitors":
+      return (
+        <Field label="Competitors, one per line: Name | domain" hint="Counted in AI answers by name or domain. The domain is optional, e.g. BigHaat | bighaat.com">
+          {({ id }) => <Textarea id={id} rows={8} value={form.list ?? ""} onChange={(e) => set({ list: e.target.value })} />}
+        </Field>
+      );
+    case "keyword_groups":
+      return (
+        <Field label="Keyword groups, one per line: Group: term, term" hint="A Search Console query goes to the first group with a term it contains. Brand queries are counted separately.">
+          {({ id }) => <Textarea id={id} rows={10} value={form.list ?? ""} onChange={(e) => set({ list: e.target.value })} />}
+        </Field>
       );
     default:
       return null;
