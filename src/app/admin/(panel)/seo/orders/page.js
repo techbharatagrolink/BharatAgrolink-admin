@@ -5,6 +5,14 @@ import { formatDate, formatDateTime, formatINR, formatNumber } from "@/lib/forma
 import { IntegrationsCard, KpiCard, RangeNote, SeoLoadState, Unavailable, seoPage } from "@/components/admin/seo/seo-parts";
 import { AttributionRunButton } from "@/components/admin/seo/attribution-run-button";
 import { ExportButton } from "@/components/data-table/export-button";
+import { exportMatrix } from "@/lib/csv";
+
+// Export rows are turned into plain values here: a server page cannot pass functions (column
+// value getters) to the client ExportButton, and doing so crashed the whole page.
+const exportSheet = (columns, rows) => {
+  const sheet = exportMatrix(columns, rows ?? []);
+  return { headers: sheet.headers, matrix: sheet.rows };
+};
 
 export const metadata = { title: "Orders & Revenue" };
 
@@ -187,7 +195,7 @@ export default async function SeoOrdersPage({ searchParams }) {
           actions={
             <ExportButton
               name="seo-attributed-orders"
-              columns={[
+              {...exportSheet([
                 { label: "Order ID", value: (o) => o.order_id },
                 { label: "Order Date", value: (o) => o.order_date },
                 { label: "Source", value: (o) => o.source },
@@ -195,8 +203,7 @@ export default async function SeoOrdersPage({ searchParams }) {
                 { label: "Placed Value", value: (o) => Number(o.placed_value) },
                 { label: "Item Statuses", value: (o) => o.line_statuses || "" },
                 { label: "Rule", value: (o) => o.attribution_rule },
-              ]}
-              rows={d.orders}
+              ], d.orders)}
             />
           }
         />

@@ -9,6 +9,14 @@ import { SeoLoadState, Unavailable, seoPage } from "@/components/admin/seo/seo-p
 import { EditTaskButton, MilestoneButton, NewTaskButton } from "@/components/admin/seo/task-editor";
 import { MODULE_OPTIONS, PRIORITY_OPTIONS, STATUS_OPTIONS } from "@/lib/content/admin/seo-tasks";
 import { ExportButton } from "@/components/data-table/export-button";
+import { exportMatrix } from "@/lib/csv";
+
+// Export rows are turned into plain values here: a server page cannot pass functions (column
+// value getters) to the client ExportButton, and doing so crashed the whole page.
+const exportSheet = (columns, rows) => {
+  const sheet = exportMatrix(columns, rows ?? []);
+  return { headers: sheet.headers, matrix: sheet.rows };
+};
 
 export const metadata = { title: "Tasks & Team" };
 
@@ -58,7 +66,7 @@ export default async function SeoTasksPage({ searchParams }) {
               <div className="flex items-center gap-2">
                 <ExportButton
                   name="seo-tasks"
-                  columns={[
+                  {...exportSheet([
                     { label: "Task", value: (t) => t.title },
                     { label: "Module", value: (t) => label(MODULE_OPTIONS, t.module) },
                     { label: "Priority", value: (t) => t.priority },
@@ -66,8 +74,7 @@ export default async function SeoTasksPage({ searchParams }) {
                     { label: "Owner", value: (t) => t.ownerName || "" },
                     { label: "Due Date", value: (t) => t.dueDate || "" },
                     { label: "Estimated Impact", value: (t) => t.impact || "" },
-                  ]}
-                  rows={list}
+                  ], list)}
                 />
                 {page.canAdd ? <NewTaskButton owners={ownerList} milestones={ms} /> : null}
               </div>
