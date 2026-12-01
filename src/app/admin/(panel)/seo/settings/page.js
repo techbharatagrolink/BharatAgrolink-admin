@@ -16,7 +16,6 @@ const TITLES = {
   ai_platforms: "AI platforms",
   ai_openai: "ChatGPT checks",
   ai_gemini: "Gemini checks",
-  ai_grok: "Grok checks",
   competitors: "Competitors (AI share of voice)",
   keyword_groups: "Keyword groups (Search Console)",
 };

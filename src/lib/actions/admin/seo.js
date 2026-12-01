@@ -8,9 +8,9 @@ import { loadSeo, writeSeo } from "@/lib/services/admin/seo";
  * SEO & AI Command Center writes. The permission is checked here and again by the API.
  */
 
-const AI_PLATFORMS = ["chatgpt", "gemini", "grok"];
+const AI_PLATFORMS = ["chatgpt", "gemini"];
 
-/** Starts an AI check (ChatGPT, Gemini or Grok) of every active prompt; the API runs it in the background. */
+/** Starts an AI check (ChatGPT or Gemini) of every active prompt; the API runs it in the background. */
 export async function runAiCheckAction(platform = "chatgpt") {
   const gate = await assertPermission("seo", "edit");
   if (!gate.ok) return { ok: false, message: gate.message };
