@@ -12,7 +12,6 @@ import { runAiCheckAction } from "@/lib/actions/admin/seo";
 const COST = {
   chatgpt: "through the OpenAI API (paid: about $0.025 per prompt with web search)",
   gemini: "through the Gemini API (free tier without Google Search grounding; with grounding switched on, Google bills per search)",
-  grok: "through the xAI API (paid: billed per request and per web search)",
 };
 
 /** "Run now" for one AI platform's check. Confirms first because every run calls an external, possibly paid API. */

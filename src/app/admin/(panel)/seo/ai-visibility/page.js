@@ -17,12 +17,12 @@ const RESULT = {
 };
 const RUN = { RUNNING: "Running", SUCCESS: "Completed", PARTIAL: "Completed with errors", FAILED: "Failed" };
 // Platforms whose answers can be checked from here (each with its own API key in the API .env).
-const CHECKABLE = ["chatgpt", "gemini", "grok"];
-const KEY_NAME = { chatgpt: "OPENAI_API_KEY", gemini: "GEMINI_API_KEY", grok: "XAI_API_KEY" };
+const CHECKABLE = ["chatgpt", "gemini"];
+const KEY_NAME = { chatgpt: "OPENAI_API_KEY", gemini: "GEMINI_API_KEY" };
 
 /**
- * AI Recommendations (SEO & AI Search Visibility, subtasks 4-6 and 14): does ChatGPT / Gemini /
- * Grok bring up Bharat Agrolink for farmer and buyer questions, and how often do they name
+ * AI Recommendations (SEO & AI Search Visibility, subtasks 4, 5 and 14): does ChatGPT / Gemini
+ * bring up Bharat Agrolink for farmer and buyer questions, and how often do they name
  * competitors instead? A platform stays "Not connected" until it has its own API key.
  */
 export default async function SeoAiVisibilityPage({ searchParams }) {

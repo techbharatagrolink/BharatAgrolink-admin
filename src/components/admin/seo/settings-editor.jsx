@@ -28,7 +28,6 @@ const TITLES = {
   crawl_limits: "Website crawler",
   ai_openai: "ChatGPT checks",
   ai_gemini: "Gemini checks",
-  ai_grok: "Grok checks",
   competitors: "Competitors",
   keyword_groups: "Keyword groups",
 };
@@ -80,7 +79,6 @@ function fromForm(key, f) {
     case "ai_openai":
       return { model: String(f.model ?? "").trim(), web_search: Boolean(f.web_search), interval_days: Number(f.interval_days), brand_domains: lines(f.brand_domains) };
     case "ai_gemini":
-    case "ai_grok":
       return { model: String(f.model ?? "").trim(), web_search: Boolean(f.web_search), interval_days: Number(f.interval_days) };
     case "competitors":
       return competitorLines(f.list);
@@ -149,11 +147,9 @@ function Fields({ settingKey, form, set, categories }) {
         </div>
       );
     case "ai_gemini":
-    case "ai_grok": {
-      const gemini = settingKey === "ai_gemini";
       return (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={gemini ? "Gemini model" : "xAI (Grok) model"} hint={gemini ? "e.g. gemini-flash-lite-latest" : "e.g. grok-4-latest"}>
+          <Field label="Gemini model" hint="e.g. gemini-flash-lite-latest">
             {({ id }) => <Input id={id} value={form.model ?? ""} onChange={(e) => set({ model: e.target.value })} />}
           </Field>
           {num("interval_days", "Run every (days)", "7–90.", { min: 7, max: 90 })}
@@ -161,17 +157,12 @@ function Fields({ settingKey, form, set, categories }) {
             <Switch
               checked={Boolean(form.web_search)}
               onChange={(v) => set({ web_search: v })}
-              label={gemini ? "Google Search grounding" : "Web search"}
-              description={
-                gemini
-                  ? "On: answers use live Google Search, like the Gemini app, but it needs billing on the key's Google Cloud project (no free quota). Off: free; answers show what Gemini knows without searching."
-                  : "On: answers use live web search, like the Grok app. xAI bills per request and per search."
-              }
+              label="Google Search grounding"
+              description="On: answers use live Google Search, like the Gemini app, but it needs billing on the key's Google Cloud project (no free quota). Off: free; answers show what Gemini knows without searching."
             />
           </div>
         </div>
       );
-    }
     case "competitors":
       return (
         <Field label="Competitors, one per line: Name | domain" hint="Counted in AI answers by name or domain. The domain is optional, e.g. BigHaat | bighaat.com">
