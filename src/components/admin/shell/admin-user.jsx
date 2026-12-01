@@ -14,7 +14,7 @@ export function useAdminUser() {
   return useContext(AdminUserContext);
 }
 
-/** Whether to show Export buttons (super admins only). Only hides UI: export actions and routes re-check on the server. */
+/** Whether to show Export buttons (super admins and the operations team). Only hides UI: export actions and routes re-check on the server. */
 export function useCanExport() {
   return canExport(useContext(AdminUserContext));
 }
