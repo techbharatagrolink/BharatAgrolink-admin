@@ -9,6 +9,7 @@ import { LinkTabs, Notice, PageHeader } from "@/components/ui/page";
 import { EmptyState, PermissionDenied } from "@/components/ui/states";
 import { Money, ProposalStatus, SCOPE_LABEL } from "@/components/admin/pricing/proposals/proposal-status";
 import { ExportButton } from "@/components/data-table/export-button";
+import { exportMatrix } from "@/lib/csv";
 
 export const metadata = { title: "Pricing Proposals" };
 
@@ -20,6 +21,12 @@ const TABS = [
   { value: "all", label: "All", query: {} },
 ];
 const PAGE_SIZE = 25;
+
+// Export rows become plain values here: a server page cannot pass functions to the client ExportButton.
+const exportSheet = (columns, rows) => {
+  const sheet = exportMatrix(columns, rows ?? []);
+  return { headers: sheet.headers, matrix: sheet.rows };
+};
 
 export default async function PricingProposalsPage({ searchParams }) {
   const { allowed, user } = await checkPermission("products");
@@ -47,7 +54,7 @@ export default async function PricingProposalsPage({ searchParams }) {
           <div className="flex items-center gap-2">
             <ExportButton
               name={`pricing-proposals-${tab.value}`}
-              columns={[
+              {...exportSheet([
                 { label: "Proposal No", value: (p) => p.proposalNo },
                 { label: "Version", value: (p) => p.version },
                 { label: "Product", value: (p) => p.productName ?? p.productId },
@@ -57,8 +64,7 @@ export default async function PricingProposalsPage({ searchParams }) {
                 { label: "Status", value: (p) => p.status },
                 { label: "Effective Date", value: (p) => p.effectiveDate || "" },
                 { label: "Created Date", value: (p) => p.createdAt || "" },
-              ]}
-              rows={result.rows}
+              ], result.rows)}
             />
             {canCreate && <ButtonLink href="/admin/pricing/proposals/new" variant="primary">New proposal</ButtonLink>}
           </div>
