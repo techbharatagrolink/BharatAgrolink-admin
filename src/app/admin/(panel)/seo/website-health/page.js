@@ -8,6 +8,14 @@ import { SeoLoadState, Unavailable, seoPage } from "@/components/admin/seo/seo-p
 import { AuditRunButton } from "@/components/admin/seo/audit-run-button";
 import { NewTaskButton } from "@/components/admin/seo/task-editor";
 import { ExportButton } from "@/components/data-table/export-button";
+import { exportMatrix } from "@/lib/csv";
+
+// Export rows are turned into plain values here: a server page cannot pass functions (column
+// value getters) to the client ExportButton, and doing so crashed the whole page.
+const exportSheet = (columns, rows) => {
+  const sheet = exportMatrix(columns, rows ?? []);
+  return { headers: sheet.headers, matrix: sheet.rows };
+};
 
 export const metadata = { title: "Website Health" };
 
@@ -178,7 +186,7 @@ export default async function SeoWebsiteHealthPage({ searchParams }) {
           actions={
             <ExportButton
               name={`seo-website-health-issues-${(filters.status ?? "open").toLowerCase()}`}
-              columns={[
+              {...exportSheet([
                 { label: "Issue", value: (i) => TYPE_LABEL[i.issue_type] ?? i.issue_type },
                 { label: "Severity", value: (i) => i.severity },
                 { label: "Status", value: (i) => i.status },
@@ -187,8 +195,7 @@ export default async function SeoWebsiteHealthPage({ searchParams }) {
                 { label: "First Seen", value: (i) => i.first_seen_at || "" },
                 { label: "Last Seen", value: (i) => i.last_seen_at || "" },
                 { label: "Resolved At", value: (i) => i.resolved_at || "" },
-              ]}
-              rows={d.issues}
+              ], d.issues)}
             />
           }
         />
