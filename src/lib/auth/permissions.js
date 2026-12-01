@@ -17,13 +17,18 @@ export function can(user, permission, action = "view") {
   return Array.isArray(granted) && granted.includes(action);
 }
 
+/** The operations team: roles whose title starts with "Operation" (Operation Execuitive, Operation Specialist, ...). */
+function isOperationsTeam(user) {
+  return /^operation/i.test(String(user?.role?.name ?? "").trim());
+}
+
 /**
- * Data exports (CSV / Excel downloads of admin lists and reports) are for super admins only.
+ * Data exports (CSV / Excel downloads of admin lists and reports): super admins and the operations team.
  * Client code uses it to hide Export buttons; every export server action and download route
  * re-checks it with `assertExport` (lib/auth/session.js).
  */
 export function canExport(user) {
-  return Boolean(user?.role?.superAdmin || user?.superAdmin);
+  return Boolean(user?.role?.superAdmin || user?.superAdmin || isOperationsTeam(user));
 }
 
 /** Staff accounts (admin_login.seller_id) that may also export the Orders Report: Piyush Saxena's two logins. */
@@ -38,7 +43,7 @@ export function canExportOrderReport(user) {
   );
 }
 
-export const EXPORT_DENIED = "Only a super admin can export data.";
+export const EXPORT_DENIED = "You do not have permission to export data.";
 
 /**
  * PHP grant key for an admin_menus link: its file name with query or #anchor, as the API's pageKey.
