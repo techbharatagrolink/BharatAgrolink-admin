@@ -279,16 +279,20 @@ function PhoneChip({ label, number }) {
       </span>
     );
   }
+  // The chip calls the number; the small icon beside it copies it.
   return (
-    <a
-      href={`tel:${String(number).replace(/[^\d+]/g, "")}`}
-      title={`Call ${number}`}
-      className="group inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-ink transition-colors hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700"
-    >
-      <Phone className="size-3.5 text-brand-700" aria-hidden />
-      <span className="text-ink-muted group-hover:text-brand-700">{label}</span>
-      <span className="font-medium tabular">{number}</span>
-    </a>
+    <span className="inline-flex items-center gap-0.5">
+      <a
+        href={`tel:${String(number).replace(/[^\d+]/g, "")}`}
+        title={`Call ${number}`}
+        className="group inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-ink transition-colors hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700"
+      >
+        <Phone className="size-3.5 text-brand-700" aria-hidden />
+        <span className="text-ink-muted group-hover:text-brand-700">{label}</span>
+        <span className="font-medium tabular">{number}</span>
+      </a>
+      <CopyButton value={number} label={`${label.toLowerCase()} number`} />
+    </span>
   );
 }
 
@@ -427,7 +431,10 @@ function CustomerDelivery({ order, address, customer, canViewProfile, canEdit, o
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-brand-fg">{initials(order.customer || "?")}</span>
           <div className="min-w-0 text-sm">
             <p className="text-micro font-semibold tracking-wide text-ink-muted uppercase">Customer</p>
-            <p className="mt-0.5 truncate text-subheading font-semibold text-ink">{order.customer || "—"}</p>
+            <p className="mt-0.5 flex min-w-0 items-center gap-1 text-subheading font-semibold text-ink">
+              <span className="truncate">{order.customer || "—"}</span>
+              <CopyButton value={order.customer} label="customer name" />
+            </p>
             {customer && <p className="text-xs text-ink-muted">{plural(Number(customer.orders) || 0, "order")} so far</p>}
             {address?.email && (
               <p className="mt-1 flex min-w-0 items-center gap-1.5 text-ink-soft">
@@ -604,6 +611,7 @@ export function OrderDesk({ order, groups, totals, editor, orderCosts = [], canE
               <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-ink-muted">
                 <CalendarClock className="size-3.5 shrink-0" aria-hidden />
                 Placed {formatDateTime(order.createdAt)} via {order.channel}
+                <CopyButton value={formatDateTime(order.createdAt)} label="placed date" />
               </p>
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 <StatusBadge status={order.status} />
