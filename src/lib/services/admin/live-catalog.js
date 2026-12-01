@@ -163,8 +163,6 @@ const EXTRA_PAGES = {
   "cms.notifications": ["notification.php", "notification_list.php"],
   "cms.redirects": ["redirects.php"],
   "operations.center": ["ndr_escalations.php"],
-  // Operations Live Dashboard: its own menu only (operations roles + super admin), same rule as /admin/operations/dashboard in the API.
-  "operations.dashboard": ["operations_dashboard.php"],
   "support.settings": ["admin_dashboard.php"],
 };
 
@@ -295,7 +293,6 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/bulk-orders",
   "/admin/bulk-orders/warehouses",
   "/admin/operations",
-  "/admin/operations/dashboard",
   "/admin/operations/ndr",
   "/admin/operations/escalations",
   "/admin/operations/recordings",

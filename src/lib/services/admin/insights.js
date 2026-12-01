@@ -62,11 +62,11 @@ export async function getOperationsCenter(user) {
   return data ?? EMPTY_CENTER;
 }
 
-/** Operations Live Dashboard counts (GET /admin/operations/dashboard); null when the API could not be reached. */
+/** Manage Orders summary-card counts (GET /admin/orders/summary-cards); null when the API could not be reached. */
 export async function getOperationsLiveDashboard(user) {
   if (!user?.token) return null;
   try {
-    const { data } = await api("admin/operations/dashboard", { token: user.token });
+    const { data } = await api("admin/orders/summary-cards", { token: user.token });
     return data ?? null;
   } catch {
     return null;

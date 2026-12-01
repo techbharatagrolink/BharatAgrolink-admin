@@ -9,15 +9,16 @@ const REFRESH_MS = 60_000;
 const timeFormat = new Intl.DateTimeFormat("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Kolkata" });
 
 /**
- * Keeps the Operations Live Dashboard current: reloads the server counts every 60 s while the tab is
- * visible, again as soon as a hidden tab is shown, and on demand. `generatedAt` is the API's timestamp.
+ * Refresh control for live summary counts: reloads on demand and, with `auto`, every 60 s while the tab is
+ * visible and again as soon as a hidden tab is shown. `generatedAt` is the API's timestamp.
  */
-export function OpsLiveRefresh({ generatedAt }) {
+export function OpsLiveRefresh({ generatedAt, auto = true }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const lastReload = useRef(0);
 
   useEffect(() => {
+    if (!auto) return undefined;
     const reload = () => {
       lastReload.current = Date.now();
       startTransition(() => router.refresh());
@@ -34,7 +35,7 @@ export function OpsLiveRefresh({ generatedAt }) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [router]);
+  }, [router, auto]);
 
   // Fixed IST formatter on the API timestamp: server and client render the same text.
   const updated = generatedAt ? timeFormat.format(new Date(generatedAt)) : "";
@@ -43,7 +44,7 @@ export function OpsLiveRefresh({ generatedAt }) {
     <div className="flex items-center gap-2 text-xs text-ink-muted">
       <span className="inline-flex items-center gap-1.5">
         <span className="size-1.5 rounded-full bg-success-ink" aria-hidden />
-        Live · updates every minute{updated ? ` · last ${updated}` : ""}
+        {auto ? "Live · updates every minute" : "Updated"}{updated ? `${auto ? " · last" : ""} ${updated}` : ""}
       </span>
       <button
         type="button"

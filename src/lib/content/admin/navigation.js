@@ -404,7 +404,6 @@ export const navigation = [
         label: "Order Fulfilment",
         icon: "ShoppingCart",
         children: [
-          { key: "ops-live-dashboard", label: "Operations Live Dashboard", href: "/admin/operations/dashboard", page: "operations_center/operations_dashboard.php", permission: "operations.dashboard" },
           { key: "ops-orders", label: "Manage Orders", href: "/admin/orders", page: "manage_orders.php", permission: "orders" },
         ],
       },
