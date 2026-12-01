@@ -1,0 +1,25 @@
+# Checks every push and pull request: ESLint over the whole admin panel (it is lint-clean, so any new problem fails).
+# Runs on GitHub's servers with no secrets; it never deploys.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Admin (lint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
