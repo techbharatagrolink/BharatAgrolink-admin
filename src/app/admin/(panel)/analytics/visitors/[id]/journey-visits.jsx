@@ -230,7 +230,7 @@ export function JourneyVisits({ visits, initialOpen }) {
       {/* Toolbar: filter by action type, find text, open / close every visit. */}
       <div className="flex flex-col gap-2 border-b border-line px-4 py-3 lg:flex-row lg:items-center">
         <div
-          className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:overflow-visible lg:pb-0"
+          className="flex flex-wrap gap-1.5"
           role="group"
           aria-label="Show actions"
         >

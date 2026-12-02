@@ -96,8 +96,8 @@ export default async function AnalyticsCustomersPage({ searchParams }) {
           title={active ? `${labelOf[active]} Customers` : "Top Customers"}
           description="Top 500. Phone numbers and emails are not shown."
           actions={
-            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Sort by">
-              <span className="mr-1 text-xs text-ink-muted">Sort by</span>
+            <div className="ba-btn-row flex flex-wrap items-center gap-1" role="group" aria-label="Sort by">
+              <span className="ba-row-full mr-1 text-xs text-ink-muted">Sort by</span>
               {SORTS.map((s) => {
                 const on = (filter.sort ?? "score") === s.value;
                 return (
@@ -109,7 +109,7 @@ export default async function AnalyticsCustomersPage({ searchParams }) {
             </div>
           }
         />
-        <MiniTable
+        <MiniTable selectable remember={false} columnsButton
           columns={[
             { key: "name", label: "Customer Name", render: (r) => r.name || "—", exportValue: (r) => r.name || "" },
             { key: "customerId", label: "Customer ID" },

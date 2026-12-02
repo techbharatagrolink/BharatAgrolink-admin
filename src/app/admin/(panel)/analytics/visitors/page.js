@@ -51,7 +51,7 @@ export default async function VisitorJourneyListPage({ searchParams }) {
       <RangeNote range={{ ...range, comparison: null }} />
 
       <Card>
-        <form method="get" action="/admin/analytics/visitors" className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
+        <form method="get" action="/admin/analytics/visitors" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
           <input type="hidden" name="from" value={range.from} />
           <input type="hidden" name="to" value={range.to} />
           {type !== "all" && <input type="hidden" name="type" value={type} />}
@@ -74,17 +74,17 @@ export default async function VisitorJourneyListPage({ searchParams }) {
             </ButtonLink>
           )}
         </form>
-        <div className="flex flex-wrap items-center gap-1 px-4 py-2" role="group" aria-label="Visitor type">
+        <div className="ba-btn-row flex flex-wrap items-center gap-1 px-4 py-2" role="group" aria-label="Visitor type">
           {TYPES.map((t) => (
             <ButtonLink key={t.value} href={link({ type: t.value, page: "1" })} size="xs" variant={type === t.value ? "primary" : "outline"} aria-pressed={type === t.value}>
               {t.label}
             </ButtonLink>
           ))}
-          <span className="ml-auto text-xs text-ink-muted">
+          <span className="ba-row-full ml-auto text-xs text-ink-muted">
             {formatNumber(total)} visitor{total === 1 ? "" : "s"} · most recent first
           </span>
         </div>
-        <MiniTable
+        <MiniTable selectable remember={false} columnsButton
           columns={[
             {
               key: "visitor",

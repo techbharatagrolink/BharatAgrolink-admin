@@ -100,9 +100,11 @@ export function RangeNote({ range }) {
  * When the selected period starts before website tracking began, says so: visitor / session / page-view figures
  * exist only from that day, while order figures cover the whole period. Nothing when the period is fully tracked.
  * `what` names the figures on this screen that come from tracking.
+ * `since` undefined means the API did not report it (an API version without trackingSince): then nothing is said,
+ * rather than wrongly "no visits yet". Only an explicit null means nothing has been tracked.
  */
 export function TrackingNote({ range, since, what = "Visitor, session and page-view figures" }) {
-  if (!range) return null;
+  if (!range || since === undefined) return null;
   if (since && range.from >= since) return null;
   return (
     <Notice tone="info" className="mb-3">
@@ -247,7 +249,7 @@ export function sourceLabel(source) {
   const s = String(source ?? "").toLowerCase();
   if (!s || s === "direct") return "Direct";
   if (s.includes("google")) return "Google";
-  if (s.includes("facebook") || s === "fb") return "Facebook";
+  if (s.includes("facebook") || s === "fb") return "Meta";
   if (s.includes("instagram")) return "Instagram";
   if (s.includes("whatsapp") || s.includes("wa.me")) return "WhatsApp";
   if (s.includes("youtube")) return "YouTube";

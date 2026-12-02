@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, Pause, Play, RefreshCw } from "lucide-react";
+import { CalendarDays, Pause, Play, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
@@ -52,11 +52,20 @@ export function AnalyticsRange({ range }) {
     go(value.from, value.to);
   }
 
+  /** Clear filters: drop the dates and every other filter of this screen (channel, segment, search…): the default view. */
+  function clear() {
+    setCustom(false);
+    setError("");
+    setValue({ from: "", to: "" });
+    router.push(pathname);
+  }
+  const filtered = custom || params.size > 0;
+
   const activeDays = !custom && range?.to === ymd(new Date()) ? range?.days : null;
 
   return (
     <div className="flex flex-col items-end gap-1 print:hidden">
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="ba-btn-row flex flex-wrap items-center justify-end gap-2">
         {PRESETS.map((p) => (
           <Button key={p.days} size="sm" variant={activeDays === p.days ? "primary" : "outline"} onClick={() => preset(p.days)} aria-pressed={activeDays === p.days}>
             {p.label}
@@ -66,9 +75,15 @@ export function AnalyticsRange({ range }) {
           <CalendarDays className="size-4" aria-hidden />
           Custom
         </Button>
+        {filtered && (
+          <Button size="sm" variant="ghost" onClick={clear} title="Remove the date range and all filters (back to the last 30 days)">
+            <X className="size-4" aria-hidden />
+            Clear filters
+          </Button>
+        )}
       </div>
       {custom && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="ba-btn-row flex flex-wrap items-center justify-end gap-2">
           <Input type="date" aria-label="From date" value={value.from} max={value.to || undefined} onChange={(e) => setValue((v) => ({ ...v, from: e.target.value }))} className="h-8 w-auto" />
           <span className="text-sm text-ink-muted">to</span>
           <Input type="date" aria-label="To date" value={value.to} min={value.from || undefined} max={ymd(new Date())} onChange={(e) => setValue((v) => ({ ...v, to: e.target.value }))} className="h-8 w-auto" />
