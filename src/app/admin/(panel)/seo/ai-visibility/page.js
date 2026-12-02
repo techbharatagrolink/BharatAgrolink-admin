@@ -84,6 +84,12 @@ export default async function SeoAiVisibilityPage({ searchParams }) {
                   : "No answers checked in this period."}
               </p>
             )}
+            {/* Run button on the card itself, so every connected platform can be started from the top of the page. */}
+            {page.canEdit && CHECKABLE.includes(p.key) && p.state !== "not_connected" ? (
+              <div className="mt-auto pt-3">
+                <AiRunButton platform={p.key} label={p.label} promptCount={active.length} running={p.key === current.key && running} />
+              </div>
+            ) : null}
           </div>
         ))}
       </div>
