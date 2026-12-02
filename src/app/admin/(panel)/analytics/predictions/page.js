@@ -18,7 +18,8 @@ const PAYMENT = { cod: "COD", partial: "Part-paid", prepaid: "Prepaid", online: 
 const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 // A prediction is never certain: shown between 1% and 99%.
 const chance = (v) => (v == null ? "—" : `${Math.min(99, Math.max(1, Math.round(v * 100)))}%`);
-const journeyHref = (id) => `/admin/analytics/visitors/${encodeURIComponent(id)}`;
+/** A customer in either list opens their AI profile (score, RTO and churn risk, type, all their data). */
+const profileHref = (id) => `/admin/analytics/predictions/customer/${encodeURIComponent(id)}`;
 
 /** "Trained 30 Nov, 2:30 am · tested on 695 orders · accuracy (AUC) 0.65" and a warning when stale or failed. */
 function ModelCard({ run, unit, children }) {
@@ -231,7 +232,7 @@ export default async function PredictionsPage({ searchParams }) {
                   label: "Customer",
                   render: (r) =>
                     r.customerId ? (
-                      <Link href={journeyHref(r.customerId)} className="text-brand-700 hover:underline">
+                      <Link href={profileHref(r.customerId)} className="text-brand-700 hover:underline" title="Open this customer's AI profile">
                         {r.customerName || r.customerId}
                       </Link>
                     ) : (
@@ -255,7 +256,7 @@ export default async function PredictionsPage({ searchParams }) {
                   key: "customer",
                   label: "Customer",
                   render: (r) => (
-                    <Link href={journeyHref(r.customerId)} className="font-medium text-brand-700 hover:underline" title="See this customer's journey">
+                    <Link href={profileHref(r.customerId)} className="font-medium text-brand-700 hover:underline" title="Open this customer's AI profile">
                       {r.customerName || r.customerId}
                     </Link>
                   ),
