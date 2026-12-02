@@ -166,6 +166,8 @@ const EXTRA_PAGES = {
   "cms.redirects": ["redirects.php"],
   "operations.center": ["ndr_escalations.php"],
   "support.settings": ["admin_dashboard.php"],
+  // Live summary cards on Manage Orders: their own grant (operations roles + super admin), same as the API.
+  "orders.summary": ["orders_live_summary.php"],
 };
 
 /** permission key -> PHP menu filenames that grant it. */

@@ -31,7 +31,7 @@ const GRID = "grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-
 
 /**
  * Live summary cards shown above the Manage Orders table: action queue, sellers, stock, shipments and seller
- * service products. Counts come from GET /admin/orders/summary-cards (Manage Orders view permission).
+ * service products. Counts come from GET /admin/orders/summary-cards; shown only to roles granted "orders.summary" (operations roles + super admin).
  */
 export async function OrdersSummaryCards({ user }) {
   const d = await getOperationsLiveDashboard(user);
