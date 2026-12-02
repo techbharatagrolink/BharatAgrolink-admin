@@ -1,4 +1,3 @@
-import { getResource } from "@/lib/content/admin/resources";
 import { checkPermission } from "@/lib/auth/session";
 import { PageHeader } from "@/components/ui/page";
 import { PermissionDenied } from "@/components/ui/states";
@@ -9,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 /** Opened from the "Marketing Not Taken" card on Manage Orders: active products without a marketing service. */
 export default async function Page({ searchParams }) {
-  const { user, allowed } = await checkPermission(getResource("orders").permission, "view");
+  // Same grant as the Live summary cards that link here (operations roles + super admin).
+  const { user, allowed } = await checkPermission("orders.summary", "view");
   if (!allowed) {
     return (
       <>

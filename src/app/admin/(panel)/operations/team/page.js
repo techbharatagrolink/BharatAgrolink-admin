@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/form";
 import { PermissionDenied } from "@/components/ui/states";
-import { LineChart } from "@/components/charts/charts";
+import { BarChart } from "@/components/charts/charts";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { KpiTargets } from "@/components/admin/dashboard/kpi-targets";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,28 @@ const TREND_PERIODS = [
   { value: "365", label: "Last 1 Year" },
 ];
 const STATUS_TONE = { Critical: "danger", Warning: "warning", Good: "success", "No data": "neutral" };
+
+const SHORT_DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const shortDate = (ymd) => SHORT_DATE.format(new Date(`${ymd}T00:00:00Z`));
+
+/**
+ * Daily trend rows -> chart points: one bar group per day for a month or less, otherwise one per week
+ * (Mon-Sun, labelled by its Monday) so 90 / 180 / 365 days stay readable.
+ */
+function trendPoints(rows = []) {
+  const keys = ["placed", "booked", "delivered", "rto"];
+  if (rows.length <= 31) return rows.map((r) => ({ ...r, label: shortDate(r.date) }));
+  const weeks = new Map();
+  for (const r of rows) {
+    const day = new Date(`${r.date}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+    const monday = day.toISOString().slice(0, 10);
+    const w = weeks.get(monday) ?? { date: monday, label: `Wk ${shortDate(monday)}`, placed: 0, booked: 0, delivered: 0, rto: 0 };
+    for (const k of keys) w[k] += Number(r[k]) || 0;
+    weeks.set(monday, w);
+  }
+  return [...weeks.values()];
+}
 
 const istDate = (date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(date);
 const pct = (v) => `${(Number(v) || 0).toFixed(1)}%`;
@@ -177,17 +199,22 @@ export default async function OperationsTeamPage({ searchParams }) {
       </div>
 
       <Card className="mt-4">
-        <CardHeader title="Daily trend" description={`${trendLabel} · orders placed, shipments booked, delivered and RTO per day`} />
+        <CardHeader
+          title={(live?.trend?.length ?? 0) > 31 ? "Weekly trend" : "Daily trend"}
+          description={`${trendLabel} · orders placed, shipments booked, delivered and RTO ${(live?.trend?.length ?? 0) > 31 ? "per week" : "per day"}. Click a legend item to hide it.`}
+        />
         <CardBody>
-          <LineChart
-            data={live?.trend ?? []}
+          <BarChart
+            data={trendPoints(live?.trend)}
             series={[
               { key: "placed", label: "Placed" },
               { key: "booked", label: "Booked" },
               { key: "delivered", label: "Delivered" },
               { key: "rto", label: "RTO" },
             ]}
-            label="Orders placed, booked, delivered and RTO per day"
+            height={240}
+            label="Orders placed, booked, delivered and RTO"
+            empty="No orders in this period."
           />
         </CardBody>
       </Card>
