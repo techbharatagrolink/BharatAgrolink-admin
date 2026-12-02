@@ -160,13 +160,33 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
           }
         />
         <MiniTable
+          // Fixed widths with wrapping, so every column fits the card without sideways scrolling or cut text;
+          // the platform sits under the channel name. The export keeps each field in its own column.
           columns={[
-            { key: "channelLabel", label: "Channel" },
-            { key: "source", label: "Platform / Source" },
-            { key: "campaign", label: "Ad Campaign", render: (r) => r.campaign ?? <span className="text-ink-muted">—</span>, exportValue: (r) => r.campaign ?? "", wrap: true },
-            { key: "sessions", label: "Number of Sessions", render: (r) => formatNumber(r.sessions) },
-            { key: "share", label: "Share of Sessions (%)", render: (r) => formatPercent(share(r.sessions, totalSessions)), exportValue: (r) => Math.round(share(r.sessions, totalSessions) * 10) / 10 },
-            { key: "how", label: "How We Know", render: (r) => <span className="text-xs text-ink-soft">{r.how}</span>, exportValue: (r) => r.how, wrap: true },
+            {
+              key: "channelLabel",
+              label: "Channel / Platform",
+              width: 250,
+              wrap: true,
+              render: (r) => (
+                <span className="block min-w-0 whitespace-normal">
+                  <span className="block font-medium text-ink">{r.channelLabel}</span>
+                  <span className="block text-xs text-ink-muted">{r.source}</span>
+                </span>
+              ),
+            },
+            { key: "campaign", label: "Ad Campaign", width: 210, wrap: true, render: (r) => (r.campaign ? <span className="block whitespace-normal break-words">{r.campaign}</span> : <span className="text-ink-muted">—</span>) },
+            { key: "sessions", label: "Sessions", width: 110, render: (r) => formatNumber(r.sessions) },
+            { key: "share", label: "Share (%)", width: 110, render: (r) => formatPercent(share(r.sessions, totalSessions)) },
+            { key: "how", label: "How We Know", wrap: true, render: (r) => <span className="block whitespace-normal text-xs leading-relaxed text-ink-soft">{r.how}</span> },
+          ]}
+          exportColumns={[
+            { label: "Channel", value: (r) => r.channelLabel },
+            { label: "Platform / Source", value: (r) => r.source },
+            { label: "Ad Campaign", value: (r) => r.campaign ?? "" },
+            { label: "Number of Sessions", value: (r) => r.sessions },
+            { label: "Share of Sessions (%)", value: (r) => Math.round(share(r.sessions, totalSessions) * 10) / 10 },
+            { label: "How We Know", value: (r) => r.how },
           ]}
           rows={shownSources.map((s, i) => ({ id: `${s.channel}-${s.source}-${s.campaign ?? ""}-${i}`, ...s }))}
           empty={channel ? "No sessions from this channel in this period." : "No sessions in this period."}
