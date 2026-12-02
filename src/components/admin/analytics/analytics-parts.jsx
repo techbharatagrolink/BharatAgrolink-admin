@@ -249,7 +249,7 @@ export function sourceLabel(source) {
   const s = String(source ?? "").toLowerCase();
   if (!s || s === "direct") return "Direct";
   if (s.includes("google")) return "Google";
-  if (s.includes("facebook") || s === "fb") return "Facebook";
+  if (s.includes("facebook") || s === "fb") return "Meta";
   if (s.includes("instagram")) return "Instagram";
   if (s.includes("whatsapp") || s.includes("wa.me")) return "WhatsApp";
   if (s.includes("youtube")) return "YouTube";
