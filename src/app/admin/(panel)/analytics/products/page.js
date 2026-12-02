@@ -5,7 +5,7 @@ import { formatINR, formatNumber, formatPercent } from "@/lib/format";
 import { Card, CardHeader } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
-import { AnalyticsLoadState, RangeNote, Tip, analyticsPage, rangeParams } from "@/components/admin/analytics/analytics-parts";
+import { AnalyticsLoadState, RangeNote, Tip, TrackingNote, analyticsPage, rangeParams } from "@/components/admin/analytics/analytics-parts";
 
 export const metadata = { title: "Product Performance" };
 
@@ -27,11 +27,12 @@ export default async function AnalyticsProductsPage({ searchParams }) {
       </>
     );
 
-  const { range, products, boughtTogether } = result.data;
+  const { range, trackingSince, products, boughtTogether } = result.data;
   return (
     <>
       {page.header(range)}
       <RangeNote range={{ ...range, comparison: null }} />
+      <TrackingNote range={range} since={trackingSince} what="Product views, add-to-cart and wishlist figures" />
 
       <Card>
         <CardHeader title="Products" description="Website views and cart adds, with orders and sales from orders placed. Top 500 by sales. Drag any column heading (except Product) to rearrange." />

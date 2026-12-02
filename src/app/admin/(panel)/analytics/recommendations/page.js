@@ -52,8 +52,11 @@ export default async function RecommendationsPage({ searchParams }) {
       </>
     );
 
-  const { range, totals, rails, trend, coverage, topBought, topViewed, computed } = result.data;
+  const { range, totals, rails, trend, trendBy, coverage, topBought, topViewed, computed } = result.data;
   const keep = new URLSearchParams({ from: range.from, to: range.to });
+  // One day: hour by hour (no link). Longer periods: a day's point opens that day, hour by hour.
+  const byHour = trendBy === "hour";
+  const trendData = byHour ? trend : trend.map((d) => ({ ...d, href: `/admin/analytics/recommendations?from=${d.day}&to=${d.day}` }));
   const pv = preview?.data;
 
   return (
@@ -95,17 +98,27 @@ export default async function RecommendationsPage({ searchParams }) {
       </Card>
 
       <Card className="mt-4">
-        <CardHeader title="Daily Trend" description="Times the rails were shown and clicked, per day." />
+        <CardHeader
+          title={byHour ? "Hourly Trend" : "Daily Trend"}
+          description={
+            byHour
+              ? "Times the recommendation rows were shown and clicked, per hour (IST). Hover or tap a point to see the numbers."
+              : "Times the recommendation rows were shown and clicked, per day. Hover or tap a point to see the numbers; click it to see that day hour by hour."
+          }
+        />
         <CardBody>
-          <AxisFrame x="Date" y="Count">
+          <AxisFrame x={byHour ? "Hour of the day (IST)" : "Date (MM-DD)"} y="Number of Times">
             <LineChart
-              data={trend}
+              data={trendData}
               series={[
                 { key: "shown", label: "Times Shown", color: "#3b82f6" },
                 { key: "clicks", label: "Clicks", color: "#10b981" },
               ]}
-              label="Recommendation rails shown and clicked by day"
+              label={byHour ? "Recommendation rows shown and clicked by hour" : "Recommendation rows shown and clicked by day"}
               empty="No recommendation activity in this period."
+              dots
+              hrefKey={byHour ? undefined : "href"}
+              linkHint="Click to see this day hour by hour"
             />
           </AxisFrame>
         </CardBody>

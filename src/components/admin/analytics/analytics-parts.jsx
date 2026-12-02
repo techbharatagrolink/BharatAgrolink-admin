@@ -96,6 +96,23 @@ export function RangeNote({ range }) {
   );
 }
 
+/**
+ * When the selected period starts before website tracking began, says so: visitor / session / page-view figures
+ * exist only from that day, while order figures cover the whole period. Nothing when the period is fully tracked.
+ * `what` names the figures on this screen that come from tracking.
+ */
+export function TrackingNote({ range, since, what = "Visitor, session and page-view figures" }) {
+  if (!range) return null;
+  if (since && range.from >= since) return null;
+  return (
+    <Notice tone="info" className="mb-3">
+      {since
+        ? `Website visitor tracking started on ${formatDate(since)}. ${what} are available from that date; order figures cover the whole selected period.`
+        : `Website visitor tracking has not recorded any visits yet. ${what} will appear here as visitors use the website; order figures are already available.`}
+    </Notice>
+  );
+}
+
 /** "Last updated" line from the analytics job runs. */
 export function ComputedNote({ computed, jobs }) {
   const parts = (jobs ?? []).map((j) => (computed?.[j.key]?.at ? `${j.label} ${formatDateTime(computed[j.key].at)}` : null)).filter(Boolean);
