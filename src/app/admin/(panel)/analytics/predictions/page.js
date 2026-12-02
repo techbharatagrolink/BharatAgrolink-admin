@@ -180,11 +180,11 @@ export default async function PredictionsPage({ searchParams }) {
             {open && <input type="hidden" name="open" value="1" />}
             {model === "churn" && !active && <input type="hidden" name="active" value="0" />}
             <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-medium text-ink-soft">
-              {model === "rto" ? "Search order" : "Search customer"}
+              {model === "rto" ? "Search order or customer" : "Search customer"}
               <input
                 name="q"
                 defaultValue={q}
-                placeholder={model === "rto" ? "Order ID" : "Customer name or customer ID"}
+                placeholder={model === "rto" ? "Order ID, customer name or customer ID" : "Customer name or customer ID"}
                 className="h-9 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink outline-none focus:border-brand-600"
               />
             </label>
