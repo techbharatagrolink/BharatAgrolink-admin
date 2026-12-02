@@ -280,7 +280,7 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
               </ButtonLink>
             }
           />
-          <MiniTable selectable
+          <MiniTable selectable remember={false}
             columns={[
               { key: "at", label: "Date & Time", render: (r) => formatDateTime(r.at), exportValue: (r) => r.at },
               { key: "action", label: "Action", render: (r) => <Badge tone={r.event === "purchase" ? "success" : r.event === "add_to_cart" ? "warning" : r.resultsCount === 0 || r.event === "search_zero_results" ? "danger" : "info"}>{EVENT_LABELS[r.event] ?? r.event}</Badge>, exportValue: (r) => EVENT_LABELS[r.event] ?? r.event },
@@ -369,7 +369,7 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
           {devices.length > 0 && (
             <Card>
               <CardHeader title="Devices Used" description="Browsers / phones this customer has logged in from." />
-              <MiniTable selectable
+              <MiniTable selectable remember={false}
                 columns={[
                   { key: "visitorId", label: "Visitor ID", render: (r) => (r.visitorId === result.data.id ? <span className="font-mono text-xs font-semibold">{r.visitorId} (this one)</span> : <Link href={`/admin/analytics/visitors/${encodeURIComponent(r.visitorId)}`} className="font-mono text-xs text-brand-700 hover:underline">{r.visitorId}</Link>), exportValue: (r) => r.visitorId },
                   { key: "device", label: "Device", render: (r) => DEVICE_LABELS[r.device] ?? r.device ?? "—" },
@@ -385,7 +385,7 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
 
       <Card className="mt-4">
         <CardHeader title="Location" description="Every location signal we have for this visitor, most reliable first." />
-        <MiniTable selectable
+        <MiniTable selectable remember={false}
           columns={[
             { key: "source", label: "Source", render: (r) => <span className="font-medium">{r.source}</span> },
             { key: "place", label: "Location", wrap: true, render: (r) => locationText(r.location) ?? <span className="text-ink-muted">Not available</span>, exportValue: (r) => locationText(r.location) ?? "" },
@@ -402,7 +402,7 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
 
       <Card className="mt-4 scroll-mt-24" id="visits">
         <CardHeader title="Visits" description="Each visit (session), newest first. Click a visit to jump to its actions." />
-        <MiniTable selectable
+        <MiniTable selectable remember={false}
           columns={[
             { key: "start", label: "Visit Started", render: (r) => (
                 <Link href={`?visit=${encodeURIComponent(r.sessionId)}#visit-${r.sessionId}`} scroll={false} className="font-medium text-brand-700 hover:underline" title="Open this visit's journey">
@@ -459,7 +459,7 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
       {customer && (
         <Card className="mt-4">
           <CardHeader title="Orders" description="All orders of this customer, with every status they reached." />
-          <MiniTable selectable
+          <MiniTable selectable remember={false}
             columns={[
               { key: "orderId", label: "Order ID", render: (r) => <Link href={`/admin/orders/${encodeURIComponent(r.orderId)}`} className="font-medium text-brand-700 hover:underline">{r.orderId}</Link>, exportValue: (r) => r.orderId },
               { key: "placedAt", label: "Order Date", render: (r) => (r.placedAt ? formatDateTime(r.placedAt) : "—"), exportValue: (r) => r.placedAt ?? "" },

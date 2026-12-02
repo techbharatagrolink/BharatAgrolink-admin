@@ -61,7 +61,7 @@ function cellExportValue(column, row) {
  * ([{ label, value(row) }]) sets the file's columns; otherwise each column's cell is used (see cellExportValue).
  * `selectable` adds row checkboxes on the desktop table, with Copy / Export selected for the ticked rows.
  */
-export function MiniTable({ columns, rows, empty = "No records.", exportName, exportColumns, selectable = false }) {
+export function MiniTable({ columns, rows, empty = "No records.", exportName, exportColumns, selectable = false, remember = true }) {
   if (!rows.length) return <p className="px-4 py-6 text-center text-sm text-ink-muted">{empty}</p>;
   const sheet = exportName || selectable
     ? exportMatrix(
@@ -109,7 +109,7 @@ export function MiniTable({ columns, rows, empty = "No records.", exportName, ex
           finished elements, because server pages can't pass render functions to a client component. */}
       <div className="hidden md:block">
         <StaticGrid
-          columns={columns.map(({ key, label, align, wrap, width }) => ({ key, label: typeof label === "string" ? label : "", align, wrap, width }))}
+          columns={columns.map(({ key, label, align, wrap, width, growable }) => ({ key, label: typeof label === "string" ? label : "", align, wrap, width, growable }))}
           rows={rows.map((row, i) => ({
             __key: `${row.id ?? "row"}-${i}`,
             cells: Object.fromEntries(columns.map((c) => [c.key, c.render ? c.render(row) : (row[c.key] ?? null)])),

@@ -380,7 +380,8 @@ export function AgDataGrid({
         lockPinned: lead && columns.length > 1 ? true : undefined,
         autoHeight: true,
         minWidth: minW,
-        ...(explicitWidth ? { width: explicitWidth, maxWidth: explicitWidth, suppressAutoSize: true, suppressSizeToFit: true } : {}),
+        // `growable`: the set width is the default, but the column can still be dragged wider (reset on reload).
+        ...(explicitWidth ? { width: explicitWidth, ...(col.growable ? {} : { maxWidth: explicitWidth }), suppressAutoSize: true, suppressSizeToFit: true } : {}),
         cellClass: "ba-cell",
       });
     });

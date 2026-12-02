@@ -36,7 +36,7 @@ export default async function AnalyticsProductsPage({ searchParams }) {
 
       <Card>
         <CardHeader title="Products" description="Website views and cart adds, with orders and sales from orders placed. Top 500 by sales. Drag any column heading (except Product) to rearrange." />
-        <MiniTable selectable
+        <MiniTable selectable remember={false}
           columns={[
             {
               key: "name",
@@ -78,7 +78,7 @@ export default async function AnalyticsProductsPage({ searchParams }) {
 
       <Card className="mt-4">
         <CardHeader title="Frequently Bought Together" description="Pairs of products found in the same order in the last 365 days." />
-        <MiniTable selectable
+        <MiniTable selectable remember={false}
           columns={[
             { key: "productA", label: "Product", wrap: true },
             { key: "productB", label: "Combo Product", wrap: true },

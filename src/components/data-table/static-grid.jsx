@@ -17,7 +17,7 @@ import { GridTable } from "./grid-table";
  * Sheets / a message) and, with `sheet` + `exportName`, Export selected (CSV / Excel, export permission only).
  * `sheet` = { headers, rows }: the export values of every row, in the same order as `rows`.
  */
-export function StaticGrid({ columns, rows, selectable = false, sheet, exportName }) {
+export function StaticGrid({ columns, rows, selectable = false, sheet, exportName, rememberColumns = true }) {
   const withText = useMemo(
     () =>
       (rows ?? []).map((row, i) => {
@@ -37,6 +37,7 @@ export function StaticGrid({ columns, rows, selectable = false, sheet, exportNam
       rows={withText}
       columns={columns.map((c) => ({ ...c, render: (row) => row.cells[c.key] }))}
       selectable={selectable}
+      rememberColumns={rememberColumns}
       selectionBar={selectable ? (picked) => <SelectionActions picked={picked} columns={columns} sheet={sheet} exportName={exportName} /> : undefined}
     />
   );

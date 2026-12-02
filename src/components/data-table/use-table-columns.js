@@ -51,7 +51,7 @@ function writeColumns(key, value) {
 export function useTableColumns(id, columns, serial = false) {
   const pathname = usePathname() || "";
   const key = `${pathname}#${id}`;
-  const raw = useSyncExternalStore(subscribeColumns, () => readColumns(key), () => null);
+  const raw = useSyncExternalStore(subscribeColumns, () => readColumns(key, persist), () => null);
   const defaults = useMemo(() => columns.filter((c) => c.hidden).map((c) => c.key), [columns]);
   const saved = useMemo(() => {
     try {
@@ -70,8 +70,8 @@ export function useTableColumns(id, columns, serial = false) {
   return {
     hidden,
     showSerial,
-    setHidden: (next) => writeColumns(key, { hidden: typeof next === "function" ? next(hidden) : next, showSerial }),
-    setShowSerial: (value) => writeColumns(key, { hidden, showSerial: value }),
-    reset: () => writeColumns(key, null),
+    setHidden: (next) => writeColumns(key, { hidden: typeof next === "function" ? next(hidden) : next, showSerial }, persist),
+    setShowSerial: (value) => writeColumns(key, { hidden, showSerial: value }, persist),
+    reset: () => writeColumns(key, null, persist),
   };
 }

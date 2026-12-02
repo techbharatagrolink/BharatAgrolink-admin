@@ -109,7 +109,7 @@ export default async function AnalyticsCustomersPage({ searchParams }) {
             </div>
           }
         />
-        <MiniTable selectable
+        <MiniTable selectable remember={false}
           columns={[
             { key: "name", label: "Customer Name", render: (r) => r.name || "—", exportValue: (r) => r.name || "" },
             { key: "customerId", label: "Customer ID" },

@@ -41,6 +41,8 @@ export function GridTable({
   // row is ticked (e.g. Copy / Export selected). Off by default: other screens are unchanged.
   selectable = false,
   selectionBar,
+  // false: Choose Columns lasts only until the page is reloaded (column widths, filters and sorting always reset then).
+  rememberColumns = true,
 }) {
   const [selected, setSelected] = useState([]);
   const [sortField, setSortField] = useState("");
@@ -122,8 +124,9 @@ export function GridTable({
 
   // Column layout only changes when keys / labels / widths change — the grid keeps its sizing otherwise.
   const layout = JSON.stringify(
-    columns.map(({ key, label, align, width, wrap, sortable: colSortable, filter, pin }) => ({
+    columns.map(({ key, label, align, width, wrap, growable, sortable: colSortable, filter, pin }) => ({
       key,
+      growable,
       filter,
       pin,
       label: typeof label === "string" ? label : "",
@@ -137,7 +140,7 @@ export function GridTable({
 
   // Columns shown (⋮ Choose Columns / Reset Columns), kept for this session like every admin table. A page can
   // have several hand-built tables, so each one is told apart by its column keys unless the screen passes `id`.
-  const { hidden, setHidden, reset } = useTableColumns(id ?? `cols:${allMeta.map((c) => c.key).join(",")}`, allMeta);
+  const { hidden, setHidden, reset } = useTableColumns(id ?? `cols:${allMeta.map((c) => c.key).join(",")}`, allMeta, false, { persist: rememberColumns });
   const meta = useMemo(() => {
     const shown = allMeta.filter((c) => !hidden.includes(c.key));
     return shown.length ? shown : allMeta;
