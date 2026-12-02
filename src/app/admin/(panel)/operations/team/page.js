@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { kpiHref } from "@/lib/content/admin/kpi-links";
 import { checkPermission } from "@/lib/auth/session";
 import { getOperationsTeam } from "@/lib/services/admin/insights";
 import { formatINR, formatNumber } from "@/lib/format";
@@ -27,7 +28,7 @@ const TREND_PERIODS = [
   { value: "180", label: "Last 6 Months" },
   { value: "365", label: "Last 1 Year" },
 ];
-const STATUS_TONE = { Critical: "danger", Warning: "warning", Good: "success" };
+const STATUS_TONE = { Critical: "danger", Warning: "warning", Good: "success", "No data": "neutral" };
 
 const istDate = (date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(date);
 const pct = (v) => `${(Number(v) || 0).toFixed(1)}%`;
@@ -45,7 +46,7 @@ export default async function OperationsTeamPage({ searchParams }) {
   const { user, allowed } = await checkPermission("operations.team");
   if (!allowed) return (<><PageHeader title="Team Dashboard" /><PermissionDenied module="the operations team" /></>);
   const filters = filtersFrom(await searchParams);
-  const header = <PageHeader title="Team Dashboard" description="Workload and KPI performance per operations agent." />;
+  const header = <PageHeader title="Team Dashboard" description="Live operations work queue, KPIs and courier performance. Every card and KPI opens its records." />;
   const filterForm = (
     <form method="get" className="mb-4 grid grid-cols-2 items-end gap-3 rounded-xl border border-line bg-surface p-4 sm:flex sm:flex-wrap">
       <div className="col-span-2 min-w-0 space-y-1.5 sm:w-64">
@@ -72,25 +73,128 @@ export default async function OperationsTeamPage({ searchParams }) {
   const summary = d.summary;
   const trendLabel = TREND_PERIODS.find((p) => p.value === filters.days).label;
 
+  const live = d.live ?? null;
+  const q = live?.queue ?? {};
+  const per = live?.period ?? {};
+  const hours = (h) => (h == null ? "—" : h >= 48 ? `${Math.floor(h / 24)} d` : `${h} h`);
+
   return (
     <>
       {header}
       {filterForm}
+
+      {/* Live work queue: right now, independent of the date range. Every card opens its list. */}
+      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">Work queue · right now</h2>
       <StatGrid>
-        <StatCard label="Active agents" value={s.agents} tone="neutral" />
-        <StatCard label="Open order lines" value={s.open} href="/admin/operations/team/assignments" />
-        <StatCard label="SLA breached" value={s.breached} tone="danger" href="/admin/operations/team/assignments?slaState=Breached" />
-        <StatCard label="Avg confirmation" value={`${s.avgConfirmed}%`} tone="info" />
-        <StatCard label="Calls made" value={s.calls} tone="neutral" href="/admin/operations/recordings" />
-        <StatCard label="Unassigned" value={s.unassigned} tone={s.unassigned ? "warning" : "brand"} />
-        <StatCard label="Total orders assigned" value={summary.totalAssigned} hint="Invoice items" tone="neutral" />
-        <StatCard label="KPI achievement" value={pct(summary.kpiAchievement.pct)} hint={summary.kpiAchievement.label} tone="info" />
-        <StatCard label="Revenue generated" value={formatINR(Math.round(summary.revenue))} hint="From delivered orders" />
-        <StatCard label="Delivered items" value={summary.delivered} hint={`${pct(summary.deliveryRate)} delivery rate`} />
-        <StatCard label="SLA breaches (>48h)" value={summary.slaBreached} hint="Needs immediate dispatch" tone="danger" />
+        <StatCard label="To process" value={formatNumber(q.toProcess ?? 0)} hint={q.toProcessOver24h ? `${q.toProcessOver24h} waiting over 24 h` : "No shipment booked yet"} tone={q.toProcessOver24h ? "danger" : "brand"} href="/admin/orders?status=Pending" />
+        <StatCard label="Awaiting pickup" value={formatNumber(q.awaitingPickup ?? 0)} hint={q.awaitingPickupOver24h ? `${q.awaitingPickupOver24h} booked over 24 h ago` : "Booked, courier not collected"} tone={q.awaitingPickupOver24h ? "danger" : "brand"} href="/admin/orders?status=Pickup" />
+        <StatCard label="In transit" value={formatNumber(q.inTransit ?? 0)} tone="info" href="/admin/orders?status=In%20Transit" />
+        <StatCard label="Out for delivery" value={formatNumber(q.outForDelivery ?? 0)} tone="info" href="/admin/orders?status=Out%20for%20Delivery" />
+        <StatCard label="RTO in progress" value={formatNumber(q.rtoActive ?? 0)} tone={q.rtoActive ? "warning" : "brand"} href="/admin/orders?status=RTO" />
+        <StatCard label="Open tickets" value={formatNumber(q.openTickets ?? 0)} hint={q.urgentTickets ? `${q.urgentTickets} urgent` : "Support"} tone={q.urgentTickets ? "danger" : "brand"} href="/admin/support" />
+        <StatCard label="KYC waiting > 48 h" value={q.kycOverdue == null ? "—" : formatNumber(q.kycOverdue)} hint="Filed, not approved" tone={q.kycOverdue ? "danger" : "brand"} href="/admin/vendors?kyc=Pending" />
+        <StatCard label="Out of stock" value={formatNumber(q.outOfStock ?? 0)} hint={q.lowStock ? `${q.lowStock} low / critical` : "Live stock items"} tone={q.outOfStock ? "warning" : "brand"} href="/admin/inventory/stock?status=OUT_OF_STOCK" />
       </StatGrid>
+
+      {/* Selected period. */}
+      <h2 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-ink-muted">Selected period</h2>
+      <StatGrid>
+        <StatCard label="Orders placed" value={formatNumber(per.placed ?? 0)} href={`/admin/orders?from=${filters.from}&to=${filters.to}`} />
+        <StatCard label="Delivered" value={formatNumber(per.delivered ?? 0)} hint={per.deliveryRate == null ? "No closed orders" : `${pct(per.deliveryRate)} of closed orders`} tone="success" href={`/admin/orders?status=Delivered&dateOn=delivered&from=${filters.from}&to=${filters.to}`} />
+        <StatCard label="RTO" value={formatNumber(per.rto ?? 0)} hint={per.rtoRate == null ? "No closed orders" : `${pct(per.rtoRate)} RTO rate`} tone={per.rtoRate > 18 ? "danger" : "warning"} href={`/admin/orders?status=RTO&dateOn=rto&from=${filters.from}&to=${filters.to}`} />
+        <StatCard label="Revenue delivered" value={formatINR(per.revenue ?? 0)} hint="Delivered in the period" href={`/admin/orders?status=Delivered&dateOn=delivered&from=${filters.from}&to=${filters.to}`} />
+        <StatCard label="KPI achievement" value={pct(summary.kpiAchievement.pct)} hint={summary.kpiAchievement.label} tone="info" href="/admin/operations/team/setup" />
+        <StatCard label="Weight disputes" value={formatNumber(per.weightDisputes ?? 0)} hint={per.weightDisputeExtra ? `${formatINR(per.weightDisputeExtra)} extra charged` : "Raised in the period"} tone={per.weightDisputes ? "warning" : "brand"} href="/admin/shipping/weight-discrepancy" />
+      </StatGrid>
+
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
+          <CardHeader title="Needs attention now" description={`Oldest orders waiting on the team (orders from the last ${live?.windowDays ?? 60} days)`} />
+          <MiniTable
+            empty="Nothing waiting: every order is booked and picked up."
+            columns={[
+              { key: "orderId", label: "Order", render: (r) => <Link href={`/admin/orders/${encodeURIComponent(r.orderId)}`} className="font-mono text-xs text-brand-700 hover:underline">{r.orderId}</Link> },
+              { key: "stage", label: "Stage", render: (r) => <Badge tone={r.stage === "To process" ? "warning" : "info"}>{r.stage}</Badge> },
+              { key: "action", label: "Next step" },
+              { key: "hours", label: "Waiting", align: "right", render: (r) => <span className={cn("tabular", r.hours >= 24 ? "font-medium text-danger-ink" : "text-ink")}>{hours(r.hours)}</span> },
+              { key: "seller", label: "Seller", render: (r) => <span className="text-ink-soft">{r.seller || "—"}</span> },
+              { key: "courier", label: "Courier", render: (r) => <span className="text-ink-soft">{r.courier || "—"}</span> },
+            ]}
+            rows={(live?.worklist ?? []).map((r) => ({ ...r, id: `${r.stage}-${r.orderId}` }))}
+          />
+        </Card>
+        <Card>
+          <CardHeader title="Team KPI targets" actions={<Link href="/admin/operations/team/setup" className="text-small font-medium text-brand-700 hover:underline">Setup</Link>} />
+          <CardBody><KpiTargets rows={d.kpiTargets} /></CardBody>
+        </Card>
+      </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <Card>
+          <CardHeader title="KPI health" description="Selected period · red below the red line" />
+          <MiniTable
+            empty="No KPI targets are configured."
+            columns={[
+              {
+                key: "name",
+                label: "Metric",
+                render: (r) => (
+                  <span>
+                    {kpiHref(r) ? (
+                      <Link href={kpiHref(r)} className="font-medium text-brand-700 hover:underline">
+                        {r.name}
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-ink">{r.name}</span>
+                    )}
+                    {r.note && <span className="block text-xs text-ink-muted">{r.note}</span>}
+                  </span>
+                ),
+              },
+              { key: "actual", label: "Actual", align: "right", render: (r) => (r.actual == null ? "—" : pct(r.actual)) },
+              { key: "target", label: "Target", align: "right", render: (r) => pct(r.target) },
+              { key: "kri", label: "Red line", align: "right", render: (r) => pct(r.kri) },
+              { key: "status", label: "Status", render: (r) => <Badge tone={STATUS_TONE[r.status]}>{r.status}</Badge> },
+            ]}
+            rows={d.kpiHealth}
+          />
+        </Card>
+        <Card>
+          <CardHeader title="Courier performance" description="Orders created in the selected period" actions={<Link href="/admin/shipping/delhivery" className="text-small font-medium text-brand-700 hover:underline">Courier orders</Link>} />
+          <MiniTable
+            empty={`No orders were created between ${filters.from} and ${filters.to}. Pick a wider date range.`}
+            columns={[
+              { key: "courier", label: "Courier", render: (r) => <span className="font-medium text-ink">{r.courier}</span> },
+              { key: "orders", label: "Orders", align: "right" },
+              { key: "delivered", label: "Delivered", align: "right" },
+              { key: "rto", label: "RTO", align: "right", render: (r) => <span className={r.rto ? "text-danger-ink" : ""}>{r.rto}</span> },
+              { key: "rtoRate", label: "RTO %", align: "right", render: (r) => (r.rtoRate == null ? "—" : <span className={cn("tabular", r.rtoRate > 18 ? "font-medium text-danger-ink" : "text-ink")}>{pct(r.rtoRate)}</span>) },
+              { key: "avgDays", label: "Avg days to deliver", align: "right", render: (r) => (r.avgDays == null ? "—" : `${r.avgDays} d`) },
+            ]}
+            rows={(live?.couriers ?? []).map((r) => ({ ...r, id: r.courier }))}
+          />
+        </Card>
+      </div>
+
+      <Card className="mt-4">
+        <CardHeader title="Daily trend" description={`${trendLabel} · orders placed, shipments booked, delivered and RTO per day`} />
+        <CardBody>
+          <LineChart
+            data={live?.trend ?? []}
+            series={[
+              { key: "placed", label: "Placed" },
+              { key: "booked", label: "Booked" },
+              { key: "delivered", label: "Delivered" },
+              { key: "rto", label: "RTO" },
+            ]}
+            label="Orders placed, booked, delivered and RTO per day"
+          />
+        </CardBody>
+      </Card>
+
+      {/* Agent assignments stopped on 21 Oct 2026: show the agent table only when the period has assignments. */}
+      {d.assignmentsInRange ? (
+        <Card className="mt-4">
           <CardHeader title="Agent performance" actions={<Link href="/admin/operations/team/agents" className="text-small font-medium text-brand-700 hover:underline">Agent-wise report</Link>} />
           <MiniTable
             columns={[
@@ -106,63 +210,14 @@ export default async function OperationsTeamPage({ searchParams }) {
             rows={d.agents}
           />
         </Card>
-        <Card>
-          <CardHeader title="Team KPI targets" actions={<Link href="/admin/operations/team/setup" className="text-small font-medium text-brand-700 hover:underline">Setup</Link>} />
-          <CardBody><KpiTargets rows={d.kpiTargets} /></CardBody>
-        </Card>
-      </div>
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader title="Order funnel" description="Selected date range" />
-          <MiniTable
-            columns={[
-              { key: "label", label: "Stage", render: (r) => <span className="font-medium text-ink">{r.label}</span> },
-              { key: "value", label: "Count", align: "right", render: (r) => formatNumber(r.value) },
-            ]}
-            rows={d.funnel}
-          />
-        </Card>
-        <Card>
-          <CardHeader title="KPI health" description="Selected date range" />
-          <MiniTable
-            empty="No KPI targets are configured."
-            columns={[
-              { key: "name", label: "Metric", render: (r) => <span className="font-medium text-ink">{r.name}</span> },
-              { key: "actual", label: "Actual", align: "right", render: (r) => pct(r.actual) },
-              { key: "target", label: "Target", align: "right", render: (r) => pct(r.target) },
-              { key: "kri", label: "KRI", align: "right", render: (r) => pct(r.kri) },
-              { key: "status", label: "Status", render: (r) => <Badge tone={STATUS_TONE[r.status]}>{r.status}</Badge> },
-            ]}
-            rows={d.kpiHealth}
-          />
-        </Card>
-      </div>
-      <Card className="mt-4">
-        <CardHeader title="Daily trend" description={trendLabel} />
-        <CardBody>
-          <LineChart
-            data={[...d.trend].reverse()}
-            series={[
-              { key: "orders", label: "Orders Assigned" },
-              { key: "delivered", label: "Delivered" },
-              { key: "rtoPct", label: "RTO %" },
-            ]}
-            label="Daily orders assigned, delivered and RTO %"
-          />
-        </CardBody>
-        <div className="max-h-[400px] overflow-y-auto border-t border-line scrollbar-thin">
-          <MiniTable
-            empty="No data available"
-            columns={[
-              { key: "label", label: "Date" },
-              { key: "orders", label: "Orders", align: "right" },
-              { key: "rtoPct", label: "RTO %", align: "right", render: (r) => (r.rtoPct ? pct(r.rtoPct) : "0%") },
-              { key: "delivered", label: "Delivered", align: "right" },
-            ]}
-            rows={d.trend.map((t) => ({ ...t, id: t.date }))}
-          />
-        </div>
-      </Card>
+      ) : (
+        <Notice tone="info" className="mt-4">
+          No orders were assigned to agents in this period (assignments stopped on 21 Oct 2026), so the per-agent table is hidden.{" "}
+          <Link href="/admin/operations/team/agents" className="font-medium underline">
+            Agent-wise report
+          </Link>
+        </Notice>
+      )}
     </>
   );
 }
