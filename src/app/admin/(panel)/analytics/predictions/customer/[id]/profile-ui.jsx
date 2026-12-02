@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CheckCircle2, Circle, Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -78,43 +78,5 @@ export function CopyButton({ value, label = "Copy" }) {
       {done ? <Check className="size-3.5 text-success-ink" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
       <span className="sr-only sm:not-sr-only">{done ? "Copied" : label}</span>
     </button>
-  );
-}
-
-/**
- * The suggested actions as a to-do list the agent can tick off while working on this customer (kept until the page
- * is reloaded; it records nothing).
- */
-export function ActionChecklist({ title, items, tone = "brand" }) {
-  const [done, setDone] = useState([]);
-  const toggle = (i) => setDone((d) => (d.includes(i) ? d.filter((x) => x !== i) : [...d, i]));
-  return (
-    <section className={cn("rounded-xl border p-3 sm:p-4", tone === "ops" ? "border-warning-ink/25 bg-warning-bg/40" : "border-brand-600/20 bg-brand-50/50")}>
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-ink">{title}</h3>
-        {items.length > 0 && (
-          <span className="text-xs text-ink-muted tabular">
-            {done.length} of {items.length} done
-          </span>
-        )}
-      </div>
-      {items.length ? (
-        <ul className="mt-2 space-y-1.5">
-          {items.map((a, i) => {
-            const on = done.includes(i);
-            return (
-              <li key={a}>
-                <button type="button" onClick={() => toggle(i)} aria-pressed={on} className="flex w-full items-start gap-2 rounded-lg px-1.5 py-1 text-left text-sm hover:bg-surface/70">
-                  {on ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success-ink" aria-hidden /> : <Circle className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />}
-                  <span className={cn("min-w-0", on ? "text-ink-muted line-through" : "text-ink")}>{a}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="mt-2 text-sm text-ink-muted">Nothing to do right now.</p>
-      )}
-    </section>
   );
 }

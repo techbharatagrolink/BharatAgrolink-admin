@@ -12,7 +12,7 @@ import { Gauge, RISK_ZONES, SCORE_ZONES } from "@/components/charts/gauge";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { Customer360View } from "@/components/admin/crm/customer-360";
 import { AnalyticsLoadState, analyticsPage } from "@/components/admin/analytics/analytics-parts";
-import { ActionChecklist, CopyButton, ProfileTabs } from "./profile-ui";
+import { CopyButton, ProfileTabs } from "./profile-ui";
 
 export const metadata = { title: "Customer AI Profile" };
 
@@ -534,17 +534,6 @@ export default async function CustomerAiProfilePage({ params, searchParams }) {
     : [];
 
   const tabs = [
-    (showSales || showOps) && {
-      key: "todo",
-      label: "To Do",
-      count: (showSales ? work.actions.sales.length : 0) + (showOps ? work.actions.operations.length : 0),
-      content: (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {showSales && <ActionChecklist title="Sales: what to do" items={work.actions.sales} />}
-          {showOps && <ActionChecklist title="Operations: what to do" items={work.actions.operations} tone="ops" />}
-        </div>
-      ),
-    },
     showSales && { key: "sales", label: "Buying & Suggestions", content: <SalesPanel sales={work.sales} mobile={work.contact?.mobile} /> },
     showOps && { key: "ops", label: "Delivery & Open Orders", count: work.operations.openOrders.length, content: <OperationsPanel ops={work.operations} exportable={page.exportable} customerId={d.customer.id} /> },
     work?.recentOrders && { key: "orders", label: "Order History", count: work.recentOrders.length, content: <OrderHistoryPanel orders={work.recentOrders} exportable={page.exportable} customerId={d.customer.id} /> },
