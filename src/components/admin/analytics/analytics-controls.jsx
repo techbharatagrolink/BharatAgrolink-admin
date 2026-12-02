@@ -86,6 +86,40 @@ export function AnalyticsRange({ range }) {
   );
 }
 
+/**
+ * A drop-down that filters a screen by one URL value (e.g. ?channel=paid_social), keeping the other values (dates).
+ * `options`: [{ value, label }]; the first option ("All …") has value "".
+ */
+export function UrlSelect({ name, label, options, value }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [pending, startTransition] = useTransition();
+  const change = (e) => {
+    const q = new URLSearchParams(params.toString());
+    if (e.target.value) q.set(name, e.target.value);
+    else q.delete(name);
+    startTransition(() => router.push(`${pathname}?${q.toString()}`, { scroll: false }));
+  };
+  return (
+    <label className="flex w-full min-w-0 flex-col gap-1 text-xs font-medium text-ink-soft sm:w-auto sm:flex-row sm:items-center sm:gap-2">
+      <span className="shrink-0">{label}</span>
+      <select
+        value={value ?? ""}
+        onChange={change}
+        disabled={pending}
+        className="h-9 w-full min-w-0 rounded-md border border-line bg-surface px-2 text-sm text-ink focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none sm:w-auto sm:min-w-64"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 const timeOf = (iso) => (iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Kolkata" }) : "—");
 
 /**

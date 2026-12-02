@@ -5,7 +5,9 @@ import { StatCard, StatGrid } from "@/components/ui/page";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { BarChart, DonutChart, LineChart } from "@/components/charts/charts";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
-import { AnalyticsLoadState, AxisFrame, ComputedNote, DEVICE_LABELS, EVENT_LABELS, PAGE_LABELS, RangeNote, Tip, TrackingNote, analyticsPage, rangeParams, sourceLabel } from "@/components/admin/analytics/analytics-parts";
+import { AnalyticsLoadState, AxisFrame, ComputedNote, DEVICE_LABELS, EVENT_LABELS, PAGE_LABELS, RangeNote, Tip, TrackingNote, analyticsPage, rangeParams } from "@/components/admin/analytics/analytics-parts";
+import { UrlSelect } from "@/components/admin/analytics/analytics-controls";
+import { Suspense } from "react";
 export const metadata = { title: "Behaviour Overview" };
 
 const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
@@ -28,7 +30,7 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
       </>
     );
 
-  const { range, trackingSince, kpis: k, changes: c, trend, hourly, sources, devices, pages, events, visitorMix, computed } = result.data;
+  const { range, trackingSince, kpis: k, changes: c, trend, hourly, sources, channels, devices, pages, events, visitorMix, computed } = result.data;
   const keep = new URLSearchParams({ from: range.from, to: range.to }).toString();
   const dayLink = (day) => `/admin/analytics?from=${day}&to=${day}`;
   // One day (e.g. Today): hour by hour; a point opens that day's visitors, a bar the orders list.
@@ -42,6 +44,13 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
   const visitsPartial = !byHour && trackingSince && trackingSince > range.from;
   const axisX = byHour ? "Hour of the day (IST)" : "Date (MM-DD)";
   const totalSessions = sources.reduce((s, x) => s + x.sessions, 0);
+  // Traffic Sources: totals per channel for the drop-down (in the API's channel order), and the ?channel filter.
+  const channelHelp = channels ?? [];
+  const channelTotals = channelHelp
+    .map((c) => ({ ...c, sessions: sources.filter((s) => s.channel === c.key).reduce((t, s) => t + s.sessions, 0) }))
+    .filter((c) => c.sessions > 0);
+  const channel = channelHelp.some((c) => c.key === sp.channel) ? sp.channel : "";
+  const shownSources = channel ? sources.filter((s) => s.channel === channel) : sources;
   const totalViews = pages.reduce((s, x) => s + x.views, 0);
   return (
     <>
@@ -129,21 +138,52 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
         </Card>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
-          <CardHeader title="Traffic Sources" description="UTM source, else the referring website; Direct when neither." />
-          <MiniTable
-            columns={[
-              { key: "source", label: "Traffic Source", render: (r) => sourceLabel(r.source), exportValue: (r) => sourceLabel(r.source) },
-              { key: "sessions", label: "Number of Sessions", render: (r) => formatNumber(r.sessions) },
-              { key: "share", label: "Share of Sessions (%)", render: (r) => formatPercent(share(r.sessions, totalSessions)), exportValue: (r) => Math.round(share(r.sessions, totalSessions) * 10) / 10 },
-            ]}
-            rows={sources.map((s) => ({ id: s.source, ...s }))}
-            empty="No sessions in this period."
-            exportName={page.exportable ? "traffic-sources" : undefined}
-          />
-          <Tip>Add utm_source / utm_campaign to shared and campaign links so they are reported by name.</Tip>
-        </Card>
+      <Card className="mt-4">
+        <CardHeader
+          title="Traffic Sources"
+          description="Where each visit came from: the channel (paid ad, search, social, direct…), the platform and the ad campaign."
+          actions={
+            <Suspense fallback={null}>
+              <UrlSelect
+                name="channel"
+                label="Channel"
+                value={channel}
+                options={[
+                  { value: "", label: `All channels (${formatNumber(totalSessions)} sessions)` },
+                  ...channelTotals.map((c) => ({ value: c.key, label: `${c.label} (${formatNumber(c.sessions)})` })),
+                ]}
+              />
+            </Suspense>
+          }
+        />
+        <MiniTable
+          columns={[
+            { key: "channelLabel", label: "Channel" },
+            { key: "source", label: "Platform / Source" },
+            { key: "campaign", label: "Ad Campaign", render: (r) => r.campaign ?? <span className="text-ink-muted">—</span>, exportValue: (r) => r.campaign ?? "", wrap: true },
+            { key: "sessions", label: "Number of Sessions", render: (r) => formatNumber(r.sessions) },
+            { key: "share", label: "Share of Sessions (%)", render: (r) => formatPercent(share(r.sessions, totalSessions)), exportValue: (r) => Math.round(share(r.sessions, totalSessions) * 10) / 10 },
+            { key: "how", label: "How We Know", render: (r) => <span className="text-xs text-ink-soft">{r.how}</span>, exportValue: (r) => r.how, wrap: true },
+          ]}
+          rows={shownSources.map((s, i) => ({ id: `${s.channel}-${s.source}-${s.campaign ?? ""}-${i}`, ...s }))}
+          empty={channel ? "No sessions from this channel in this period." : "No sessions in this period."}
+          exportName={page.exportable ? "traffic-sources" : undefined}
+        />
+        <details className="group border-t border-line px-4 py-2 text-xs text-ink-soft">
+          <summary className="cursor-pointer py-1 font-medium text-ink select-none">What do these channels mean?</summary>
+          <dl className="mt-1 grid gap-x-6 gap-y-1.5 pb-1 sm:grid-cols-2">
+            {channelHelp.map((c) => (
+              <div key={c.key} className="min-w-0">
+                <dt className="font-medium text-ink">{c.label}</dt>
+                <dd className="leading-relaxed">{c.means}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+        <Tip>Meta ads are recognised by their link tags (utm_medium=paid_social). Add utm_source / utm_medium / utm_campaign to Google ads, WhatsApp and SMS links too, so they are reported by name instead of “Search Engines” or “Direct”.</Tip>
+      </Card>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card>
           <CardHeader title="Devices" />
           <CardBody className="flex justify-center">
@@ -155,9 +195,6 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
             />
           </CardBody>
         </Card>
-      </div>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader title="Top Pages" />
           <MiniTable
