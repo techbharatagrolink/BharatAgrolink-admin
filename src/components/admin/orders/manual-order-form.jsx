@@ -84,6 +84,8 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
   const [productOpen, setProductOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [paymentMode, setPaymentMode] = useState("partial");
+  // No option picked (Partial clicked off): still a partial-payment order with its advance, only without the 1% discount.
+  const payMode = paymentMode || "partial";
   const [advance, setAdvance] = useState("");
   const [advanceEdited, setAdvanceEdited] = useState(false);
   const [advanceNote, setAdvanceNote] = useState("");
@@ -104,15 +106,16 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
     customerId: customer?.id,
     userUniqueId: customer?.userUniqueId || "",
     phone: shipping.phone || customer?.phone || "",
-    paymentMode: paymentMode || undefined,
+    paymentMode: payMode,
+    noPaymentDiscount: !paymentMode,
     items: items.map((item) => ({ productId: item.productId, sku: item.sku, qty: item.qty })),
     shipping,
     leadCode: lead,
     couponCode: appliedCoupon,
     walletAmount: useWallet ? Number(walletAmount) || 0 : 0,
-    advanceAmount: paymentMode === "partial" ? Number(advance) || undefined : undefined,
+    advanceAmount: payMode === "partial" ? Number(advance) || undefined : undefined,
     advanceNote,
-  }), [customer, shipping, paymentMode, items, lead, appliedCoupon, useWallet, walletAmount, advance, advanceNote]);
+  }), [customer, shipping, paymentMode, payMode, items, lead, appliedCoupon, useWallet, walletAmount, advance, advanceNote]);
 
   // Typing a lead code (or opening the page with ?lead=) fills the form from the lead: its customer account (or the
   // new-customer form) and its shipping details - the address saved on the lead, else the newest order of its
@@ -227,7 +230,7 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
           return;
         }
         setQuote(data);
-        if (paymentMode === "partial" && !advanceEdited) setAdvance(String(data.minimumAdvance || 0));
+        if (payMode === "partial" && !advanceEdited) setAdvance(String(data.minimumAdvance || 0));
         if (data.cod && !data.cod.available && paymentMode === "cod") setPaymentMode("prepaid");
         setCourierId((current) => {
           if (data.couriers?.some((courier) => courier.id === current)) return current;
@@ -237,7 +240,7 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
       });
     }, 400);
     return () => clearTimeout(timer);
-  }, [payload, items.length, paymentMode, advanceEdited]);
+  }, [payload, items.length, paymentMode, payMode, advanceEdited]);
 
   function chooseCustomer(row) {
     const address = row.address || {};
@@ -298,7 +301,6 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
   function validate() {
     if (!customer) return "Select a customer.";
     if (!items.length) return "Add at least one product.";
-    if (!paymentMode) return "Choose a payment method.";
     if (!shipping.name.trim() || !shipping.address1.trim() || !shipping.city.trim() || !shipping.state.trim()) return "Fill the shipping name, address, district and state.";
     if (shipping.pincode.length !== 6) return "Enter a valid shipping pincode (6 digits).";
     if (shipping.phone.length !== 10) return "Enter a 10-digit shipping mobile.";
@@ -306,8 +308,8 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
     if (quote.couriers.length && !courierId) return "Select a shipping courier.";
     if (paymentMode === "cod" && quote.cod && !quote.cod.available) return quote.cod.reason || "COD is not available.";
     if (paymentMode === "cod" && quote.total > 0 && quote.total < quote.minimumCodValue) return `Minimum COD order value is ₹${quote.minimumCodValue}.`;
-    if (paymentMode !== "prepaid" && paymentMode !== "partial" && quote.total > 0 && quote.total < quote.minimumOrderValue) return `Minimum order value is ₹${quote.minimumOrderValue}.`;
-    if (paymentMode === "partial") {
+    if (payMode !== "prepaid" && payMode !== "partial" && quote.total > 0 && quote.total < quote.minimumOrderValue) return `Minimum order value is ₹${quote.minimumOrderValue}.`;
+    if (payMode === "partial") {
       const amount = Number(advance) || 0;
       if (amount < quote.minimumAdvance) return `Partial advance must be at least Rs. ${Math.round(quote.minimumAdvance)}.`;
       if (amount > quote.total) return `Partial advance cannot be more than Rs. ${Math.round(quote.total)}.`;
@@ -368,7 +370,7 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
       amount: started.amountPaise,
       currency: "INR",
       name: "Bharat AgroLink",
-      description: paymentMode === "partial" ? "Partial advance" : "Prepaid order",
+      description: payMode === "partial" ? "Partial advance" : "Prepaid order",
       order_id: started.razorpayOrderId,
       prefill: { name: shipping.name, contact: shipping.phone, email: customer?.email || "" },
       handler: (response) => {
@@ -445,9 +447,9 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
     );
   }
 
-  const online = paymentMode === "prepaid" || paymentMode === "partial";
+  const online = payMode === "prepaid" || payMode === "partial";
   const walletCovers = online && quote.wallet.applied > 0 && quote.total <= 0.01;
-  const payLabel = paymentMode === "partial" ? `Pay advance ${formatINR(Number(advance) || quote.advanceAmount || 0)}` : `Pay ${formatINR(quote.total)}`;
+  const payLabel = payMode === "partial" ? `Pay advance ${formatINR(Number(advance) || quote.advanceAmount || 0)}` : `Pay ${formatINR(quote.total)}`;
   const selectedCourier = courierOf(quote.couriers, courierId);
 
   return (
@@ -657,7 +659,7 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
             </div>
           </div>
 
-          {paymentMode === "partial" && (
+          {payMode === "partial" && (
             <div className="grid gap-3 rounded-lg border border-line bg-surface-muted p-3 md:grid-cols-2">
               <Field label="Advance amount" hint={`Min 10%: ${formatINR(quote.minimumAdvance)} · Balance ${formatINR(Math.max(0, quote.total - (Number(advance) || 0)))}`}>
                 {({ id }) => <Input id={id} inputMode="decimal" value={advance} onChange={(event) => { setAdvanceEdited(true); setAdvance(event.target.value.replace(/[^0-9.]/g, "")); }} />}
@@ -738,7 +740,7 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
                 <span>{online && !walletCovers && paymentMode === "prepaid" ? "Payable total" : "Grand total"}</span>
                 <span className="tabular">{formatINR(quote.total)}</span>
               </div>
-              {paymentMode !== "prepaid" && paymentMode !== "partial" && quote.total > 0 && quote.total < quote.minimumOrderValue && (
+              {payMode !== "prepaid" && payMode !== "partial" && quote.total > 0 && quote.total < quote.minimumOrderValue && (
                 <p className="text-xs text-warning-ink">Minimum order value is {formatINR(quote.minimumOrderValue)}. Add more products.</p>
               )}
               {paymentMode === "cod" && quote.total > 0 && quote.total < quote.minimumCodValue && (
