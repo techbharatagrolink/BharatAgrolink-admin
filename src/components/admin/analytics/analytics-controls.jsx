@@ -65,7 +65,7 @@ export function AnalyticsRange({ range }) {
 
   return (
     <div className="flex flex-col items-end gap-1 print:hidden">
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="ba-btn-row flex flex-wrap items-center justify-end gap-2">
         {PRESETS.map((p) => (
           <Button key={p.days} size="sm" variant={activeDays === p.days ? "primary" : "outline"} onClick={() => preset(p.days)} aria-pressed={activeDays === p.days}>
             {p.label}
@@ -83,7 +83,7 @@ export function AnalyticsRange({ range }) {
         )}
       </div>
       {custom && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="ba-btn-row flex flex-wrap items-center justify-end gap-2">
           <Input type="date" aria-label="From date" value={value.from} max={value.to || undefined} onChange={(e) => setValue((v) => ({ ...v, from: e.target.value }))} className="h-8 w-auto" />
           <span className="text-sm text-ink-muted">to</span>
           <Input type="date" aria-label="To date" value={value.to} min={value.from || undefined} max={ymd(new Date())} onChange={(e) => setValue((v) => ({ ...v, to: e.target.value }))} className="h-8 w-auto" />

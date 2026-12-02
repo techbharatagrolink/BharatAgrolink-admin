@@ -101,7 +101,7 @@ export default async function PredictionsPage({ searchParams }) {
     <>
       {page.header(null)}
 
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Prediction">
+      <div className="ba-btn-row mb-4 flex flex-wrap gap-2" role="group" aria-label="Prediction">
         <ButtonLink href="/admin/analytics/predictions?model=rto" variant={model === "rto" ? "primary" : "outline"} size="md" aria-pressed={model === "rto"}>
           <ShieldAlert className="size-4" aria-hidden />
           RTO Risk (Orders)
@@ -173,7 +173,7 @@ export default async function PredictionsPage({ searchParams }) {
 
       {run?.lastGood && (
         <Card className="mt-4">
-          <form method="get" action="/admin/analytics/predictions" className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
+          <form method="get" action="/admin/analytics/predictions" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
             <input type="hidden" name="model" value={model} />
             {band && <input type="hidden" name="band" value={band} />}
             {open && <input type="hidden" name="open" value="1" />}
@@ -205,7 +205,7 @@ export default async function PredictionsPage({ searchParams }) {
                 Clear
               </ButtonLink>
             )}
-            <span className="ml-auto self-center text-xs text-ink-muted">
+            <span className="ba-row-full ml-auto self-center text-xs text-ink-muted">
               {formatNumber(d.total)} {model === "rto" ? "orders" : "customers"} · highest risk first
             </span>
           </form>

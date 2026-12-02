@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowLeft, CalendarClock, ChevronRight, ExternalLink, Eye, MapPin, MousePointerClick, Phone, Route, Search, ShoppingCart, UserRound } from "lucide-react";
 import { loadAnalytics } from "@/lib/services/admin/analytics";
 import { storefrontUrl } from "@/lib/site";
-import { formatDateTime, formatINR, formatNumber } from "@/lib/format";
+import { formatDate, formatDateTime, formatINR, formatNumber } from "@/lib/format";
+
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -12,6 +13,14 @@ import { ExportBar } from "@/components/data-table/export-button";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { JourneyVisits } from "./journey-visits";
 import { AnalyticsLoadState, DEVICE_LABELS, EVENT_LABELS, PAGE_LABELS, Tip, analyticsPage, locationText, sourceLabel } from "@/components/admin/analytics/analytics-parts";
+
+
+/** "04:14 pm · " (India time), or "" without a time. */
+const TIME = new Intl.DateTimeFormat("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+const timeOfDay = (v) => {
+  const d = v ? new Date(v) : null;
+  return d && !Number.isNaN(d.getTime()) ? `${TIME.format(d)} · ` : "";
+};
 
 export const metadata = { title: "Visitor Journey" };
 
@@ -251,8 +260,9 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
       {/* Each card is clickable: dates open that visit, Visits jumps to the visits table, the rest list those actions. */}
       <div id="summary" className="scroll-mt-24" />
       <StatGrid className="xl:grid-cols-6">
-        <StatCard label="First Visit" value={summary.firstSeen ? formatDateTime(summary.firstSeen) : "—"} icon={CalendarClock} tone="neutral" hint="Open first visit" href={visitHref(sessions[sessions.length - 1]?.sessionId)} />
-        <StatCard label="Last Activity" value={summary.lastSeen ? formatDateTime(summary.lastSeen) : "—"} icon={CalendarClock} tone="neutral" hint="Open latest visit" href={visitHref(sessions[0]?.sessionId)} />
+        {/* The date as the value and the time under it, so the date fits a phone's half-width card. */}
+        <StatCard label="First Visit" value={formatDate(summary.firstSeen)} icon={CalendarClock} tone="neutral" hint={`${timeOfDay(summary.firstSeen)}Open first visit`} href={visitHref(sessions[sessions.length - 1]?.sessionId)} />
+        <StatCard label="Last Activity" value={formatDate(summary.lastSeen)} icon={CalendarClock} tone="neutral" hint={`${timeOfDay(summary.lastSeen)}Open latest visit`} href={visitHref(sessions[0]?.sessionId)} />
         <StatCard label="Visits" value={formatNumber(summary.sessions)} icon={MousePointerClick} tone="info" hint={`${formatNumber(summary.actions)} actions · View visits`} href={sessions.length ? `${selfHref}#visits` : undefined} />
         <StatCard label="Products Viewed" value={formatNumber(summary.productViews)} icon={Eye} tone="info" hint={show === "products" ? "Showing below · click to hide" : "View products"} href={summary.productViews ? showHref("products") : undefined} className={cn(show === "products" && "border-brand-600 ring-1 ring-brand-600")} />
         <StatCard label="Searches" value={formatNumber(summary.searches)} icon={Search} tone="info" hint={show === "searches" ? "Showing below · click to hide" : "View searches"} href={summary.searches ? showHref("searches") : undefined} className={cn(show === "searches" && "border-brand-600 ring-1 ring-brand-600")} />
@@ -319,7 +329,7 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
               <CardHeader
                 title="Customer"
                 actions={
-                  <div className="flex gap-1">
+                  <div className="ba-btn-row flex flex-wrap gap-1">
                     {customer.appUserId && (
                       <ButtonLink href={`/admin/customers/${customer.appUserId}`} variant="outline" size="xs">
                         <UserRound className="size-3.5" aria-hidden />
