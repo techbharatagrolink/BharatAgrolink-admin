@@ -74,7 +74,7 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
 
       <Card className="mt-4">
         <CardHeader title="Order Status Summary" description="Order lines counted on the day each status was reached." />
-        <MiniTable
+        <MiniTable selectable
           columns={[
             { key: "label", label: "Order Status" },
             { key: "orders", label: "Number of Orders", render: (r) => formatNumber(r.orders) },
@@ -159,7 +159,7 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
             </Suspense>
           }
         />
-        <MiniTable
+        <MiniTable selectable
           // Fixed widths with wrapping, so every column fits the card without sideways scrolling or cut text;
           // the platform sits under the channel name. The export keeps each field in its own column.
           columns={[
@@ -220,7 +220,7 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
         </Card>
         <Card>
           <CardHeader title="Top Pages" />
-          <MiniTable
+          <MiniTable selectable
             columns={[
               { key: "pageType", label: "Page Type", render: (r) => PAGE_LABELS[r.pageType] ?? r.pageType, exportValue: (r) => PAGE_LABELS[r.pageType] ?? r.pageType },
               { key: "views", label: "Page Views", render: (r) => formatNumber(r.views) },
@@ -233,7 +233,7 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
         </Card>
         <Card>
           <CardHeader title="User Actions" description="Every tracked action, most frequent first." />
-          <MiniTable
+          <MiniTable selectable
             columns={[
               { key: "event", label: "User Action", render: (r) => EVENT_LABELS[r.event] ?? r.event, exportValue: (r) => EVENT_LABELS[r.event] ?? r.event },
               { key: "events", label: "Times Performed", render: (r) => formatNumber(r.events) },

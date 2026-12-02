@@ -37,7 +37,12 @@ export function GridTable({
   onRowClick,
   sortable = true,
   columnFilters = true,
+  // Opt-in row checkboxes. `selectionBar(selectedRows, clear)` draws the actions shown above the table while any
+  // row is ticked (e.g. Copy / Export selected). Off by default: other screens are unchanged.
+  selectable = false,
+  selectionBar,
 }) {
+  const [selected, setSelected] = useState([]);
   const [sortField, setSortField] = useState("");
   const [sortDir, setSortDir] = useState("");
   const [colFilters, setColFilters] = useState({});
@@ -90,14 +95,30 @@ export function GridTable({
     });
   }, [filteredRows, sortField, sortDir, columns]);
 
+  // With checkboxes, a row's id comes from its place in `rows` (not in the sorted / filtered view), so a ticked row
+  // stays ticked when the table is sorted or filtered.
+  const position = useMemo(() => (selectable ? new Map((rows ?? []).map((row, i) => [row, i])) : null), [rows, selectable]);
   const data = useMemo(
     () =>
       sortedRows.map((row, index) => {
         const key = typeof rowKey === "function" ? rowKey(row, index) : row?.[rowKey];
-        return { __id: `${key ?? ""}|${index}`, __row: row, __index: index };
+        return { __id: `${key ?? ""}|${position ? position.get(row) : index}`, __row: row, __index: index };
       }),
-    [sortedRows, rowKey],
+    [sortedRows, rowKey, position],
   );
+  // Ticks of rows that are no longer in the table (new data, another period) are dropped.
+  const liveSelected = useMemo(() => {
+    if (!selectable || !selected.length) return none;
+    const ids = new Set(data.map((d) => d.__id));
+    return selected.filter((id) => ids.has(id));
+  }, [selectable, selected, data]);
+  const visibleIds = useMemo(() => data.map((d) => d.__id), [data]);
+  const selectedRows = useMemo(() => {
+    if (!liveSelected.length) return none;
+    const want = new Set(liveSelected);
+    return data.filter((d) => want.has(d.__id)).map((d) => d.__row);
+  }, [data, liveSelected]);
+  const clearSelection = () => setSelected([]);
 
   // Column layout only changes when keys / labels / widths change — the grid keeps its sizing otherwise.
   const layout = JSON.stringify(
@@ -134,20 +155,20 @@ export function GridTable({
     return value == null || value === "" ? <span className="text-ink-muted">—</span> : String(value);
   };
 
-  return (
+  const grid = (
     <AgDataGrid
       rows={data}
       columns={meta}
       rowKey="__id"
       dense={dense}
       pending={false}
-      showSelection={false}
+      showSelection={selectable}
       showSerial={false}
       hasRowActions={false}
-      selected={none}
-      setSelected={noop}
-      pageIds={none}
-      allChecked={false}
+      selected={selectable ? liveSelected : none}
+      setSelected={selectable ? setSelected : noop}
+      pageIds={selectable ? visibleIds : none}
+      allChecked={selectable && visibleIds.length > 0 && visibleIds.every((id) => liveSelected.includes(id))}
       sortField={sortField}
       sortDir={sortDir}
       sortBy={sortBy}
@@ -170,5 +191,22 @@ export function GridTable({
       onToggleColumn={toggleColumn}
       onResetColumns={reset}
     />
+  );
+  if (!selectable) return grid;
+  return (
+    <>
+      {selectedRows.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-line bg-brand-50 px-3 py-2 text-sm" role="status">
+          <span className="font-medium text-brand-700">
+            {selectedRows.length} {selectedRows.length === 1 ? "row" : "rows"} selected
+          </span>
+          {selectionBar?.(selectedRows, clearSelection)}
+          <button type="button" onClick={clearSelection} className="ml-auto rounded px-2 py-1 text-xs font-medium text-ink-soft hover:bg-surface hover:text-ink">
+            Clear selection
+          </button>
+        </div>
+      )}
+      {grid}
+    </>
   );
 }

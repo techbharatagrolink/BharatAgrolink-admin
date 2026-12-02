@@ -59,10 +59,11 @@ function cellExportValue(column, row) {
  * Compact table. `exportName` adds an Export (CSV) bar above it with these rows: pass it only for admins who
  * may export (`canExport(user)`), as the rows are handed to the browser for the file. `exportColumns`
  * ([{ label, value(row) }]) sets the file's columns; otherwise each column's cell is used (see cellExportValue).
+ * `selectable` adds row checkboxes on the desktop table, with Copy / Export selected for the ticked rows.
  */
-export function MiniTable({ columns, rows, empty = "No records.", exportName, exportColumns }) {
+export function MiniTable({ columns, rows, empty = "No records.", exportName, exportColumns, selectable = false }) {
   if (!rows.length) return <p className="px-4 py-6 text-center text-sm text-ink-muted">{empty}</p>;
-  const sheet = exportName
+  const sheet = exportName || selectable
     ? exportMatrix(
         exportColumns ?? columns.filter((c) => c.export !== false).map((c) => ({ label: typeof c.label === "string" ? c.label : c.key, value: (row) => cellExportValue(c, row) })),
         rows,
@@ -76,7 +77,7 @@ export function MiniTable({ columns, rows, empty = "No records.", exportName, ex
   const cell = (c, row) => (c.render ? c.render(row) : (row[c.key] ?? "—"));
   return (
     <>
-      {sheet && <ExportBar name={exportName} headers={sheet.headers} matrix={sheet.rows} />}
+      {sheet && exportName && <ExportBar name={exportName} headers={sheet.headers} matrix={sheet.rows} />}
       <ul className="divide-y divide-line md:hidden">
         {rows.map((row, i) => (
           <li key={`${row.id ?? "row"}-${i}`} className="px-3 py-3 sm:px-4">
@@ -113,6 +114,9 @@ export function MiniTable({ columns, rows, empty = "No records.", exportName, ex
             __key: `${row.id ?? "row"}-${i}`,
             cells: Object.fromEntries(columns.map((c) => [c.key, c.render ? c.render(row) : (row[c.key] ?? null)])),
           }))}
+          selectable={selectable}
+          sheet={selectable ? sheet : undefined}
+          exportName={selectable ? exportName : undefined}
         />
       </div>
     </>
