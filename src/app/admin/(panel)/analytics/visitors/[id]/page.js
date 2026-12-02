@@ -232,7 +232,18 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-semibold text-ink">{title}</h2>
-        <Badge tone={customer ? "success" : "neutral"}>{customer ? "Customer" : "Anonymous"}</Badge>
+        {/* Customer type (same rules as the Visitor Journey list): Guest when no account is linked. */}
+        {customer?.customerType ? (
+          <Badge tone={{ registered: "info", first_time: "info", repeat: "brand", loyal: "success" }[customer.customerType.key] ?? "neutral"}>{customer.customerType.label}</Badge>
+        ) : (
+          <Badge tone={customer ? "success" : "neutral"}>{customer ? "Customer" : "Guest"}</Badge>
+        )}
+        {customer?.rtoFlag && <Badge tone="danger">RTO risk (2+ RTO orders)</Badge>}
+        {customer?.customerId && (
+          <Link href={`/admin/analytics/predictions/customer/${encodeURIComponent(customer.customerId)}`} className="text-xs font-medium text-brand-700 hover:underline">
+            AI profile & score
+          </Link>
+        )}
         {customer?.segment && <Badge tone={SEGMENT_TONES[customer.segment]}>{SEGMENT_LABELS[customer.segment] ?? customer.segment}</Badge>}
         <span className="text-xs text-ink-muted">{mode === "customer" ? `All devices of this customer (${devices.length || 1})` : `Visitor ID ${result.data.id}`}</span>
       </div>
