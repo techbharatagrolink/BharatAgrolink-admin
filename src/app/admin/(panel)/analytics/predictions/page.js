@@ -18,7 +18,8 @@ const PAYMENT = { cod: "COD", partial: "Part-paid", prepaid: "Prepaid", online: 
 const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 // A prediction is never certain: shown between 1% and 99%.
 const chance = (v) => (v == null ? "—" : `${Math.min(99, Math.max(1, Math.round(v * 100)))}%`);
-const journeyHref = (id) => `/admin/analytics/visitors/${encodeURIComponent(id)}`;
+/** A customer in either list opens their AI profile (score, RTO and churn risk, type, all their data). */
+const profileHref = (id) => `/admin/analytics/predictions/customer/${encodeURIComponent(id)}`;
 
 /** "Trained 30 Nov, 2:30 am · tested on 695 orders · accuracy (AUC) 0.65" and a warning when stale or failed. */
 function ModelCard({ run, unit, children }) {
@@ -71,7 +72,9 @@ export default async function PredictionsPage({ searchParams }) {
   });
   if (page.denied) return page.denied;
 
-  const model = sp.model === "churn" ? "churn" : "rto";
+  // Lists this admin may see: full access both; the Operations team RTO, the Sales team churn (same rule as the API).
+  const models = page.access.full ? ["rto", "churn"] : [...(page.access.operations ? ["rto"] : []), ...(page.access.sales ? ["churn"] : [])];
+  const model = models.includes(sp.model) ? sp.model : models[0];
   const band = ["high", "medium", "low"].includes(sp.band) ? sp.band : undefined;
   const open = model === "rto" && sp.open === "1";
   const active = model === "churn" && sp.active !== "0";
@@ -102,14 +105,18 @@ export default async function PredictionsPage({ searchParams }) {
       {page.header(null)}
 
       <div className="ba-btn-row mb-4 flex flex-wrap gap-2" role="group" aria-label="Prediction">
-        <ButtonLink href="/admin/analytics/predictions?model=rto" variant={model === "rto" ? "primary" : "outline"} size="md" aria-pressed={model === "rto"}>
-          <ShieldAlert className="size-4" aria-hidden />
-          RTO Risk (Orders)
-        </ButtonLink>
-        <ButtonLink href="/admin/analytics/predictions?model=churn" variant={model === "churn" ? "primary" : "outline"} size="md" aria-pressed={model === "churn"}>
-          <UserMinus className="size-4" aria-hidden />
-          Churn Risk (Repeat Customers)
-        </ButtonLink>
+        {models.includes("rto") && (
+          <ButtonLink href="/admin/analytics/predictions?model=rto" variant={model === "rto" ? "primary" : "outline"} size="md" aria-pressed={model === "rto"}>
+            <ShieldAlert className="size-4" aria-hidden />
+            RTO Risk (Orders)
+          </ButtonLink>
+        )}
+        {models.includes("churn") && (
+          <ButtonLink href="/admin/analytics/predictions?model=churn" variant={model === "churn" ? "primary" : "outline"} size="md" aria-pressed={model === "churn"}>
+            <UserMinus className="size-4" aria-hidden />
+            Churn Risk (Repeat Customers)
+          </ButtonLink>
+        )}
       </div>
 
       {!run?.lastGood && (
@@ -179,11 +186,11 @@ export default async function PredictionsPage({ searchParams }) {
             {open && <input type="hidden" name="open" value="1" />}
             {model === "churn" && !active && <input type="hidden" name="active" value="0" />}
             <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-medium text-ink-soft">
-              {model === "rto" ? "Search order" : "Search customer"}
+              {model === "rto" ? "Search order or customer" : "Search customer"}
               <input
                 name="q"
                 defaultValue={q}
-                placeholder={model === "rto" ? "Order ID" : "Customer name or customer ID"}
+                placeholder={model === "rto" ? "Order ID, customer name or customer ID" : "Customer name or customer ID"}
                 className="h-9 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink outline-none focus:border-brand-600"
               />
             </label>
@@ -231,7 +238,7 @@ export default async function PredictionsPage({ searchParams }) {
                   label: "Customer",
                   render: (r) =>
                     r.customerId ? (
-                      <Link href={journeyHref(r.customerId)} className="text-brand-700 hover:underline">
+                      <Link href={profileHref(r.customerId)} className="text-brand-700 hover:underline" title="Open this customer's AI profile">
                         {r.customerName || r.customerId}
                       </Link>
                     ) : (
@@ -255,7 +262,7 @@ export default async function PredictionsPage({ searchParams }) {
                   key: "customer",
                   label: "Customer",
                   render: (r) => (
-                    <Link href={journeyHref(r.customerId)} className="font-medium text-brand-700 hover:underline" title="See this customer's journey">
+                    <Link href={profileHref(r.customerId)} className="font-medium text-brand-700 hover:underline" title="Open this customer's AI profile">
                       {r.customerName || r.customerId}
                     </Link>
                   ),
