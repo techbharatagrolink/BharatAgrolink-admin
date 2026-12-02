@@ -106,6 +106,8 @@ function adaptOrder(data, user) {
       total: data.totals?.orderTotal ?? 0,
       advance: data.payment?.advanceAmount || 0,
       partial: Boolean(data.payment?.isPartial),
+      // No prepaid / partial discount on this order (Partial option cleared on Create Manual Order).
+      discountWaived: Boolean(data.payment?.discountWaived),
       walletUsed: data.payment?.walletUsed || 0,
       couponValue: data.totals?.couponValue || 0,
       platformInvoice: data.invoices?.[0]?.invoiceNumber || "",

@@ -62,7 +62,7 @@ function grandTotal(order, shipping) {
   const total = Number(order.total) || 0;
   const mode = String(order.paymentMode || "").toLowerCase();
   let grand = total - (Number(order.couponValue) || 0) + shipping + (Number(order.handling) || 0);
-  if (mode === "partial" || mode === "prepaid") grand -= Math.round((total * (mode === "partial" ? 1 : 3)) / 100 * 100) / 100;
+  if ((mode === "partial" || mode === "prepaid") && !order.discountWaived) grand -= Math.round((total * (mode === "partial" ? 1 : 3)) / 100 * 100) / 100;
   if (Number(order.advance) > 0) grand -= Number(order.advance);
   if (Number(order.walletUsed) > 0) grand -= Number(order.walletUsed);
   return Math.max(0, Math.round(grand * 100) / 100);
@@ -102,6 +102,7 @@ function factorText(factors) {
 function prepaidDiscount(order) {
   const mode = String(order.paymentMode || "").toLowerCase();
   if (mode !== "partial" && mode !== "prepaid") return 0;
+  if (order.discountWaived) return 0;
   const rate = mode === "partial" ? 1 : 3;
   return Math.round(((Number(order.total) || 0) * rate) / 100 * 100) / 100;
 }
