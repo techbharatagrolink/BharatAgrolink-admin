@@ -30,7 +30,9 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
       </>
     );
 
-  const { range, trackingSince, kpis: k, changes: c, trend, hourly, sources, channels, devices, pages, events, visitorMix, computed } = result.data;
+  const { range, trackingSince, kpis: k, changes: c, trend, hourly, sources: rawSources, channels, devices, pages, events, visitorMix, computed } = result.data;
+  // An API version without channels sends { source, sessions } rows: show them as they are instead of blank cells.
+  const sources = (rawSources ?? []).map((s) => (s.channelLabel ? s : { channel: "other", channelLabel: "—", source: s.source || "Direct", campaign: null, how: "—", sessions: s.sessions }));
   const keep = new URLSearchParams({ from: range.from, to: range.to }).toString();
   const dayLink = (day) => `/admin/analytics?from=${day}&to=${day}`;
   // One day (e.g. Today): hour by hour; a point opens that day's visitors, a bar the orders list.
@@ -39,7 +41,8 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
   const visitsData = byHour
     ? hourly.map((h) => ({ ...h, href: `/admin/analytics/visitors?${keep}` }))
     : // Visits exist only from the day tracking started: earlier days are left off, not drawn as zero.
-      (trackingSince ? trend.filter((d) => d.day >= trackingSince) : []).map((d) => ({ ...d, href: dayLink(d.day) }));
+      // (trackingSince undefined: the API did not report it, so every day is drawn as before.)
+      (trackingSince === undefined ? trend : trackingSince ? trend.filter((d) => d.day >= trackingSince) : []).map((d) => ({ ...d, href: dayLink(d.day) }));
   const ordersData = byHour ? hourly.map((h) => ({ ...h, href: "/admin/orders" })) : trend.map((d) => ({ ...d, href: dayLink(d.day) }));
   const visitsPartial = !byHour && trackingSince && trackingSince > range.from;
   const axisX = byHour ? "Hour of the day (IST)" : "Date (MM-DD)";

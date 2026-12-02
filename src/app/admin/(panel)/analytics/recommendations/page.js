@@ -56,7 +56,8 @@ export default async function RecommendationsPage({ searchParams }) {
   const keep = new URLSearchParams({ from: range.from, to: range.to });
   // One day: hour by hour (no link). Longer periods: a day's point opens that day, hour by hour.
   const byHour = trendBy === "hour";
-  const trendData = byHour ? trend : trend.map((d) => ({ ...d, href: `/admin/analytics/recommendations?from=${d.day}&to=${d.day}` }));
+  // label: MM-DD from the day when the API did not send one (an API version without labels).
+  const trendData = byHour ? trend : trend.map((d) => ({ ...d, label: d.label ?? String(d.day).slice(5), href: `/admin/analytics/recommendations?from=${d.day}&to=${d.day}` }));
   const pv = preview?.data;
 
   return (
