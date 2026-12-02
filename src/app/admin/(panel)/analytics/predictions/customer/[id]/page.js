@@ -168,19 +168,6 @@ function GaugeCard({ title, gauge, badge, reasons, empty }) {
   );
 }
 
-function Facts({ items }) {
-  return (
-    <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-      {items.map(([label, value]) => (
-        <div key={label} className="min-w-0 rounded-lg bg-surface-muted/50 px-3 py-2">
-          <dt className="text-xs text-ink-muted">{label}</dt>
-          <dd className="mt-0.5 font-medium break-words text-ink">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 /** Days from today (India) to a 'YYYY-MM-DD' day: negative when it has passed. */
 const daysUntil = (day) => {
   const today = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
@@ -339,65 +326,6 @@ function SalesPanel({ sales, mobile }) {
   );
 }
 
-function OperationsPanel({ ops, exportable, customerId }) {
-  const checks = [
-    ["Alternate mobile", ops.addressChecks.alternateMobile],
-    ["Full written address", ops.addressChecks.fullAddress],
-    ["Valid pincode", ops.addressChecks.pincode],
-    ["Map pin", ops.addressChecks.mapPin],
-  ];
-  const pin = ops.pincodeRto;
-  return (
-    <Card>
-      <CardBody className="space-y-4">
-        <Facts
-          items={[
-            ["Delivery record", ops.deliveryRecord ? `${formatNumber(ops.deliveryRecord.delivered)} delivered · ${formatNumber(ops.deliveryRecord.rto)} RTO · ${formatNumber(ops.deliveryRecord.cancelled)} cancelled` : "No orders yet"],
-            [
-              "Pincode RTO rate (12 months)",
-              pin?.rate != null ? <span className={pin.rate >= 0.4 ? "text-danger-ink" : undefined}>{`${Math.round(pin.rate * 100)}% of ${formatNumber(pin.orders)} orders (${pin.pincode})`}</span> : pin ? `No finished orders yet (${pin.pincode})` : "—",
-            ],
-            [
-              "Address checks",
-              <span key="checks" className="flex flex-wrap gap-1">
-                {checks.map(([label, ok]) => (
-                  <Badge key={label} tone={ok ? "success" : "warning"}>
-                    {ok ? "✓" : "✗"} {label}
-                  </Badge>
-                ))}
-              </span>,
-            ],
-            ["Open orders", formatNumber(ops.openOrders.length)],
-          ]}
-        />
-      </CardBody>
-      <MiniTable
-        selectable
-        remember={false}
-        columnsButton
-        columns={[
-          { key: "orderId", label: "Open Order", render: (r) => <Link href={orderLink(r.orderId)} className="font-medium text-brand-700 hover:underline">{r.orderId}</Link>, exportValue: (r) => r.orderId },
-          { key: "placedAt", label: "Placed On", render: (r) => formatDateTime(r.placedAt), exportValue: (r) => r.placedAt },
-          { key: "value", label: "Value", render: (r) => formatINR(r.value), exportValue: (r) => r.value },
-          { key: "payment", label: "Payment", render: (r) => r.paymentMode ?? "—" },
-          { key: "risk", label: "RTO Risk", render: (r) => (r.band ? <Badge tone={RISK_TONE[r.band]}>{pct(r.risk)}% · {RISK_LABEL[r.band]}</Badge> : <span className="text-ink-muted">Not scored</span>), exportValue: (r) => (r.risk == null ? "" : pct(r.risk)) },
-          {
-            key: "pickup",
-            label: "Pickup",
-            render: (r) => (r.pickedUpAt ? `Picked up ${formatDateTime(r.pickedUpAt)}` : r.pickupLate ? <Badge tone="danger">Waiting {formatNumber(r.hoursWaitingForPickup)} h</Badge> : `Waiting ${formatNumber(r.hoursWaitingForPickup ?? 0)} h`),
-            exportValue: (r) => (r.pickedUpAt ? `Picked up ${r.pickedUpAt}` : `Waiting ${r.hoursWaitingForPickup ?? 0} h`),
-          },
-          { key: "courier", label: "Courier", render: (r) => r.courier ?? "—" },
-          { key: "reasons", label: "Risk Reasons", wrap: true, render: (r) => <span className="text-xs text-ink-soft">{r.reasons.join(" · ") || "—"}</span>, exportValue: (r) => r.reasons.join("; ") },
-        ]}
-        rows={ops.openOrders.map((o) => ({ id: o.orderId, ...o }))}
-        empty="No open orders right now."
-        exportName={exportable ? `customer-${customerId}-open-orders` : undefined}
-      />
-    </Card>
-  );
-}
-
 function OrderHistoryPanel({ orders, exportable, customerId }) {
   return (
     <Card>
@@ -535,7 +463,6 @@ export default async function CustomerAiProfilePage({ params, searchParams }) {
 
   const tabs = [
     showSales && { key: "sales", label: "Buying & Suggestions", content: <SalesPanel sales={work.sales} mobile={work.contact?.mobile} /> },
-    showOps && { key: "ops", label: "Delivery & Open Orders", count: work.operations.openOrders.length, content: <OperationsPanel ops={work.operations} exportable={page.exportable} customerId={d.customer.id} /> },
     work?.recentOrders && { key: "orders", label: "Order History", count: work.recentOrders.length, content: <OrderHistoryPanel orders={work.recentOrders} exportable={page.exportable} customerId={d.customer.id} /> },
     (full || showOps) && { key: "risk", label: "Order RTO Risk", count: d.orders.length, content: <OrderRiskPanel orders={d.orders} exportable={page.exportable} customerId={d.customer.id} /> },
     full && s.parts?.length > 0 && { key: "score", label: "Score Breakdown", content: <ScorePanel s={s} /> },
