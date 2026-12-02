@@ -104,7 +104,7 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
     customerId: customer?.id,
     userUniqueId: customer?.userUniqueId || "",
     phone: shipping.phone || customer?.phone || "",
-    paymentMode,
+    paymentMode: paymentMode || undefined,
     items: items.map((item) => ({ productId: item.productId, sku: item.sku, qty: item.qty })),
     shipping,
     leadCode: lead,
@@ -298,6 +298,7 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
   function validate() {
     if (!customer) return "Select a customer.";
     if (!items.length) return "Add at least one product.";
+    if (!paymentMode) return "Choose a payment method.";
     if (!shipping.name.trim() || !shipping.address1.trim() || !shipping.city.trim() || !shipping.state.trim()) return "Fill the shipping name, address, district and state.";
     if (shipping.pincode.length !== 6) return "Enter a valid shipping pincode (6 digits).";
     if (shipping.phone.length !== 10) return "Enter a 10-digit shipping mobile.";
@@ -823,7 +824,9 @@ function PayOption({ mode, current, title, badge, disabled, onSelect }) {
     <button
       type="button"
       disabled={disabled}
-      onClick={() => onSelect(mode)}
+      aria-pressed={active}
+      // Clicking the chosen method again clears it (no payment discount until one is picked).
+      onClick={() => onSelect(active ? "" : mode)}
       className={cn(
         "rounded-lg border px-2 py-3 text-center text-sm disabled:cursor-not-allowed disabled:opacity-50",
         active ? "border-brand-600 bg-brand-50 font-semibold text-brand-700" : "border-line bg-surface text-ink",
