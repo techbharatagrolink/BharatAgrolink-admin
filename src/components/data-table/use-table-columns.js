@@ -21,7 +21,9 @@ function subscribeColumns(callback) {
   return () => columnListeners.delete(callback);
 }
 
-function readColumns(key) {
+// persist = false: the choice lives in memory only, so it lasts until the page is reloaded.
+function readColumns(key, persist = true) {
+  if (!persist) return memoryColumns.get(key) ?? null;
   try {
     return window.sessionStorage.getItem(COLUMNS_KEY(key)) ?? memoryColumns.get(key) ?? null;
   } catch {
@@ -29,10 +31,14 @@ function readColumns(key) {
   }
 }
 
-function writeColumns(key, value) {
+function writeColumns(key, value, persist = true) {
   const text = value == null ? null : JSON.stringify(value);
   if (text == null) memoryColumns.delete(key);
   else memoryColumns.set(key, text);
+  if (!persist) {
+    for (const listener of columnListeners) listener();
+    return;
+  }
   try {
     if (text == null) window.sessionStorage.removeItem(COLUMNS_KEY(key));
     else window.sessionStorage.setItem(COLUMNS_KEY(key), text);
@@ -48,7 +54,7 @@ function writeColumns(key, value) {
  * marked `hidden` start hidden. The server render and the first client render use the defaults; the session's
  * choice applies right after. Columns that no longer exist are ignored. `reset()` forgets the choice now.
  */
-export function useTableColumns(id, columns, serial = false) {
+export function useTableColumns(id, columns, serial = false, { persist = true } = {}) {
   const pathname = usePathname() || "";
   const key = `${pathname}#${id}`;
   const raw = useSyncExternalStore(subscribeColumns, () => readColumns(key, persist), () => null);
