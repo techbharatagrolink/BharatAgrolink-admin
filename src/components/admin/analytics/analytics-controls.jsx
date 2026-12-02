@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, Pause, Play, RefreshCw } from "lucide-react";
+import { CalendarDays, Pause, Play, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
@@ -52,6 +52,15 @@ export function AnalyticsRange({ range }) {
     go(value.from, value.to);
   }
 
+  /** Clear filters: drop the dates and every other filter of this screen (channel, segment, search…): the default view. */
+  function clear() {
+    setCustom(false);
+    setError("");
+    setValue({ from: "", to: "" });
+    router.push(pathname);
+  }
+  const filtered = custom || params.size > 0;
+
   const activeDays = !custom && range?.to === ymd(new Date()) ? range?.days : null;
 
   return (
@@ -66,6 +75,12 @@ export function AnalyticsRange({ range }) {
           <CalendarDays className="size-4" aria-hidden />
           Custom
         </Button>
+        {filtered && (
+          <Button size="sm" variant="ghost" onClick={clear} title="Remove the date range and all filters (back to the last 30 days)">
+            <X className="size-4" aria-hidden />
+            Clear filters
+          </Button>
+        )}
       </div>
       {custom && (
         <div className="flex flex-wrap items-center justify-end gap-2">
