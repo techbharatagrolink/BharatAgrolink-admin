@@ -3,8 +3,8 @@ import { Lightbulb } from "lucide-react";
 import { LinkTabs, Notice, PageHeader } from "@/components/ui/page";
 import { ApiUnavailable, PermissionDenied } from "@/components/ui/states";
 import { AnalyticsRange, LiveRefresh } from "./analytics-controls";
-import { checkPermission } from "@/lib/auth/session";
-import { canExport } from "@/lib/auth/permissions";
+import { requireAdmin } from "@/lib/auth/session";
+import { ANALYTICS_TEAM_SCREENS, analyticsAccess, canExport } from "@/lib/auth/permissions";
 import { formatDate, formatDateTime } from "@/lib/format";
 
 /**
@@ -31,9 +31,15 @@ export function rangeParams(sp) {
   return { from: DAY.test(sp?.from ?? "") ? sp.from : undefined, to: DAY.test(sp?.to ?? "") ? sp.to : undefined };
 }
 
-/** Permission gate + header + tabs. Render `denied` when it is set. */
+/**
+ * Permission gate + header + tabs. Render `denied` when it is set. Full access (the Behaviour Analytics permission)
+ * opens every screen; the Sales and Operations teams (by role) open Overview, Visitor Journey and AI Predictions only,
+ * and only those tabs are shown. `access` ({ full, sales, operations, team }) is returned for the screen.
+ */
 export async function analyticsPage({ screen, title, description, searchParams, range = true }) {
-  const { user, allowed } = await checkPermission("analytics");
+  const user = await requireAdmin();
+  const access = analyticsAccess(user);
+  const allowed = access.full || (access.any && ANALYTICS_TEAM_SCREENS.includes(screen));
   if (!allowed)
     return {
       user,
@@ -49,8 +55,10 @@ export async function analyticsPage({ screen, title, description, searchParams, 
   if (r.from) keep.set("from", r.from);
   if (r.to) keep.set("to", r.to);
   const suffix = keep.size ? `?${keep.toString()}` : "";
+  const screens = access.full ? ANALYTICS_SCREENS : ANALYTICS_SCREENS.filter((s) => ANALYTICS_TEAM_SCREENS.includes(s.value));
   return {
     user,
+    access,
     denied: null,
     exportable: canExport(user),
     header: (rangeData) => (
@@ -66,7 +74,7 @@ export async function analyticsPage({ screen, title, description, searchParams, 
             ) : null
           }
         />
-        <LinkTabs active={screen} tabs={ANALYTICS_SCREENS.map((s) => ({ ...s, href: `${s.href}${suffix}` }))} />
+        <LinkTabs active={screen} tabs={screens.map((s) => ({ ...s, href: `${s.href}${suffix}` }))} />
         {/* New visits, orders and customers show up without reloading: the page refetches every 30 s while open. */}
         <LiveRefresh renderedAt={new Date().toISOString()} />
       </>

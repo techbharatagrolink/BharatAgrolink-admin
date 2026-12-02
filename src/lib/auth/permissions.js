@@ -195,3 +195,18 @@ export function toClientUser(user) {
     },
   };
 }
+
+/**
+ * Behaviour Analytics access, same rules as the API (modules/analytics/analytics-teams.js):
+ *   full        the "analytics" permission (Behaviour Analytics menu) or super admin: every screen
+ *   sales       role name contains "sales"; operations: role name starts with "operation" or "logistic"
+ * The teams get Behaviour Overview, Visitor Journey and AI Predictions (with the customer AI profile) only.
+ */
+export const ANALYTICS_TEAM_SCREENS = ["overview", "visitors", "predictions"];
+export function analyticsAccess(user) {
+  const full = can(user, "analytics", "view");
+  const name = String(user?.role?.name ?? "");
+  const sales = !full && /sales/i.test(name);
+  const operations = !full && /^\s*(operation|logistic)/i.test(name);
+  return { full, sales, operations, any: full || sales || operations, team: full ? "full" : sales && operations ? "both" : sales ? "sales" : operations ? "operations" : null };
+}

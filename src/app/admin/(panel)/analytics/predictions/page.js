@@ -72,7 +72,9 @@ export default async function PredictionsPage({ searchParams }) {
   });
   if (page.denied) return page.denied;
 
-  const model = sp.model === "churn" ? "churn" : "rto";
+  // Lists this admin may see: full access both; the Operations team RTO, the Sales team churn (same rule as the API).
+  const models = page.access.full ? ["rto", "churn"] : [...(page.access.operations ? ["rto"] : []), ...(page.access.sales ? ["churn"] : [])];
+  const model = models.includes(sp.model) ? sp.model : models[0];
   const band = ["high", "medium", "low"].includes(sp.band) ? sp.band : undefined;
   const open = model === "rto" && sp.open === "1";
   const active = model === "churn" && sp.active !== "0";
@@ -103,14 +105,18 @@ export default async function PredictionsPage({ searchParams }) {
       {page.header(null)}
 
       <div className="ba-btn-row mb-4 flex flex-wrap gap-2" role="group" aria-label="Prediction">
-        <ButtonLink href="/admin/analytics/predictions?model=rto" variant={model === "rto" ? "primary" : "outline"} size="md" aria-pressed={model === "rto"}>
-          <ShieldAlert className="size-4" aria-hidden />
-          RTO Risk (Orders)
-        </ButtonLink>
-        <ButtonLink href="/admin/analytics/predictions?model=churn" variant={model === "churn" ? "primary" : "outline"} size="md" aria-pressed={model === "churn"}>
-          <UserMinus className="size-4" aria-hidden />
-          Churn Risk (Repeat Customers)
-        </ButtonLink>
+        {models.includes("rto") && (
+          <ButtonLink href="/admin/analytics/predictions?model=rto" variant={model === "rto" ? "primary" : "outline"} size="md" aria-pressed={model === "rto"}>
+            <ShieldAlert className="size-4" aria-hidden />
+            RTO Risk (Orders)
+          </ButtonLink>
+        )}
+        {models.includes("churn") && (
+          <ButtonLink href="/admin/analytics/predictions?model=churn" variant={model === "churn" ? "primary" : "outline"} size="md" aria-pressed={model === "churn"}>
+            <UserMinus className="size-4" aria-hidden />
+            Churn Risk (Repeat Customers)
+          </ButtonLink>
+        )}
       </div>
 
       {!run?.lastGood && (

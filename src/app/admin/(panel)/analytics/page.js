@@ -38,6 +38,8 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
     );
 
   const { range, trackingSince, kpis: k, changes: c, trend, hourly, sources: rawSources, channels, devices, pages, events, visitorMix, computed } = result.data;
+  // Sales and Operations team members see their part only (the API leaves the rest out): no money for sales, no traffic for operations.
+  const { hideMoney = false, hideTraffic = false } = result.data.access ?? {};
   // An API version without channels sends { source, sessions } rows: show them as they are instead of blank cells.
   const sources = (rawSources ?? []).map((s) => (s.channelLabel ? s : { channel: "other", channelLabel: "—", source: s.source || "Direct", campaign: null, how: "—", sessions: s.sessions }));
   const keep = new URLSearchParams({ from: range.from, to: range.to }).toString();
@@ -73,14 +75,22 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
       <TrackingNote range={range} since={trackingSince} />
 
       <StatGrid>
+        {!hideTraffic && (
+          <>
         <StatCard label="Visitors" value={formatNumber(k.visitors)} icon={Users} tone="info" delta={vs(c.visitors)} hint={`${formatNumber(visitorMix.returning)} returning · see each visitor`} href={`/admin/analytics/visitors?${keep}`} />
         <StatCard label="Sessions" value={formatNumber(k.sessions)} icon={MousePointerClick} tone="info" delta={vs(c.sessions)} href={`/admin/analytics/funnel?${keep}`} />
         <StatCard label="Conversion Rate" value={formatPercent(k.conversionPct)} icon={Percent} delta={vs(c.conversionPct)} hint="Sessions with an order" href={`/admin/analytics/funnel?${keep}`} />
         <StatCard label="Product Views" value={formatNumber(k.productViews)} icon={Eye} tone="neutral" delta={vs(c.productViews)} hint={`${formatNumber(k.addToCart)} add to cart`} href={`/admin/analytics/products?${keep}`} />
+          </>
+        )}
         <StatCard label="Orders Placed" value={formatNumber(k.ordersPlaced)} icon={ShoppingCart} delta={vs(c.ordersPlaced)} href="/admin/orders" />
+        {!hideMoney && (
+          <>
         <StatCard label="Order Value" value={formatINR(k.revenuePlaced)} icon={IndianRupee} delta={vs(c.revenuePlaced)} href={`/admin/analytics/products?${keep}`} />
         <StatCard label="Average Order Value" value={formatINR(k.aov)} icon={ShoppingBag} tone="warning" delta={vs(c.aov)} href="/admin/analytics/customers" />
-        <StatCard label="Delivered Orders" value={formatNumber(k.delivered)} icon={Truck} tone="brand" hint={formatINR(k.deliveredValue)} href="/admin/orders" />
+          </>
+        )}
+        <StatCard label="Delivered Orders" value={formatNumber(k.delivered)} icon={Truck} tone="brand" hint={hideMoney ? undefined : formatINR(k.deliveredValue)} href="/admin/orders" />
       </StatGrid>
 
       <Card className="mt-4">
@@ -89,7 +99,7 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
           columns={[
             { key: "label", label: "Order Status" },
             { key: "orders", label: "Number of Orders", render: (r) => formatNumber(r.orders) },
-            { key: "note", label: "Order Value (₹)", render: (r) => r.note },
+            ...(hideMoney ? [] : [{ key: "note", label: "Order Value (₹)", render: (r) => r.note }]),
           ]}
           rows={[
             { id: "placed", label: "Placed", orders: k.ordersPlaced, note: formatINR(k.revenuePlaced) },
@@ -105,6 +115,7 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
       </Card>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        {!hideTraffic && (
         <Card>
           <CardHeader
             title={byHour ? "Hourly Visits Trend" : "Daily Visits Trend"}
@@ -128,6 +139,7 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
             </AxisFrame>
           </CardBody>
         </Card>
+        )}
         <Card>
           <CardHeader
             title={byHour ? "Hourly Orders Trend" : "Daily Orders Trend"}
@@ -152,6 +164,7 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
         </Card>
       </div>
 
+      {!hideTraffic && (
       <Card className="mt-4">
         <CardHeader
           title="Traffic Sources: Where Visits Came From"
@@ -242,7 +255,9 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
         </details>
         <Tip>Meta ads are recognised by their link tags (utm_medium=paid_social). Add utm_source / utm_medium / utm_campaign to Google ads, WhatsApp and SMS links too, so they are reported by name instead of “Search Engines” or “Direct”.</Tip>
       </Card>
+      )}
 
+      {!hideTraffic && (
       <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card>
           <CardHeader title="Devices" />
@@ -281,6 +296,7 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
           />
         </Card>
       </div>
+      )}
       <ComputedNote computed={computed} jobs={[{ key: "rollup_today", label: "today" }, { key: "order_lifecycle", label: "orders" }, { key: "rollups", label: "daily summaries" }]} />
     </>
   );

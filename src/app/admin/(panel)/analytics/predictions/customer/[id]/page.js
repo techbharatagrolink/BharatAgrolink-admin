@@ -66,11 +66,6 @@ const CUSTOMER_360_FROM = [
 
 const pct = (v) =>
   v == null ? null : Math.min(99, Math.max(1, Math.round(v * 100)));
-const VIEWS = [
-  { value: "all", label: "Everything" },
-  { value: "sales", label: "Sales View" },
-  { value: "ops", label: "Operations View" },
-];
 const digits = (v) => String(v ?? "").replace(/\D/g, "");
 /** wa.me needs the country code: a 10-digit Indian mobile gets 91 in front. */
 const waNumber = (v) => {
@@ -546,13 +541,12 @@ export default async function CustomerAiProfilePage({ params, searchParams }) {
 
   const rtoPct = pct(d.rto.risk);
   const churnPct = pct(d.churn.risk);
-  // Sales View / Operations View / Everything (?view=sales|ops); the team sections need the API's `work` part.
-  const view = VIEWS.some((v) => v.value === sp.view) ? sp.view : "all";
+  // The Sales / Operations sections appear only for those teams (by role); full-access admins see the profile without
+  // them. Contact details are shown to everyone who may open the profile.
   const work = d.work ?? null;
-  const showSales = Boolean(work) && view !== "ops";
-  const showOps = Boolean(work) && view !== "sales";
-  const viewHref = (v) =>
-    `/admin/analytics/predictions/customer/${encodeURIComponent(d.customer.id)}${v === "all" ? "" : `?view=${v}`}`;
+  const team = d.access?.team ?? page.access.team;
+  const showSales = Boolean(work?.sales) && (team === "sales" || team === "both");
+  const showOps = Boolean(work?.operations) && (team === "operations" || team === "both");
 
   return (
     <>
@@ -601,24 +595,6 @@ export default async function CustomerAiProfilePage({ params, searchParams }) {
 
       {work && (
         <>
-          <div
-            className="ba-btn-row mb-4 flex flex-wrap gap-2"
-            role="group"
-            aria-label="View"
-          >
-            {VIEWS.map((v) => (
-              <ButtonLink
-                key={v.value}
-                href={viewHref(v.value)}
-                scroll={false}
-                size="sm"
-                variant={view === v.value ? "primary" : "outline"}
-                aria-pressed={view === v.value}
-              >
-                {v.label}
-              </ButtonLink>
-            ))}
-          </div>
           <ContactCard contact={work.contact} name={d.customer.name} />
           {showSales && (
             <SalesCard sales={work.sales} actions={work.actions.sales} />
@@ -795,7 +771,7 @@ export default async function CustomerAiProfilePage({ params, searchParams }) {
         </StatGrid>
       )}
 
-      {view !== "sales" && (
+      {team !== "sales" && (
         <Card className="mt-4">
           <CardHeader
             title="Recent Orders: RTO Risk"
