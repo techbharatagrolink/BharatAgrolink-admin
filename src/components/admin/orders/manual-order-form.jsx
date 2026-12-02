@@ -740,6 +740,16 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
                 <span>{online && !walletCovers && paymentMode === "prepaid" ? "Payable total" : "Grand total"}</span>
                 <span className="tabular">{formatINR(quote.total)}</span>
               </div>
+              {payMode === "partial" && quote.total > 0 && (
+                <>
+                  {/* Partial: the advance paid now comes off the grand total; the rest is collected on delivery. */}
+                  <Row label="Advance (pay now)" value={-Math.min(quote.total, Number(advance) || 0)} />
+                  <div className="flex items-center justify-between text-base font-semibold">
+                    <span>Balance on delivery</span>
+                    <span className="tabular">{formatINR(Math.max(0, quote.total - (Number(advance) || 0)))}</span>
+                  </div>
+                </>
+              )}
               {payMode !== "prepaid" && payMode !== "partial" && quote.total > 0 && quote.total < quote.minimumOrderValue && (
                 <p className="text-xs text-warning-ink">Minimum order value is {formatINR(quote.minimumOrderValue)}. Add more products.</p>
               )}
