@@ -190,8 +190,8 @@ export default async function VisitorJourneyListPage({ searchParams }) {
           </div>
         )}
         <Tip>
-          Click a visitor or View Journey to see each visit and every action in order. Mobile and delivery location are shown for logged-in customers
-          (full number for super admins only); for anonymous visitors the location comes from a pincode they checked or, approximately, their internet connection.
+          Click a visitor or View Journey to see each visit and every action in order. Mobile and delivery location are shown for logged-in customers;
+          for anonymous visitors the location comes from a pincode they checked or, approximately, their internet connection.
         </Tip>
       </Card>
     </>
