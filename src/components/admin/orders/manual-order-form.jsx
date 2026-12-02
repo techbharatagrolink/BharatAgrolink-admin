@@ -449,6 +449,8 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
 
   const online = payMode === "prepaid" || payMode === "partial";
   const walletCovers = online && quote.wallet.applied > 0 && quote.total <= 0.01;
+  // No payment option picked: the summary takes the advance entered off on its "Prepaid/partial discount" line.
+  const advanceOff = Math.min(Math.max(0, quote.total), Number(advance) || 0);
   const payLabel = payMode === "partial" ? `Pay advance ${formatINR(Number(advance) || quote.advanceAmount || 0)}` : `Pay ${formatINR(quote.total)}`;
   const selectedCourier = courierOf(quote.couriers, courierId);
 
@@ -734,22 +736,14 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
               {quote.handlingFee > 0 && <Row label="Handling fee" value={quote.handlingFee} />}
               <Row label="Tax" value={quote.tax} />
               {quote.coupon?.valid && <Row label="Coupon discount" value={-quote.coupon.discount} />}
+              {/* Prepaid / Partial picked: its discount. Nothing picked: the advance entered comes off here instead. */}
               {quote.paymentDiscount > 0 && <Row label="Prepaid/partial discount" value={-quote.paymentDiscount} />}
+              {!paymentMode && advanceOff > 0 && <Row label="Prepaid/partial discount" value={-advanceOff} />}
               {quote.wallet.applied > 0 && <Row label="CN wallet used" value={-quote.wallet.applied} />}
               <div className="flex items-center justify-between border-t border-line pt-2 text-base font-semibold">
                 <span>{online && !walletCovers && paymentMode === "prepaid" ? "Payable total" : "Grand total"}</span>
-                <span className="tabular">{formatINR(quote.total)}</span>
+                <span className="tabular">{formatINR(paymentMode ? quote.total : quote.total - advanceOff)}</span>
               </div>
-              {payMode === "partial" && quote.total > 0 && (
-                <>
-                  {/* Partial: the advance paid now comes off the grand total; the rest is collected on delivery. */}
-                  <Row label="Advance (pay now)" value={-Math.min(quote.total, Number(advance) || 0)} />
-                  <div className="flex items-center justify-between text-base font-semibold">
-                    <span>Balance on delivery</span>
-                    <span className="tabular">{formatINR(Math.max(0, quote.total - (Number(advance) || 0)))}</span>
-                  </div>
-                </>
-              )}
               {payMode !== "prepaid" && payMode !== "partial" && quote.total > 0 && quote.total < quote.minimumOrderValue && (
                 <p className="text-xs text-warning-ink">Minimum order value is {formatINR(quote.minimumOrderValue)}. Add more products.</p>
               )}
