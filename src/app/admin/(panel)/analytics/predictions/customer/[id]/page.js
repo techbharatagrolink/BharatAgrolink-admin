@@ -1,160 +1,119 @@
 import Link from "next/link";
-import { ArrowLeft, Route, UserRound } from "lucide-react";
+import { ArrowLeft, MapPin, MessageCircle, Phone, Route, Sprout, UserRound } from "lucide-react";
 import { loadAnalytics } from "@/lib/services/admin/analytics";
 import { getCustomer360 } from "@/lib/services/admin/parity/crm";
 import { can } from "@/lib/auth/permissions";
-import {
-  formatDate,
-  formatDateTime,
-  formatINR,
-  formatNumber,
-} from "@/lib/format";
+import { formatDate, formatDateTime, formatINR, formatNumber } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
-import { Notice, StatCard, StatGrid } from "@/components/ui/page";
+import { Notice, StatCard } from "@/components/ui/page";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Gauge, RISK_ZONES, SCORE_ZONES } from "@/components/charts/gauge";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { Customer360View } from "@/components/admin/crm/customer-360";
-import {
-  AnalyticsLoadState,
-  analyticsPage,
-} from "@/components/admin/analytics/analytics-parts";
+import { AnalyticsLoadState, analyticsPage } from "@/components/admin/analytics/analytics-parts";
+import { ActionChecklist, CopyButton, ProfileTabs } from "./profile-ui";
 
 export const metadata = { title: "Customer AI Profile" };
 
-const TYPE_TONE = {
-  guest: "neutral",
-  registered: "info",
-  first_time: "info",
-  repeat: "brand",
-  loyal: "success",
-};
-const BAND_TONE = {
-  excellent: "success",
-  good: "brand",
-  fair: "warning",
-  poor: "danger",
-};
+/*
+ * Customer AI Profile (AI Predictions > a customer). What each viewer gets is decided by the API
+ * (modules/analytics/analytics-teams.js): full-access admins everything; the Sales team churn and the sales part;
+ * the Operations team RTO and the operations part; both teams contact, score and the last 10 orders. Sections whose
+ * data the API left out are not drawn.
+ */
+
+const TYPE_TONE = { guest: "neutral", registered: "info", first_time: "info", repeat: "brand", loyal: "success" };
+const BAND_TONE = { excellent: "success", good: "brand", fair: "warning", poor: "danger" };
 const RISK_TONE = { high: "danger", medium: "warning", low: "success" };
 const RISK_LABEL = { high: "High", medium: "Medium", low: "Low" };
-const OUTCOME = {
-  open: ["In progress", "info"],
-  delivered: ["Delivered", "success"],
-  rto: ["RTO", "danger"],
-  cancelled: ["Cancelled", "neutral"],
-};
-const PAYMENT = {
-  cod: "COD",
-  partial: "Part-paid",
-  prepaid: "Prepaid",
-  online: "Prepaid",
-};
-const SOURCE = {
-  model: "AI model",
-  history: "From their order history",
-  estimated: "Estimated from their segment",
-};
+const OUTCOME = { open: ["In progress", "info"], delivered: ["Delivered", "success"], rto: ["RTO", "danger"], cancelled: ["Cancelled", "neutral"] };
+const PAYMENT = { cod: "COD", partial: "Part-paid", prepaid: "Prepaid", online: "Prepaid" };
+const SOURCE = { model: "AI model", history: "From their order history", estimated: "Estimated from their segment" };
 /** Screens that may open Customer 360 (same list as its own page); the API still decides what is shown. */
-const CUSTOMER_360_FROM = [
-  "crm.tracking",
-  "customers",
-  "orders",
-  "crm.leads",
-  "crm.agentLeads",
-];
+const CUSTOMER_360_FROM = ["crm.tracking", "customers", "orders", "crm.leads", "crm.agentLeads"];
 
-const pct = (v) =>
-  v == null ? null : Math.min(99, Math.max(1, Math.round(v * 100)));
+const pct = (v) => (v == null ? null : Math.min(99, Math.max(1, Math.round(v * 100))));
 const digits = (v) => String(v ?? "").replace(/\D/g, "");
 /** wa.me needs the country code: a 10-digit Indian mobile gets 91 in front. */
-const waNumber = (v) => {
-  const d = digits(v);
-  return d.length === 10 ? `91${d}` : d;
-};
-const productUrl = (slug) =>
-  slug ? `https://bharatagrolink.com/product/${slug}` : null;
+const waNumber = (v) => (digits(v).length === 10 ? `91${digits(v)}` : digits(v));
+const productUrl = (slug) => (slug ? `https://bharatagrolink.com/product/${slug}` : null);
+const initials = (name) =>
+  String(name || "C")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+const orderLink = (id) => `/admin/orders/${encodeURIComponent(id)}`;
+const outcomeBadge = (o) => <Badge tone={OUTCOME[o]?.[1] ?? "neutral"}>{OUTCOME[o]?.[0] ?? o}</Badge>;
 
-function Actions({ title, items, tone }) {
+/** Name, ID, badges, quick actions and contact. */
+function Hero({ d, contact }) {
+  const a = contact?.address;
+  const place = a ? [a.city, a.district, a.state].filter(Boolean).filter((v, i, all) => all.indexOf(v) === i).join(", ") : "";
   return (
-    <div
-      className={`min-w-0 rounded-lg border px-3 py-2.5 ${tone === "ops" ? "border-warning-ink/20 bg-warning-bg/50" : "border-brand-600/20 bg-brand-50/60"}`}
-    >
-      <p className="text-xs font-semibold text-ink">{title}</p>
-      {items?.length ? (
-        <ol className="mt-1 list-decimal space-y-1 pl-4 text-sm text-ink">
-          {items.map((a) => (
-            <li key={a}>{a}</li>
-          ))}
-        </ol>
-      ) : (
-        <p className="mt-1 text-sm text-ink-muted">Nothing to do right now.</p>
-      )}
-    </div>
-  );
-}
-
-/** Mobile (Call / WhatsApp), alternate mobile, address, crop: for both teams. */
-function ContactCard({ contact, name }) {
-  const a = contact.address;
-  const place = a
-    ? [a.city, a.district, a.state]
-        .filter(Boolean)
-        .filter((v, i, all) => all.indexOf(v) === i)
-        .join(", ")
-    : "";
-  return (
-    <Card className="mb-4">
-      <CardHeader
-        title="Contact"
-        description={
-          a?.source ? `Address: ${a.source.toLowerCase()}` : undefined
-        }
-      />
-      <CardBody>
-        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+    <Card>
+      <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-lg font-bold text-brand-700" aria-hidden>
+            {initials(d.customer.name)}
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold break-words text-ink sm:text-xl">{d.customer.name || "Customer"}</h2>
+            <p className="flex flex-wrap items-center gap-1 font-mono text-xs break-all text-ink-muted">
+              ID {d.customer.id} <CopyButton value={d.customer.id} label="Copy ID" />
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <Badge tone={TYPE_TONE[d.type.key] ?? "neutral"}>{d.type.label}</Badge>
+              {d.segment && <Badge tone="neutral">Segment: {d.segment.label}</Badge>}
+              {d.rto.flagged && <Badge tone="danger">Frequent RTO · prefer prepaid</Badge>}
+              {d.score?.band && <Badge tone={BAND_TONE[d.score.band.key] ?? "neutral"}>Score {d.score.score} · {d.score.band.label}</Badge>}
+            </div>
+          </div>
+        </div>
+        <div className="ba-btn-row flex flex-wrap gap-2 lg:justify-end">
+          {contact?.mobile && (
+            <>
+              <ButtonLink href={`tel:${digits(contact.mobile)}`} size="sm" variant="primary">
+                <Phone className="size-4" aria-hidden />
+                Call
+              </ButtonLink>
+              <ButtonLink href={`https://wa.me/${waNumber(contact.mobile)}`} target="_blank" rel="noopener noreferrer" size="sm" variant="outline">
+                <MessageCircle className="size-4" aria-hidden />
+                WhatsApp
+              </ButtonLink>
+            </>
+          )}
+          <ButtonLink href={`/admin/analytics/visitors/${encodeURIComponent(d.customer.id)}`} variant="outline" size="sm">
+            <Route className="size-4" aria-hidden />
+            Journey
+          </ButtonLink>
+          {d.customer.appUserId && (
+            <ButtonLink href={`/admin/customers/${d.customer.appUserId}`} variant="outline" size="sm">
+              <UserRound className="size-4" aria-hidden />
+              Details
+            </ButtonLink>
+          )}
+        </div>
+      </div>
+      {contact && (
+        <dl className="grid gap-x-6 gap-y-3 border-t border-line bg-surface-muted/40 px-4 py-3 text-sm sm:grid-cols-2 sm:px-5 lg:grid-cols-4">
           <div className="min-w-0">
             <dt className="text-xs text-ink-muted">Mobile</dt>
-            <dd className="mt-0.5">
-              {contact.mobile ? (
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold tabular text-ink">
-                    {contact.mobile}
-                  </span>
-                  <a
-                    href={`tel:${digits(contact.mobile)}`}
-                    className="rounded-md border border-line px-2 py-0.5 text-xs font-medium text-brand-700 hover:bg-surface-muted"
-                  >
-                    Call
-                  </a>
-                  <a
-                    href={`https://wa.me/${waNumber(contact.mobile)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-md border border-line px-2 py-0.5 text-xs font-medium text-success-ink hover:bg-surface-muted"
-                  >
-                    WhatsApp
-                  </a>
-                </span>
-              ) : (
-                <span className="text-ink-muted">Not available</span>
-              )}
+            <dd className="mt-0.5 flex flex-wrap items-center gap-1 font-semibold tabular text-ink">
+              {contact.mobile ?? <span className="font-normal text-ink-muted">Not available</span>}
+              <CopyButton value={contact.mobile} label="Copy" />
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs text-ink-muted">Alternate Mobile</dt>
-            <dd className="mt-0.5 tabular text-ink">
-              {contact.alternateMobile ?? (
-                <span className="text-ink-muted">Not given</span>
-              )}
-            </dd>
+            <dt className="text-xs text-ink-muted">Alternate mobile</dt>
+            <dd className="mt-0.5 tabular text-ink">{contact.alternateMobile ?? <span className="text-ink-muted">Not given</span>}</dd>
           </div>
-          <div className="min-w-0 lg:col-span-2">
-            <dt className="text-xs text-ink-muted">
-              Address
-              {contact.deliveryName && contact.deliveryName !== name
-                ? ` (deliver to ${contact.deliveryName})`
-                : ""}
+          <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+            <dt className="flex items-center gap-1 text-xs text-ink-muted">
+              <MapPin className="size-3" aria-hidden />
+              Address{contact.deliveryName && contact.deliveryName !== d.customer.name ? ` (deliver to ${contact.deliveryName})` : ""}
             </dt>
             <dd className="mt-0.5 break-words text-ink">
               {a ? (
@@ -171,93 +130,39 @@ function ContactCard({ contact, name }) {
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs text-ink-muted">Crop</dt>
-            <dd className="mt-0.5 text-ink">
-              {contact.crop ?? (
-                <span className="text-ink-muted">Not known</span>
-              )}
-            </dd>
+            <dt className="flex items-center gap-1 text-xs text-ink-muted">
+              <Sprout className="size-3" aria-hidden />
+              Crop
+            </dt>
+            <dd className="mt-0.5 text-ink">{contact.crop ?? <span className="text-ink-muted">Not known</span>}</dd>
           </div>
         </dl>
-      </CardBody>
+      )}
     </Card>
   );
 }
 
-/** What they buy, when they re-order, what they are interested in, what to suggest. */
-function SalesCard({ sales, actions }) {
+/** One meter with its reasons under a "Why?" fold. */
+function GaugeCard({ title, gauge, badge, reasons, empty }) {
   return (
-    <Card className="mb-4">
-      <CardHeader
-        title="Sales View"
-        description="Who this customer is as a buyer, and what to offer them."
-      />
-      <CardBody className="space-y-4">
-        <Actions title="Suggested actions for Sales" items={actions} />
-        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <dt className="text-xs text-ink-muted">Last order</dt>
-            <dd className="mt-0.5 text-ink">
-              {sales.lastOrderAt
-                ? `${formatDate(sales.lastOrderAt)} (${formatNumber(sales.daysSinceLastOrder)} days ago)`
-                : "No order yet"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-ink-muted">Usually orders every</dt>
-            <dd className="mt-0.5 text-ink">
-              {sales.avgGapDays
-                ? `${formatNumber(sales.avgGapDays)} days`
-                : "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-ink-muted">Next order expected</dt>
-            <dd className="mt-0.5 text-ink">
-              {sales.nextOrderDue ? formatDate(sales.nextOrderDue) : "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-ink-muted">Usual payment</dt>
-            <dd className="mt-0.5 text-ink">
-              {sales.preferredPayment ?? "—"}
-              {sales.codShare != null ? (
-                <span className="text-ink-muted">
-                  {" "}
-                  · COD {sales.codShare}% of orders
-                </span>
-              ) : null}
-            </dd>
-          </div>
-        </dl>
-        <div className="grid gap-4 lg:grid-cols-3">
-          <ProductList
-            title="Products they buy"
-            empty="No orders yet."
-            items={sales.topProducts.map((p) => ({
-              ...p,
-              note: `${formatNumber(p.orders)} order${p.orders === 1 ? "" : "s"} · last ${formatDate(p.lastBoughtAt)}`,
-            }))}
-          />
-          <ProductList
-            title="Looked at or carted, not ordered (30 days)"
-            empty="Nothing recently."
-            items={sales.interest.map((p) => ({
-              ...p,
-              note: p.cartAdds
-                ? `Added to cart · ${formatDate(p.lastSeenAt)}`
-                : `Viewed ${formatNumber(p.views)}× · ${formatDate(p.lastSeenAt)}`,
-            }))}
-          />
-          <ProductList
-            title="Suggest to them"
-            empty="No suggestions yet."
-            items={sales.suggestions.map((p) => ({
-              ...p,
-              note: p.price != null ? formatINR(p.price) : null,
-            }))}
-          />
-        </div>
+    <Card className="flex flex-col">
+      <CardBody className="flex flex-1 flex-col items-center">
+        {gauge}
+        {badge && <div className="mt-1">{badge}</div>}
+        {(reasons?.length || empty) && (
+          <details className="group mt-3 w-full rounded-lg border border-line px-3 py-2 text-xs">
+            <summary className="cursor-pointer font-medium text-ink select-none">Why? {title}</summary>
+            {reasons?.length ? (
+              <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-ink-soft">
+                {reasons.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1.5 text-ink-muted">{empty}</p>
+            )}
+          </details>
+        )}
       </CardBody>
     </Card>
   );
@@ -268,254 +173,212 @@ function ProductList({ title, items, empty }) {
     <div className="min-w-0">
       <p className="text-xs font-semibold text-ink">{title}</p>
       {items.length ? (
-        <ul className="mt-1 divide-y divide-line rounded-lg border border-line">
+        <ul className="mt-1.5 divide-y divide-line rounded-lg border border-line">
           {items.map((p) => (
-            <li key={p.id} className="px-3 py-1.5">
+            <li key={p.id} className="px-3 py-2">
               {productUrl(p.slug) ? (
-                <a
-                  href={productUrl(p.slug)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block truncate text-sm text-brand-700 hover:underline"
-                  title={p.name}
-                >
+                <a href={productUrl(p.slug)} target="_blank" rel="noopener noreferrer" className="line-clamp-2 text-sm text-brand-700 hover:underline" title={p.name}>
                   {p.name}
                 </a>
               ) : (
-                <span
-                  className="block truncate text-sm text-ink"
-                  title={p.name}
-                >
+                <span className="line-clamp-2 text-sm text-ink" title={p.name}>
                   {p.name}
                 </span>
               )}
-              {p.note && (
-                <span className="block text-xs text-ink-muted">{p.note}</span>
-              )}
+              {p.note && <span className="block text-xs text-ink-muted">{p.note}</span>}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-1 text-sm text-ink-muted">{empty}</p>
+        <p className="mt-1.5 text-sm text-ink-muted">{empty}</p>
       )}
     </div>
   );
 }
 
-/** Is it safe to ship: open orders with RTO risk and pickup wait, delivery record, pincode, address checks. */
-function OpsCard({ ops, actions, exportable, customerId }) {
-  const checks = [
-    ["Alternate mobile", ops.addressChecks.alternateMobile],
-    ["Full written address", ops.addressChecks.fullAddress],
-    ["Valid pincode", ops.addressChecks.pincode],
-    ["Map pin", ops.addressChecks.mapPin],
-  ];
+function Facts({ items }) {
   return (
-    <Card className="mb-4">
-      <CardHeader
-        title="Operations View"
-        description="Is it safe to ship their orders, and what to check first."
-      />
+    <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+      {items.map(([label, value]) => (
+        <div key={label} className="min-w-0 rounded-lg bg-surface-muted/50 px-3 py-2">
+          <dt className="text-xs text-ink-muted">{label}</dt>
+          <dd className="mt-0.5 font-medium break-words text-ink">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function SalesPanel({ sales }) {
+  return (
+    <Card>
       <CardBody className="space-y-4">
-        <Actions
-          title="Suggested actions for Operations"
-          items={actions}
-          tone="ops"
+        <Facts
+          items={[
+            ["Last order", sales.lastOrderAt ? `${formatDate(sales.lastOrderAt)} (${formatNumber(sales.daysSinceLastOrder)} days ago)` : "No order yet"],
+            ["Usually orders every", sales.avgGapDays ? `${formatNumber(sales.avgGapDays)} days` : "—"],
+            ["Next order expected", sales.nextOrderDue ? formatDate(sales.nextOrderDue) : "—"],
+            ["Usual payment", sales.preferredPayment ? `${sales.preferredPayment}${sales.codShare != null ? ` · COD ${sales.codShare}%` : ""}` : "—"],
+          ]}
         />
-        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <dt className="text-xs text-ink-muted">Delivery record</dt>
-            <dd className="mt-0.5 text-ink">
-              {ops.deliveryRecord
-                ? `${formatNumber(ops.deliveryRecord.delivered)} delivered · ${formatNumber(ops.deliveryRecord.rto)} RTO · ${formatNumber(ops.deliveryRecord.cancelled)} cancelled`
-                : "No orders yet"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-ink-muted">
-              Their pincode’s RTO rate (last 12 months)
-            </dt>
-            <dd className="mt-0.5 text-ink">
-              {ops.pincodeRto?.rate != null ? (
-                <span
-                  className={
-                    ops.pincodeRto.rate >= 0.4
-                      ? "font-semibold text-danger-ink"
-                      : undefined
-                  }
-                >
-                  {Math.round(ops.pincodeRto.rate * 100)}% of{" "}
-                  {formatNumber(ops.pincodeRto.orders)} orders (
-                  {ops.pincodeRto.pincode})
-                </span>
-              ) : ops.pincodeRto ? (
-                `No finished orders yet (${ops.pincodeRto.pincode})`
-              ) : (
-                "—"
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-ink-muted">Address checks</dt>
-            <dd className="mt-0.5 flex flex-wrap gap-1">
-              {checks.map(([label, ok]) => (
-                <Badge key={label} tone={ok ? "success" : "warning"}>
-                  {ok ? "✓" : "✗"} {label}
-                </Badge>
-              ))}
-            </dd>
-          </div>
-        </dl>
-        <div>
-          <p className="mb-1 text-xs font-semibold text-ink">
-            Open orders (last 60 days)
-          </p>
-          <MiniTable
-            selectable
-            remember={false}
-            columnsButton
-            columns={[
-              {
-                key: "orderId",
-                label: "Order",
-                render: (r) => (
-                  <Link
-                    href={`/admin/orders/${encodeURIComponent(r.orderId)}`}
-                    className="font-medium text-brand-700 hover:underline"
-                  >
-                    {r.orderId}
-                  </Link>
-                ),
-                exportValue: (r) => r.orderId,
-              },
-              {
-                key: "placedAt",
-                label: "Placed On",
-                render: (r) => formatDateTime(r.placedAt),
-                exportValue: (r) => r.placedAt,
-              },
-              {
-                key: "value",
-                label: "Value",
-                render: (r) => formatINR(r.value),
-                exportValue: (r) => r.value,
-              },
-              {
-                key: "payment",
-                label: "Payment",
-                render: (r) => r.paymentMode ?? "—",
-              },
-              {
-                key: "risk",
-                label: "RTO Risk",
-                render: (r) =>
-                  r.band ? (
-                    <Badge tone={RISK_TONE[r.band]}>
-                      {pct(r.risk)}% · {RISK_LABEL[r.band]}
-                    </Badge>
-                  ) : (
-                    <span className="text-ink-muted">Not scored</span>
-                  ),
-                exportValue: (r) => (r.risk == null ? "" : pct(r.risk)),
-              },
-              {
-                key: "pickup",
-                label: "Pickup",
-                render: (r) =>
-                  r.pickedUpAt ? (
-                    `Picked up ${formatDateTime(r.pickedUpAt)}`
-                  ) : r.pickupLate ? (
-                    <Badge tone="danger">
-                      Waiting {formatNumber(r.hoursWaitingForPickup)} h
-                    </Badge>
-                  ) : (
-                    `Waiting ${formatNumber(r.hoursWaitingForPickup ?? 0)} h`
-                  ),
-                exportValue: (r) =>
-                  r.pickedUpAt
-                    ? `Picked up ${r.pickedUpAt}`
-                    : `Waiting ${r.hoursWaitingForPickup ?? 0} h`,
-              },
-              {
-                key: "courier",
-                label: "Courier",
-                render: (r) => r.courier ?? "—",
-              },
-              {
-                key: "reasons",
-                label: "Risk Reasons",
-                wrap: true,
-                render: (r) => (
-                  <span className="text-xs text-ink-soft">
-                    {r.reasons.join(" · ") || "—"}
-                  </span>
-                ),
-                exportValue: (r) => r.reasons.join("; "),
-              },
-            ]}
-            rows={ops.openOrders.map((o) => ({ id: o.orderId, ...o }))}
-            empty="No open orders right now."
-            exportName={
-              exportable ? `customer-${customerId}-open-orders` : undefined
-            }
-          />
+        <div className="grid gap-4 lg:grid-cols-3">
+          <ProductList title="Products they buy" empty="No orders yet." items={sales.topProducts.map((p) => ({ ...p, note: `${formatNumber(p.orders)} order${p.orders === 1 ? "" : "s"} · last ${formatDate(p.lastBoughtAt)}` }))} />
+          <ProductList title="Looked at or carted, not ordered (30 days)" empty="Nothing recently." items={sales.interest.map((p) => ({ ...p, note: p.cartAdds ? `Added to cart · ${formatDate(p.lastSeenAt)}` : `Viewed ${formatNumber(p.views)}× · ${formatDate(p.lastSeenAt)}` }))} />
+          <ProductList title="Suggest to them" empty="No suggestions yet." items={sales.suggestions.map((p) => ({ ...p, note: p.price != null ? formatINR(p.price) : null }))} />
         </div>
       </CardBody>
     </Card>
   );
 }
 
-function Reasons({ title, items, empty }) {
+function OperationsPanel({ ops, exportable, customerId }) {
+  const checks = [
+    ["Alternate mobile", ops.addressChecks.alternateMobile],
+    ["Full written address", ops.addressChecks.fullAddress],
+    ["Valid pincode", ops.addressChecks.pincode],
+    ["Map pin", ops.addressChecks.mapPin],
+  ];
+  const pin = ops.pincodeRto;
   return (
-    <div className="min-w-0">
-      <p className="text-xs font-semibold text-ink">{title}</p>
-      {items?.length ? (
-        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-ink-soft">
-          {items.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-1 text-xs text-ink-muted">{empty}</p>
-      )}
-    </div>
+    <Card>
+      <CardBody className="space-y-4">
+        <Facts
+          items={[
+            ["Delivery record", ops.deliveryRecord ? `${formatNumber(ops.deliveryRecord.delivered)} delivered · ${formatNumber(ops.deliveryRecord.rto)} RTO · ${formatNumber(ops.deliveryRecord.cancelled)} cancelled` : "No orders yet"],
+            [
+              "Pincode RTO rate (12 months)",
+              pin?.rate != null ? <span className={pin.rate >= 0.4 ? "text-danger-ink" : undefined}>{`${Math.round(pin.rate * 100)}% of ${formatNumber(pin.orders)} orders (${pin.pincode})`}</span> : pin ? `No finished orders yet (${pin.pincode})` : "—",
+            ],
+            [
+              "Address checks",
+              <span key="checks" className="flex flex-wrap gap-1">
+                {checks.map(([label, ok]) => (
+                  <Badge key={label} tone={ok ? "success" : "warning"}>
+                    {ok ? "✓" : "✗"} {label}
+                  </Badge>
+                ))}
+              </span>,
+            ],
+            ["Open orders", formatNumber(ops.openOrders.length)],
+          ]}
+        />
+      </CardBody>
+      <MiniTable
+        selectable
+        remember={false}
+        columnsButton
+        columns={[
+          { key: "orderId", label: "Open Order", render: (r) => <Link href={orderLink(r.orderId)} className="font-medium text-brand-700 hover:underline">{r.orderId}</Link>, exportValue: (r) => r.orderId },
+          { key: "placedAt", label: "Placed On", render: (r) => formatDateTime(r.placedAt), exportValue: (r) => r.placedAt },
+          { key: "value", label: "Value", render: (r) => formatINR(r.value), exportValue: (r) => r.value },
+          { key: "payment", label: "Payment", render: (r) => r.paymentMode ?? "—" },
+          { key: "risk", label: "RTO Risk", render: (r) => (r.band ? <Badge tone={RISK_TONE[r.band]}>{pct(r.risk)}% · {RISK_LABEL[r.band]}</Badge> : <span className="text-ink-muted">Not scored</span>), exportValue: (r) => (r.risk == null ? "" : pct(r.risk)) },
+          {
+            key: "pickup",
+            label: "Pickup",
+            render: (r) => (r.pickedUpAt ? `Picked up ${formatDateTime(r.pickedUpAt)}` : r.pickupLate ? <Badge tone="danger">Waiting {formatNumber(r.hoursWaitingForPickup)} h</Badge> : `Waiting ${formatNumber(r.hoursWaitingForPickup ?? 0)} h`),
+            exportValue: (r) => (r.pickedUpAt ? `Picked up ${r.pickedUpAt}` : `Waiting ${r.hoursWaitingForPickup ?? 0} h`),
+          },
+          { key: "courier", label: "Courier", render: (r) => r.courier ?? "—" },
+          { key: "reasons", label: "Risk Reasons", wrap: true, render: (r) => <span className="text-xs text-ink-soft">{r.reasons.join(" · ") || "—"}</span>, exportValue: (r) => r.reasons.join("; ") },
+        ]}
+        rows={ops.openOrders.map((o) => ({ id: o.orderId, ...o }))}
+        empty="No open orders right now."
+        exportName={exportable ? `customer-${customerId}-open-orders` : undefined}
+      />
+    </Card>
   );
 }
 
-/** AI Predictions > a customer: AI Customer Score (300-900), RTO and churn risk, customer type, then all their data. */
+function OrderHistoryPanel({ orders, exportable, customerId }) {
+  return (
+    <Card>
+      <CardHeader title="Order History" description="Their last 10 orders. Click an order to open it." />
+      <MiniTable
+        selectable
+        remember={false}
+        columnsButton
+        columns={[
+          { key: "orderId", label: "Order", render: (r) => <Link href={orderLink(r.orderId)} className="font-medium text-brand-700 hover:underline">{r.orderId}</Link>, exportValue: (r) => r.orderId },
+          { key: "placedAt", label: "Placed On", render: (r) => formatDateTime(r.placedAt), exportValue: (r) => r.placedAt },
+          { key: "products", label: "Products", wrap: true, render: (r) => <span className="text-xs text-ink-soft">{r.products.join(" · ")}{r.items > r.products.length ? ` +${r.items - r.products.length} more` : ""}</span>, exportValue: (r) => r.products.join("; ") },
+          { key: "value", label: "Value", render: (r) => formatINR(r.value), exportValue: (r) => r.value },
+          { key: "payment", label: "Payment", render: (r) => r.paymentMode ?? "—" },
+          { key: "outcome", label: "Status", render: (r) => outcomeBadge(r.outcome), exportValue: (r) => OUTCOME[r.outcome]?.[0] ?? r.outcome },
+        ]}
+        rows={orders.map((o) => ({ id: o.orderId, ...o }))}
+        empty="No orders yet."
+        exportName={exportable ? `customer-${customerId}-orders` : undefined}
+      />
+    </Card>
+  );
+}
+
+function OrderRiskPanel({ orders, exportable, customerId }) {
+  return (
+    <Card>
+      <CardHeader title="RTO Risk of Recent Orders" description="The AI’s RTO risk for each order of the last 90 days, and what happened." />
+      <MiniTable
+        selectable
+        remember={false}
+        columnsButton
+        columns={[
+          { key: "orderId", label: "Order", render: (r) => <Link href={orderLink(r.orderId)} className="font-medium text-brand-700 hover:underline">{r.orderId}</Link>, exportValue: (r) => r.orderId },
+          { key: "placedAt", label: "Placed On", render: (r) => formatDateTime(r.placedAt), exportValue: (r) => r.placedAt },
+          { key: "value", label: "Value", render: (r) => formatINR(r.value), exportValue: (r) => r.value },
+          { key: "payment", label: "Payment", render: (r) => PAYMENT[r.paymentMode] ?? r.paymentMode ?? "—" },
+          { key: "risk", label: "RTO Risk", render: (r) => <Badge tone={RISK_TONE[r.band] ?? "neutral"}>{pct(r.risk)}% · {RISK_LABEL[r.band] ?? r.band}</Badge>, exportValue: (r) => pct(r.risk) },
+          { key: "outcome", label: "Status", render: (r) => outcomeBadge(r.outcome), exportValue: (r) => OUTCOME[r.outcome]?.[0] ?? r.outcome },
+          { key: "reasons", label: "Reasons", wrap: true, render: (r) => <span className="text-xs text-ink-soft">{r.reasons.join(" · ") || "—"}</span>, exportValue: (r) => r.reasons.join("; ") },
+        ]}
+        rows={orders.map((o) => ({ id: o.orderId, ...o }))}
+        empty="No recent orders scored by the AI (it scores orders of the last 90 days)."
+        exportName={exportable ? `customer-${customerId}-rto-risk` : undefined}
+      />
+    </Card>
+  );
+}
+
+/** How the Customer Score is made (full access only: the API sends the parts to them alone). */
+function ScorePanel({ s }) {
+  return (
+    <Card>
+      <CardHeader title="How the Customer Score is made" description="Score = 300 + points. Bands: 750+ Excellent · 650–749 Good · 550–649 Fair · below 550 Poor." />
+      <CardBody>
+        <ul className="space-y-3">
+          {s.parts.map((p) => (
+            <li key={p.key}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                <span className="text-ink">{p.label}</span>
+                <span className="tabular text-ink-soft">{p.value == null ? "no data" : `${Math.round(p.value * 100)}% × ${Math.round(p.weight * 100)}% = ${p.points} pts`}</span>
+              </div>
+              <div className="mt-1 h-2 overflow-hidden rounded-full bg-neutral-bg">
+                <div className="h-full rounded-full bg-brand-600" style={{ width: `${p.value == null ? 0 : Math.round(p.value * 100)}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
+  );
+}
+
+/** AI Predictions > a customer: who they are, the AI scores, what to do, and their orders. */
 export default async function CustomerAiProfilePage({ params, searchParams }) {
   const { id: rawId } = await params;
   const id = decodeURIComponent(rawId);
   const sp = (await searchParams) ?? {};
-  const page = await analyticsPage({
-    screen: "predictions",
-    title: "Customer AI Profile",
-    description:
-      "AI score, RTO and churn risk, and everything about this customer.",
-    searchParams: sp,
-    range: false,
-  });
+  const page = await analyticsPage({ screen: "predictions", title: "Customer AI Profile", description: "AI score, RTO and churn risk, and what to do next for this customer.", searchParams: sp, range: false });
   if (page.denied) return page.denied;
 
-  const result = await loadAnalytics(
-    page.user,
-    `predictions/customer/${encodeURIComponent(id)}`,
-  );
+  const result = await loadAnalytics(page.user, `predictions/customer/${encodeURIComponent(id)}`);
   const back = (
-    <ButtonLink
-      href="/admin/analytics/predictions"
-      variant="ghost"
-      size="sm"
-      className="mb-3"
-    >
+    <ButtonLink href="/admin/analytics/predictions" variant="ghost" size="sm" className="mb-3">
       <ArrowLeft className="size-4" aria-hidden />
       Back to AI Predictions
     </ButtonLink>
   );
-  const blocked = AnalyticsLoadState({
-    result,
-    what: "this customer's AI profile",
-  });
+  const blocked = AnalyticsLoadState({ result, what: "this customer's AI profile" });
   if (blocked)
     return (
       <>
@@ -528,10 +391,16 @@ export default async function CustomerAiProfilePage({ params, searchParams }) {
   const d = result.data;
   const s = d.score;
   const h = d.history;
+  const work = d.work ?? null;
+  const team = d.access?.team ?? page.access.team;
+  const full = team === "full";
+  const showSales = Boolean(work?.sales) && !full;
+  const showOps = Boolean(work?.operations) && !full;
 
-  // Customer 360 (order history, products, returns…) for admins who may open it there.
+  // Customer 360 (full order history, products, returns): full-access admins with access to it; the teams get the
+  // order history above instead.
   let c360 = null;
-  if (CUSTOMER_360_FROM.some((p) => can(page.user, p, "view"))) {
+  if (full && CUSTOMER_360_FROM.some((p) => can(page.user, p, "view"))) {
     try {
       c360 = await getCustomer360({ user: id }, page.user);
     } catch {
@@ -541,344 +410,98 @@ export default async function CustomerAiProfilePage({ params, searchParams }) {
 
   const rtoPct = pct(d.rto.risk);
   const churnPct = pct(d.churn.risk);
-  // The Sales / Operations sections appear only for those teams (by role); full-access admins see the profile without
-  // them. Contact details are shown to everyone who may open the profile.
-  const work = d.work ?? null;
-  const team = d.access?.team ?? page.access.team;
-  const showSales = Boolean(work?.sales) && (team === "sales" || team === "both");
-  const showOps = Boolean(work?.operations) && (team === "operations" || team === "both");
+  const showRto = d.rto.source != null || full;
+  const showChurn = d.churn.source != null || full;
+
+  // Stat cards: only what this viewer was sent.
+  const stats = h
+    ? [
+        { label: "Orders", value: formatNumber(h.orders), hint: `${formatNumber(h.delivered)} delivered`, tone: "brand" },
+        { label: "RTO / Cancelled", value: `${formatNumber(h.rto)} / ${formatNumber(h.cancelled)}`, tone: h.rto ? "danger" : "neutral" },
+        h.revenue != null && { label: "Total Spend", value: formatINR(h.revenue), tone: "brand" },
+        { label: "First Order", value: formatDate(h.firstOrderAt), tone: "neutral" },
+        { label: "Last Order", value: formatDate(h.lastOrderAt), hint: h.recencyDays == null ? undefined : `${formatNumber(h.recencyDays)} days ago`, tone: "neutral" },
+        h.engagement != null && { label: "Engagement", value: `${formatNumber(h.engagement)} / 100`, hint: h.rfm ? `RFM ${h.rfm.r ?? "–"}·${h.rfm.f ?? "–"}·${h.rfm.m ?? "–"}` : undefined, tone: "info" },
+      ].filter(Boolean)
+    : [];
+
+  const tabs = [
+    (showSales || showOps) && {
+      key: "todo",
+      label: "To Do",
+      count: (showSales ? work.actions.sales.length : 0) + (showOps ? work.actions.operations.length : 0),
+      content: (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {showSales && <ActionChecklist title="Sales: what to do" items={work.actions.sales} />}
+          {showOps && <ActionChecklist title="Operations: what to do" items={work.actions.operations} tone="ops" />}
+        </div>
+      ),
+    },
+    showSales && { key: "sales", label: "Buying & Suggestions", content: <SalesPanel sales={work.sales} /> },
+    showOps && { key: "ops", label: "Delivery & Open Orders", count: work.operations.openOrders.length, content: <OperationsPanel ops={work.operations} exportable={page.exportable} customerId={d.customer.id} /> },
+    work?.recentOrders && { key: "orders", label: "Order History", count: work.recentOrders.length, content: <OrderHistoryPanel orders={work.recentOrders} exportable={page.exportable} customerId={d.customer.id} /> },
+    (full || showOps) && { key: "risk", label: "Order RTO Risk", count: d.orders.length, content: <OrderRiskPanel orders={d.orders} exportable={page.exportable} customerId={d.customer.id} /> },
+    full && s.parts?.length > 0 && { key: "score", label: "Score Breakdown", content: <ScorePanel s={s} /> },
+    full && {
+      key: "c360",
+      label: "Customer 360",
+      content: c360?.eligible ? (
+        <Customer360View data={c360} />
+      ) : (
+        <Notice tone="info">
+          {c360 && !c360.eligible ? c360.reason || "No full customer analysis is available for this customer." : "The full Customer 360 is for admins with access to customers, orders or CRM."}{" "}
+          <Link href={`/admin/crm/customer-360/${encodeURIComponent(d.customer.id)}`} className="font-medium underline">
+            Open Customer 360
+          </Link>
+        </Notice>
+      ),
+    },
+  ].filter(Boolean);
 
   return (
     <>
       {page.header(null)}
       {back}
 
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-ink">
-            {d.customer.name || "Customer"}
-          </h2>
-          <p className="font-mono text-xs break-all text-ink-muted">
-            Customer ID {d.customer.id}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <Badge tone={TYPE_TONE[d.type.key] ?? "neutral"}>
-              {d.type.label}
-            </Badge>
-            {d.segment && (
-              <Badge tone="neutral">Segment: {d.segment.label}</Badge>
-            )}
-            {d.rto.flagged && <Badge tone="danger">Frequent RTO</Badge>}
-          </div>
-        </div>
-        <div className="ba-btn-row flex flex-wrap gap-2">
-          <ButtonLink
-            href={`/admin/analytics/visitors/${encodeURIComponent(d.customer.id)}`}
-            variant="outline"
-            size="sm"
-          >
-            <Route className="size-4" aria-hidden />
-            Visitor Journey
-          </ButtonLink>
-          {d.customer.appUserId && (
-            <ButtonLink
-              href={`/admin/customers/${d.customer.appUserId}`}
-              variant="outline"
-              size="sm"
-            >
-              <UserRound className="size-4" aria-hidden />
-              Customer Details
-            </ButtonLink>
-          )}
-        </div>
-      </div>
+      <Hero d={d} contact={work?.contact} />
 
-      {work && (
-        <>
-          <ContactCard contact={work.contact} name={d.customer.name} />
-          {showSales && (
-            <SalesCard sales={work.sales} actions={work.actions.sales} />
-          )}
-          {showOps && (
-            <OpsCard
-              ops={work.operations}
-              actions={work.actions.operations}
-              exportable={page.exportable}
-              customerId={d.customer.id}
-            />
-          )}
-        </>
-      )}
-
-      <Card>
-        <CardHeader
-          title="AI Scores"
-          description="Customer Score 300–900 (higher is better), and the AI’s chance of RTO and of no order in the next 180 days (lower is better)."
+      {/* The meters: the score for everyone; RTO and churn to those the API sent them to. */}
+      <div className={`mt-4 grid gap-4 sm:grid-cols-2 ${showRto && showChurn ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
+        <GaugeCard
+          title="the Customer Score"
+          gauge={<Gauge label="Customer Score" value={s.score} min={s.min} max={s.max} zones={SCORE_ZONES} caption={s.band ? undefined : "Not enough data yet"} captionClassName="text-ink-muted" size={240} />}
+          badge={s.band && <Badge tone={BAND_TONE[s.band.key] ?? "neutral"}>{s.band.label}</Badge>}
+          reasons={["40% delivery reliability (low RTO risk)", "35% likely to order again (low churn risk)", "25% engagement (orders and website activity)"]}
         />
-        <CardBody>
-          <div className="grid gap-6 md:grid-cols-3">
-            <div className="md:border-r md:border-line md:pr-4">
-              <Gauge
-                label="Customer Score"
-                value={s.score}
-                min={s.min}
-                max={s.max}
-                zones={SCORE_ZONES}
-                caption={s.band ? `${s.band.label}` : "Not enough data yet"}
-                captionClassName={s.band ? undefined : "text-ink-muted"}
-                size={240}
-              />
-              {s.band && (
-                <div className="mt-1 flex justify-center">
-                  <Badge tone={BAND_TONE[s.band.key] ?? "neutral"}>
-                    {s.band.label}
-                  </Badge>
-                </div>
-              )}
-            </div>
-            <div>
-              <Gauge
-                label="RTO Risk"
-                value={rtoPct}
-                min={0}
-                max={100}
-                zones={RISK_ZONES}
-                display={rtoPct == null ? null : `${rtoPct}%`}
-                caption={
-                  d.rto.source
-                    ? SOURCE[d.rto.source]
-                    : "No delivered or returned orders yet"
-                }
-                captionClassName="text-ink-muted"
-              />
-              {d.rto.band && (
-                <div className="mt-1 flex justify-center">
-                  <Badge tone={RISK_TONE[d.rto.band]}>
-                    {RISK_LABEL[d.rto.band]} RTO risk (latest order)
-                  </Badge>
-                </div>
-              )}
-            </div>
-            <div>
-              <Gauge
-                label="Churn Risk"
-                value={churnPct}
-                min={0}
-                max={100}
-                zones={RISK_ZONES}
-                display={churnPct == null ? null : `${churnPct}%`}
-                caption={
-                  d.churn.source ? SOURCE[d.churn.source] : "Not enough history"
-                }
-                captionClassName="text-ink-muted"
-              />
-              {d.churn.band && (
-                <div className="mt-1 flex justify-center">
-                  <Badge tone={RISK_TONE[d.churn.band]}>
-                    {RISK_LABEL[d.churn.band]} churn risk
-                  </Badge>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-5 grid gap-4 border-t border-line pt-4 md:grid-cols-3">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-ink">
-                How the Customer Score is made
-              </p>
-              <ul className="mt-1 space-y-1 text-xs text-ink-soft">
-                {s.parts.map((p) => (
-                  <li
-                    key={p.key}
-                    className="flex items-baseline justify-between gap-2"
-                  >
-                    <span className="min-w-0">{p.label}</span>
-                    <span className="shrink-0 tabular text-ink">
-                      {p.value == null
-                        ? "no data"
-                        : `${Math.round(p.value * 100)}% × ${Math.round(p.weight * 100)}% = ${p.points} pts`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-1 text-[11px] text-ink-muted">
-                Score = 300 + points. Bands: 750+ Excellent · 650–749 Good ·
-                550–649 Fair · below 550 Poor.
-              </p>
-            </div>
-            <Reasons
-              title="Why this RTO risk"
-              items={d.rto.reasons}
-              empty={
-                d.rto.source === "history"
-                  ? "Based on how many of their past orders were returned."
-                  : "No recent order scored."
-              }
-            />
-            <Reasons
-              title="Why this churn risk"
-              items={d.churn.reasons}
-              empty={
-                d.churn.source === "estimated"
-                  ? "Estimated from their segment (the churn model scores repeat customers only)."
-                  : "—"
-              }
-            />
-          </div>
-        </CardBody>
-      </Card>
-
-      {h && (
-        <StatGrid className="mt-4 xl:grid-cols-6">
-          <StatCard
-            label="Orders"
-            value={formatNumber(h.orders)}
-            hint={`${formatNumber(h.delivered)} delivered`}
-            tone="brand"
+        {showRto && (
+          <GaugeCard
+            title="this RTO risk"
+            gauge={<Gauge label="RTO Risk" value={rtoPct} min={0} max={100} zones={RISK_ZONES} display={rtoPct == null ? null : `${rtoPct}%`} caption={d.rto.source ? SOURCE[d.rto.source] : "No delivered or returned orders yet"} captionClassName="text-ink-muted" />}
+            badge={d.rto.band && <Badge tone={RISK_TONE[d.rto.band]}>{RISK_LABEL[d.rto.band]} RTO risk (latest order)</Badge>}
+            reasons={d.rto.reasons}
+            empty={d.rto.source === "history" ? "Based on how many of their past orders were returned." : "No recent order scored."}
           />
-          <StatCard
-            label="RTO / Cancelled"
-            value={`${formatNumber(h.rto)} / ${formatNumber(h.cancelled)}`}
-            tone={h.rto ? "danger" : "neutral"}
+        )}
+        {showChurn && (
+          <GaugeCard
+            title="this churn risk"
+            gauge={<Gauge label="Churn Risk" value={churnPct} min={0} max={100} zones={RISK_ZONES} display={churnPct == null ? null : `${churnPct}%`} caption={d.churn.source ? SOURCE[d.churn.source] : "Not enough history"} captionClassName="text-ink-muted" />}
+            badge={d.churn.band && <Badge tone={RISK_TONE[d.churn.band]}>{RISK_LABEL[d.churn.band]} churn risk</Badge>}
+            reasons={d.churn.reasons}
+            empty={d.churn.source === "estimated" ? "Estimated from their segment (the churn model scores repeat customers only)." : "—"}
           />
-          <StatCard
-            label="Total Spend"
-            value={formatINR(h.revenue)}
-            tone="brand"
-          />
-          <StatCard
-            label="First Order"
-            value={formatDate(h.firstOrderAt)}
-            tone="neutral"
-          />
-          <StatCard
-            label="Last Order"
-            value={formatDate(h.lastOrderAt)}
-            hint={
-              h.recencyDays == null
-                ? undefined
-                : `${formatNumber(h.recencyDays)} days ago`
-            }
-            tone="neutral"
-          />
-          <StatCard
-            label="Engagement"
-            value={`${formatNumber(h.engagement)} / 100`}
-            hint={`RFM ${h.rfm.r ?? "–"}·${h.rfm.f ?? "–"}·${h.rfm.m ?? "–"}`}
-            tone="info"
-          />
-        </StatGrid>
-      )}
-
-      {team !== "sales" && (
-        <Card className="mt-4">
-          <CardHeader
-            title="Recent Orders: RTO Risk"
-            description="The AI’s RTO risk for each of their recent orders, and what happened."
-          />
-          <MiniTable
-            selectable
-            remember={false}
-            columnsButton
-            columns={[
-              {
-                key: "orderId",
-                label: "Order",
-                render: (r) => (
-                  <Link
-                    href={`/admin/orders/${encodeURIComponent(r.orderId)}`}
-                    className="font-medium text-brand-700 hover:underline"
-                  >
-                    {r.orderId}
-                  </Link>
-                ),
-                exportValue: (r) => r.orderId,
-              },
-              {
-                key: "placedAt",
-                label: "Placed On",
-                render: (r) => formatDateTime(r.placedAt),
-                exportValue: (r) => r.placedAt,
-              },
-              {
-                key: "value",
-                label: "Order Value",
-                render: (r) => formatINR(r.value),
-                exportValue: (r) => r.value,
-              },
-              {
-                key: "payment",
-                label: "Payment",
-                render: (r) => PAYMENT[r.paymentMode] ?? r.paymentMode ?? "—",
-              },
-              {
-                key: "risk",
-                label: "RTO Risk",
-                render: (r) => (
-                  <Badge tone={RISK_TONE[r.band] ?? "neutral"}>
-                    {pct(r.risk)}% · {RISK_LABEL[r.band] ?? r.band}
-                  </Badge>
-                ),
-                exportValue: (r) => pct(r.risk),
-              },
-              {
-                key: "outcome",
-                label: "Status",
-                render: (r) => (
-                  <Badge tone={OUTCOME[r.outcome]?.[1] ?? "neutral"}>
-                    {OUTCOME[r.outcome]?.[0] ?? r.outcome}
-                  </Badge>
-                ),
-                exportValue: (r) => OUTCOME[r.outcome]?.[0] ?? r.outcome,
-              },
-              {
-                key: "reasons",
-                label: "Reasons",
-                wrap: true,
-                render: (r) => (
-                  <span className="text-xs text-ink-soft">
-                    {r.reasons.join(" · ") || "—"}
-                  </span>
-                ),
-                exportValue: (r) => r.reasons.join("; "),
-              },
-            ]}
-            rows={d.orders.map((o) => ({ id: o.orderId, ...o }))}
-            empty="No recent orders scored by the AI (it scores orders of the last 90 days)."
-            exportName={
-              page.exportable ? `customer-${d.customer.id}-rto-risk` : undefined
-            }
-          />
-        </Card>
-      )}
-
-      <div className="mt-6">
-        <h2 className="mb-3 text-base font-semibold text-ink">
-          All Customer Data
-        </h2>
-        {c360?.eligible ? (
-          <Customer360View data={c360} />
-        ) : (
-          <Notice tone="info">
-            {c360 && !c360.eligible
-              ? c360.reason ||
-                "No full customer analysis is available for this customer."
-              : "The full order history, products and returns are on the Customer 360 page, for admins with access to customers, orders or CRM."}
-            {d.customer.id && (
-              <>
-                {" "}
-                <Link
-                  href={`/admin/crm/customer-360/${encodeURIComponent(d.customer.id)}`}
-                  className="font-medium underline"
-                >
-                  Open Customer 360
-                </Link>
-              </>
-            )}
-          </Notice>
         )}
       </div>
+
+      {stats.length > 0 && (
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          {stats.map((x) => (
+            <StatCard key={x.label} label={x.label} value={x.value} hint={x.hint} tone={x.tone} />
+          ))}
+        </div>
+      )}
+
+      <ProfileTabs tabs={tabs} />
     </>
   );
 }
