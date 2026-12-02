@@ -77,7 +77,7 @@ export default async function AnalyticsFunnelPage({ searchParams }) {
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader title="Customer Issues" description="Failures and dead ends, most frequent first." />
-          <MiniTable selectable remember={false}
+          <MiniTable selectable remember={false} columnsButton
             columns={[
               { key: "type", label: "Issue Type", wrap: true, render: (r) => ISSUE_LABELS[r.type] ?? r.type, exportValue: (r) => ISSUE_LABELS[r.type] ?? r.type },
               { key: "occurrences", label: "Times Occurred", render: (r) => formatNumber(r.occurrences) },
@@ -91,7 +91,7 @@ export default async function AnalyticsFunnelPage({ searchParams }) {
         </Card>
         <Card>
           <CardHeader title="Zero-Result Searches" description="Search terms that returned no products." />
-          <MiniTable selectable remember={false}
+          <MiniTable selectable remember={false} columnsButton
             columns={[
               { key: "term", label: "Search Term" },
               { key: "searches", label: "Times Searched", render: (r) => formatNumber(r.searches) },
@@ -124,7 +124,7 @@ export default async function AnalyticsFunnelPage({ searchParams }) {
 
       <Card className="mt-4">
         <CardHeader title="Funnel by Device" />
-        <MiniTable selectable remember={false}
+        <MiniTable selectable remember={false} columnsButton
           columns={[
             { key: "device", label: "Device Type", render: (r) => DEVICE_LABELS[r.device] ?? r.device, exportValue: (r) => DEVICE_LABELS[r.device] ?? r.device },
             { key: "sessions", label: "Sessions", render: (r) => formatNumber(r.sessions) },

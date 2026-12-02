@@ -84,7 +84,7 @@ export default async function VisitorJourneyListPage({ searchParams }) {
             {formatNumber(total)} visitor{total === 1 ? "" : "s"} · most recent first
           </span>
         </div>
-        <MiniTable selectable remember={false}
+        <MiniTable selectable remember={false} columnsButton
           columns={[
             {
               key: "visitor",

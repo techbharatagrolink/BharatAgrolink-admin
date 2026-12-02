@@ -55,7 +55,7 @@ export default async function AnalyticsRetentionPage({ searchParams }) {
 
       <Card className="mt-4">
         <CardHeader title="Monthly Cohort Retention" description="Rows: customers by first order month. Columns: % of the cohort that ordered in month 0 (first month) to month 12. Hover a cell for customers and revenue." />
-        <MiniTable selectable remember={false}
+        <MiniTable selectable remember={false} columnsButton
           columns={[
             { key: "cohort", label: "First Order Month", render: (r) => <span className="font-medium">{monthName(r.cohort)}</span>, exportValue: (r) => monthName(r.cohort) },
             { key: "size", label: "New Customers", render: (r) => formatNumber(r.size) },

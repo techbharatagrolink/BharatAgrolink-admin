@@ -211,7 +211,7 @@ export default async function PredictionsPage({ searchParams }) {
           </form>
 
           {model === "rto" ? (
-            <MiniTable selectable remember={false}
+            <MiniTable selectable remember={false} columnsButton
               columns={[
                 {
                   key: "orderId",
@@ -249,7 +249,7 @@ export default async function PredictionsPage({ searchParams }) {
               exportName={page.exportable ? "rto-risk" : undefined}
             />
           ) : (
-            <MiniTable selectable remember={false}
+            <MiniTable selectable remember={false} columnsButton
               columns={[
                 {
                   key: "customer",

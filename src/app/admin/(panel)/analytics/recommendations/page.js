@@ -75,7 +75,7 @@ export default async function RecommendationsPage({ searchParams }) {
 
       <Card className="mt-4">
         <CardHeader title="Rail Performance" description="Each recommendation rail on the website, for the selected period." />
-        <MiniTable selectable remember={false}
+        <MiniTable selectable remember={false} columnsButton
           columns={[
             { key: "label", label: "Recommendation Rail", render: (r) => <span className="font-medium text-ink">{r.label}</span>, exportValue: (r) => r.label },
             { key: "where", label: "Shown On", render: (r) => r.where },
@@ -200,7 +200,7 @@ export default async function RecommendationsPage({ searchParams }) {
             <div className="grid gap-4 xl:grid-cols-2">
               <div className="min-w-0 rounded-lg border border-line">
                 <p className="border-b border-line px-3 py-2 text-sm font-semibold text-ink">Bought Together (same orders, last 365 days)</p>
-                <MiniTable selectable remember={false}
+                <MiniTable selectable remember={false} columnsButton
                   columns={[
                     { key: "name", label: "Product", render: (r) => <ProductCell p={r} />, exportValue: (r) => r.name ?? r.id },
                     { key: "together", label: "Orders Together", render: (r) => formatNumber(r.together) },
@@ -214,7 +214,7 @@ export default async function RecommendationsPage({ searchParams }) {
               </div>
               <div className="min-w-0 rounded-lg border border-line">
                 <p className="border-b border-line px-3 py-2 text-sm font-semibold text-ink">Viewed Together (same visitors, last 90 days)</p>
-                <MiniTable selectable remember={false}
+                <MiniTable selectable remember={false} columnsButton
                   columns={[
                     { key: "name", label: "Product", render: (r) => <ProductCell p={r} />, exportValue: (r) => r.name ?? r.id },
                     { key: "visitors", label: "Shared Visitors", render: (r) => formatNumber(r.visitors) },
@@ -242,7 +242,7 @@ export default async function RecommendationsPage({ searchParams }) {
             <div className="grid gap-4 xl:grid-cols-2">
               <div className="min-w-0 rounded-lg border border-line">
                 <p className="border-b border-line px-3 py-2 text-sm font-semibold text-ink">Interests (what the suggestions are based on)</p>
-                <MiniTable selectable remember={false}
+                <MiniTable selectable remember={false} columnsButton
                   columns={[
                     { key: "name", label: "Product", render: (r) => <ProductCell p={r} />, exportValue: (r) => r.name ?? r.id },
                     { key: "weight", label: "Interest Score", render: (r) => r.weight.toFixed(2), exportValue: (r) => r.weight },
@@ -254,7 +254,7 @@ export default async function RecommendationsPage({ searchParams }) {
               </div>
               <div className="min-w-0 rounded-lg border border-line">
                 <p className="border-b border-line px-3 py-2 text-sm font-semibold text-ink">Recommended for You (as shown on the home page)</p>
-                <MiniTable selectable remember={false}
+                <MiniTable selectable remember={false} columnsButton
                   columns={[
                     { key: "name", label: "Product", render: (r) => <ProductCell p={r} />, exportValue: (r) => r.name ?? r.id },
                     { key: "price", label: "Price", render: (r) => formatINR(r.price), exportValue: (r) => r.price },
@@ -282,7 +282,7 @@ export default async function RecommendationsPage({ searchParams }) {
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader title="Top Bought-Together Pairs" description="Products most often placed in the same order (last 365 days)." />
-          <MiniTable selectable remember={false}
+          <MiniTable selectable remember={false} columnsButton
             columns={[
               { key: "a", label: "Product", render: (r) => <ProductCell p={r.a} />, exportValue: (r) => r.a.name ?? r.a.id },
               { key: "b", label: "Bought With", render: (r) => <ProductCell p={r.b} />, exportValue: (r) => r.b.name ?? r.b.id },
@@ -307,7 +307,7 @@ export default async function RecommendationsPage({ searchParams }) {
         </Card>
         <Card>
           <CardHeader title="Top Viewed-Together Pairs" description="Products most often viewed by the same visitors (last 90 days)." />
-          <MiniTable selectable remember={false}
+          <MiniTable selectable remember={false} columnsButton
             columns={[
               { key: "a", label: "Product", render: (r) => <ProductCell p={r.a} />, exportValue: (r) => r.a.name ?? r.a.id },
               { key: "b", label: "Viewed With", render: (r) => <ProductCell p={r.b} />, exportValue: (r) => r.b.name ?? r.b.id },

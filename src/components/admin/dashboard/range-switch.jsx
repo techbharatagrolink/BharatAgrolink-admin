@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { StaticGrid } from "@/components/data-table/static-grid";
-import { ExportBar } from "@/components/data-table/export-button";
+import { ExportBar, ExportButton } from "@/components/data-table/export-button";
+import { ColumnsButton } from "@/components/data-table/columns-button";
 import { exportMatrix, plainValue, textOf } from "@/lib/csv";
 
 export function RangeSwitch({ pathname, ranges, active }) {
@@ -60,8 +61,9 @@ function cellExportValue(column, row) {
  * may export (`canExport(user)`), as the rows are handed to the browser for the file. `exportColumns`
  * ([{ label, value(row) }]) sets the file's columns; otherwise each column's cell is used (see cellExportValue).
  * `selectable` adds row checkboxes on the desktop table, with Copy / Export selected for the ticked rows.
+ * `columnsButton` adds the main tables' Columns button (choose the columns shown) beside Export, on the desktop table.
  */
-export function MiniTable({ columns, rows, empty = "No records.", exportName, exportColumns, selectable = false, remember = true }) {
+export function MiniTable({ columns, rows, empty = "No records.", exportName, exportColumns, selectable = false, remember = true, columnsButton = false }) {
   if (!rows.length) return <p className="px-4 py-6 text-center text-sm text-ink-muted">{empty}</p>;
   const sheet = exportName || selectable
     ? exportMatrix(
@@ -77,7 +79,17 @@ export function MiniTable({ columns, rows, empty = "No records.", exportName, ex
   const cell = (c, row) => (c.render ? c.render(row) : (row[c.key] ?? "—"));
   return (
     <>
-      {sheet && exportName && <ExportBar name={exportName} headers={sheet.headers} matrix={sheet.rows} />}
+      {columnsButton ? (
+        // One bar: Columns (desktop table only) and Export. Without Export it is hidden on phones (cards have no columns).
+        <div className={cn("items-center justify-end gap-2 border-b border-line px-3 py-2", exportName ? "flex" : "hidden md:flex")}>
+          <span className="hidden md:inline-flex">
+            <ColumnsButton columns={columns.map(({ key, label }) => ({ key, label: typeof label === "string" ? label : "" }))} persist={remember} />
+          </span>
+          {sheet && exportName && <ExportButton size="xs" name={exportName} headers={sheet.headers} matrix={sheet.rows} />}
+        </div>
+      ) : (
+        sheet && exportName && <ExportBar name={exportName} headers={sheet.headers} matrix={sheet.rows} />
+      )}
       <ul className="divide-y divide-line md:hidden">
         {rows.map((row, i) => (
           <li key={`${row.id ?? "row"}-${i}`} className="px-3 py-3 sm:px-4">
@@ -117,6 +129,7 @@ export function MiniTable({ columns, rows, empty = "No records.", exportName, ex
           selectable={selectable}
           sheet={selectable ? sheet : undefined}
           exportName={selectable ? exportName : undefined}
+          rememberColumns={remember}
         />
       </div>
     </>
