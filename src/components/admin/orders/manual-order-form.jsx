@@ -449,8 +449,10 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
 
   const online = payMode === "prepaid" || payMode === "partial";
   const walletCovers = online && quote.wallet.applied > 0 && quote.total <= 0.01;
-  // No payment option picked: the summary takes the advance entered off on its "Prepaid/partial discount" line.
-  const advanceOff = Math.min(Math.max(0, quote.total), Number(advance) || 0);
+  // The summary's one "Prepaid/partial discount" line: the payment discount (when picked) plus the advance entered
+  // (partial flow), and the grand total after both.
+  const advanceOff = payMode === "partial" ? Math.min(Math.max(0, quote.total), Number(advance) || 0) : 0;
+  const summaryOff = (quote.paymentDiscount || 0) + advanceOff;
   const payLabel = payMode === "partial" ? `Pay advance ${formatINR(Number(advance) || quote.advanceAmount || 0)}` : `Pay ${formatINR(quote.total)}`;
   const selectedCourier = courierOf(quote.couriers, courierId);
 
@@ -736,13 +738,12 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
               {quote.handlingFee > 0 && <Row label="Handling fee" value={quote.handlingFee} />}
               <Row label="Tax" value={quote.tax} />
               {quote.coupon?.valid && <Row label="Coupon discount" value={-quote.coupon.discount} />}
-              {/* Prepaid / Partial picked: its discount. Nothing picked: the advance entered comes off here instead. */}
-              {quote.paymentDiscount > 0 && <Row label="Prepaid/partial discount" value={-quote.paymentDiscount} />}
-              {!paymentMode && advanceOff > 0 && <Row label="Prepaid/partial discount" value={-advanceOff} />}
+              {/* Payment discount + advance, as one amount. */}
+              {summaryOff > 0 && <Row label="Prepaid/partial discount" value={-summaryOff} />}
               {quote.wallet.applied > 0 && <Row label="CN wallet used" value={-quote.wallet.applied} />}
               <div className="flex items-center justify-between border-t border-line pt-2 text-base font-semibold">
                 <span>{online && !walletCovers && paymentMode === "prepaid" ? "Payable total" : "Grand total"}</span>
-                <span className="tabular">{formatINR(paymentMode ? quote.total : quote.total - advanceOff)}</span>
+                <span className="tabular">{formatINR(quote.total - advanceOff)}</span>
               </div>
               {payMode !== "prepaid" && payMode !== "partial" && quote.total > 0 && quote.total < quote.minimumOrderValue && (
                 <p className="text-xs text-warning-ink">Minimum order value is {formatINR(quote.minimumOrderValue)}. Add more products.</p>
