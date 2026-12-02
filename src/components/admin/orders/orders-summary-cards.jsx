@@ -1,4 +1,4 @@
-import { Headset, Hourglass, Megaphone, Presentation, RotateCcw, Route, TrendingDown, Truck, Undo2 } from "lucide-react";
+import { BadgeCheck, FileSignature, Headset, PackageCheck, Megaphone, PackageX, Presentation, RotateCcw, Route, TrendingDown, Truck, Undo2 } from "lucide-react";
 import { getOperationsLiveDashboard } from "@/lib/services/admin/insights";
 import { Notice } from "@/components/ui/page";
 import { OpsSummaryCard } from "@/components/admin/operations/ops-summary-card";
@@ -11,9 +11,9 @@ const queueBadge = (count, tone = "warning") => (count > 0 ? { label: "Needs act
 const ordersHref = (status) => `/admin/orders?status=${encodeURIComponent(status)}`;
 
 /**
- * Shipment cards: the main number is today's orders (status changed to it today, IST); these rows split the
- * rest by how long they have sat in the status, then the total currently in it. Only rows an existing
- * orders-list filter can show exactly are links (`allHref` for the total); the ageing rows are counts only.
+ * Shipment cards: the main number is orders that ENTERED the status today (IST, from the stage's own event
+ * date: out-for-delivery / in-transit / RTO date). These rows split the rest by how long ago they entered it,
+ * then the total currently in it. Only rows an existing orders-list filter can show exactly are links.
  */
 function ageingRows(d, stage, total, allHref) {
   const a = d?.ageing?.[stage] ?? {};
@@ -26,15 +26,12 @@ function ageingRows(d, stage, total, allHref) {
 
 const todayValue = (d, stage) => (d?.ageing?.[stage] ? d.ageing[stage].today : null);
 
-/** Couriers shown by name on the Stuck card; the rest are summed into "Other couriers". */
-const TOP_COURIERS = 8;
-
-/** All cards in one grid: 1 column on phones, up to 5 on wide screens (2 rows, Stuck spans 2). */
-const GRID = "grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+/** All cards in one grid: 1 column on phones, up to 6 on wide screens (12 cards = 2 full rows). */
+const GRID = "grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6";
 
 /**
- * Live summary cards shown above the Manage Orders table (action queue, shipments, seller service products).
- * Counts come from GET /admin/orders/summary-cards (Manage Orders view permission). The panel can be collapsed.
+ * Live summary cards shown above the Manage Orders table: action queue, sellers, stock, shipments and seller
+ * service products. Counts come from GET /admin/orders/summary-cards (Manage Orders view permission).
  */
 export async function OrdersSummaryCards({ user }) {
   const d = await getOperationsLiveDashboard(user);
@@ -43,14 +40,12 @@ export async function OrdersSummaryCards({ user }) {
   const returns = d?.returns ?? {};
   const orders = d?.orders ?? {};
   const products = d?.products ?? {};
+  const sellers = d?.sellers ?? {};
+  const stock = d?.stock ?? {};
   const returnsTotal = d ? (returns.pendingReturns ?? 0) + (returns.pendingRefunds ?? 0) : null;
-  const stuck = d?.stuck ?? { total: 0, byCourier: [] };
-  const couriers = stuck.byCourier ?? [];
-  const otherCouriers = couriers.slice(TOP_COURIERS).reduce((sum, c) => sum + c.orders, 0);
-  const stuckRows = [
-    ...couriers.slice(0, TOP_COURIERS).map((c) => ({ label: c.courier, value: c.orders, tone: "danger" })),
-    ...(otherCouriers > 0 ? [{ label: `Others (${couriers.length - TOP_COURIERS})`, value: otherCouriers }] : []),
-  ];
+  const sinceQs = returns.from ? `&from=${returns.from}` : "";
+  const stockHref = (status) => `/admin/inventory/stock?status=${status}`;
+  const pickup = d?.pickup ?? { total: null, byStatus: [] };
 
   return (
     <OrdersSummaryPanel refresh={<OpsLiveRefresh generatedAt={d?.generatedAt} auto={false} />}>
@@ -62,13 +57,13 @@ export async function OrdersSummaryCards({ user }) {
           title="Help & Support"
           icon={Headset}
           tone="info"
-          value={d ? support.openToday : null}
-          caption="Open tickets raised today"
+          value={d ? support.openAll : null}
+          caption="Open support tickets"
           href="/admin/support"
-          badge={d ? queueBadge(support.openToday, support.urgentToday > 0 ? "danger" : "warning") : null}
+          badge={d ? queueBadge(support.openAll, support.urgentOpen > 0 ? "danger" : "warning") : null}
           details={[
-            { label: "Urgent", value: d ? support.urgentToday : null },
-            { label: "All open", value: d ? support.openAll : null, href: "/admin/support" },
+            { label: "Raised today", value: d ? support.openToday : null },
+            { label: "Urgent", value: d ? support.urgentOpen : null, tone: "danger" },
           ]}
         />
         <OpsSummaryCard
@@ -91,13 +86,63 @@ export async function OrdersSummaryCards({ user }) {
           icon={Undo2}
           tone="warning"
           value={returnsTotal}
-          caption="Pending returns and refunds"
-          href="/admin/returns?status=Pending"
+          caption={`Pending, requested in the last ${returns.windowDays ?? 30} days`}
+          href={`/admin/returns?status=Pending${sinceQs}`}
           badge={d ? queueBadge(returnsTotal) : null}
           details={[
-            { label: "Returns", value: d ? returns.pendingReturns : null, href: "/admin/returns?status=Pending" },
-            { label: "Refunds", value: d ? returns.pendingRefunds : null, href: "/admin/refunds?status=Pending" },
+            { label: "Returns", value: d ? returns.pendingReturns : null, href: `/admin/returns?status=Pending${sinceQs}` },
+            { label: "Refunds", value: d ? returns.pendingRefunds : null, href: `/admin/refunds?status=Pending${sinceQs}` },
           ]}
+        />
+        <OpsSummaryCard
+          compact
+          title="Seller KYC Pending"
+          icon={BadgeCheck}
+          tone="warning"
+          value={d ? sellers.kycPending : null}
+          caption="Sellers with no KYC document approved yet (GST, PAN, bank)"
+          href="/admin/vendors?kyc=Pending"
+          badge={d ? queueBadge(sellers.kycPending) : null}
+          details={[
+            { label: "Active sellers", value: d ? sellers.kycPendingActive : null },
+            { label: "Partly verified", value: d ? sellers.kycPartial : null, href: "/admin/vendors?kyc=Partial" },
+          ]}
+        />
+        <OpsSummaryCard
+          compact
+          title="Seller Agreement (SLA) Pending"
+          icon={FileSignature}
+          tone="warning"
+          value={d ? sellers.agreementPending : null}
+          caption="Sellers who have not accepted the current agreement"
+          href="/admin/vendors/agreements?status=pending"
+          badge={d ? queueBadge(sellers.agreementPending) : null}
+          details={[{ label: "Active sellers", value: d ? sellers.agreementPendingActive : null }]}
+        />
+        <OpsSummaryCard
+          compact
+          title="Out of Stock"
+          icon={PackageX}
+          tone="danger"
+          value={d ? stock.outOfStock : null}
+          caption="Live stock items with nothing available to sell"
+          href={stockHref("OUT_OF_STOCK")}
+          badge={d ? queueBadge(stock.outOfStock, "danger") : null}
+          details={[
+            { label: "Critical", value: d ? stock.critical : null, href: stockHref("CRITICAL"), tone: "danger" },
+            { label: "Low", value: d ? stock.lowStock : null, href: stockHref("LOW_STOCK") },
+          ]}
+        />
+        <OpsSummaryCard
+          compact
+          title="Awaiting Pickup"
+          icon={PackageCheck}
+          tone="warning"
+          value={d ? pickup.total : null}
+          caption="Booked orders the courier has not collected yet"
+          href={ordersHref("Pickup")}
+          badge={d ? queueBadge(pickup.total) : null}
+          details={pickup.byStatus.map((p) => ({ label: p.status, value: p.orders, href: ordersHref(p.status), tone: p.status === "Not Picked" ? "danger" : undefined }))}
         />
         <OpsSummaryCard
           compact
@@ -127,42 +172,38 @@ export async function OrdersSummaryCards({ user }) {
           icon={RotateCcw}
           tone="danger"
           value={todayValue(d, "rto")}
-          caption="Orders marked RTO today (not yet back with the seller)"
+          caption="Orders marked RTO today (by RTO date)"
           href={ordersHref("RTO")}
           badge={d ? queueBadge(todayValue(d, "rto"), "danger") : null}
           details={[...ageingRows(d, "rto", orders.rtoActive), { label: "RTO delivered", value: d ? orders.rtoDelivered : null, href: ordersHref("RTO Delivered") }]}
         />
         <OpsSummaryCard
           compact
-          className="sm:col-span-2"
-          title="Stuck Shipments"
-          icon={Hourglass}
-          tone="danger"
-          value={d ? stuck.total : null}
-          caption="Out for delivery, in transit or RTO with no status change for over 7 days: follow up with the courier"
-          badge={d ? queueBadge(stuck.total, "danger") : null}
-          details={stuckRows}
-          detailsColumns={3}
-        />
-        <OpsSummaryCard
-          compact
-          title="Sales Pitch Products"
+          title="Sales Pitch Not Taken"
           icon={Presentation}
           tone="success"
-          value={d ? products.salesPitch : null}
-          caption="Products available for sales pitching"
-          href="/admin/products/with-services?service=sales"
-          badge={d ? { label: "Sales pitch service", tone: "success" } : null}
+          value={d ? products.salesPitch?.notTaken : null}
+          caption="Active products without the sales pitch service"
+          href="/admin/orders/sales-pitch-not-taken"
+          badge={d ? queueBadge(products.salesPitch?.notTaken) : null}
+          details={[
+            { label: "Taken", value: d ? products.salesPitch?.taken : null, href: "/admin/products/with-services?service=sales" },
+            { label: "Active products", value: d ? products.salesPitch?.active : null },
+          ]}
         />
         <OpsSummaryCard
           compact
-          title="Marketing Products"
+          title="Marketing Not Taken"
           icon={Megaphone}
           tone="brand"
-          value={d ? products.marketing : null}
-          caption="Products assigned for marketing activities"
-          href="/admin/marketing/products-with-services"
-          badge={d ? { label: "Marketing services", tone: "brand" } : null}
+          value={d ? products.marketing?.notTaken : null}
+          caption="Active products without any marketing service"
+          href="/admin/orders/marketing-not-taken"
+          badge={d ? queueBadge(products.marketing?.notTaken) : null}
+          details={[
+            { label: "Taken", value: d ? products.marketing?.taken : null, href: "/admin/marketing/products-with-services" },
+            { label: "Active products", value: d ? products.marketing?.active : null },
+          ]}
         />
       </div>
     </OrdersSummaryPanel>

@@ -662,3 +662,18 @@ export async function validateImport(text, user) {
   appendAudit({ actorId: user.id, actor: user.name, module: "Products", action: "Validated product import", entity: `${results.length} rows` });
   return { ok: true, total: results.length, valid: results.filter((r) => !r.problems.length).length, results: results.slice(0, 200) };
 }
+
+/**
+ * Active products whose seller has NOT taken a service of `category` ("sales" | "marketing"),
+ * paginated (GET /admin/orders/services-not-taken). Same rule as the Manage Orders summary cards.
+ */
+export async function getServicesNotTaken(user, { category, q, page } = {}) {
+  const empty = { rows: [], total: 0, page: 1, pageSize: 50, pageCount: 1 };
+  if (!user?.token) return { ...empty, message: "Sign in again to load this list." };
+  try {
+    const { data } = await api("admin/orders/services-not-taken", { token: user.token, query: { category, q: q || undefined, page: page || undefined, pageSize: 50 } });
+    return data ?? empty;
+  } catch (error) {
+    return { ...empty, message: error instanceof ApiError ? error.message : "Could not load products without this service." };
+  }
+}

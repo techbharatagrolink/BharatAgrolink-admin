@@ -410,18 +410,10 @@ export const navigation = [
           { key: "ops-team-dashboard", label: "Operations Dashboard", href: "/admin/operations/team", page: "operations_team/dashboard.php", permission: "operations.team" },
           { key: "ops-command", label: "Operations Center", href: "/admin/operations", page: "operations_center/index.php", permission: "operations.center" },
           { key: "ops-team-setup", label: "Setup", href: "/admin/operations/team/setup", page: "operations_team/setup.php", permission: "operations.setup" },
-          { key: "ops-team-assign", label: "My Orders", href: "/admin/operations/team/assignments", page: "operations_team/agent_orders.php", permission: "operations.team" },
+          { key: "ops-orders", label: "Manage Orders", href: "/admin/orders", page: "manage_orders.php", permission: "orders" },
           { key: "ops-ndr", label: "NDR & Escalations", href: "/admin/operations/ndr", permission: "operations.center", badge: "openEscalations" },
           { key: "ops-recordings", label: "Call Recordings", href: "/admin/operations/recordings", permission: "operations.center" },
           { key: "ops-rules", label: "Rules & SLA", href: "/admin/operations/rules", permission: "operations.rules" },
-        ],
-      },
-      {
-        key: "order-fulfilment",
-        label: "Order Fulfilment",
-        icon: "ShoppingCart",
-        children: [
-          { key: "ops-orders", label: "Manage Orders", href: "/admin/orders", page: "manage_orders.php", permission: "orders" },
         ],
       },
       {
@@ -696,6 +688,10 @@ export const navigation = [
 
 /** Routes not shown in the sidebar but needing a breadcrumb label. */
 export const hiddenRoutes = [
+  // "My Orders" left the sidebar (Manage Orders took its place); the page stays, reached from the Command Center / Team Dashboard.
+  { pattern: /^\/admin\/operations\/team\/assignments$/, label: "Order Assignment", parent: "/admin/operations/team" },
+  { pattern: /^\/admin\/orders\/sales-pitch-not-taken$/, label: "Sales Pitch Not Taken", parent: "/admin/orders" },
+  { pattern: /^\/admin\/orders\/marketing-not-taken$/, label: "Marketing Not Taken", parent: "/admin/orders" },
   { pattern: /^\/admin\/orders\/[^/]+$/, label: "Order Details", parent: "/admin/orders" },
   { pattern: /^\/admin\/products\/[^/]+$/, label: "Product Details", parent: "/admin/products" },
   { pattern: /^\/admin\/inventory\/stock\/[^/]+$/, label: "Stock Item", parent: "/admin/inventory/stock" },

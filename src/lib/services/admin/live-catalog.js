@@ -193,6 +193,8 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/finance",
   "/admin/orders",
   "/admin/orders/new",
+  "/admin/orders/sales-pitch-not-taken",
+  "/admin/orders/marketing-not-taken",
   "/admin/payment-attempts",
   "/admin/products/new",
   "/admin/products/import",
