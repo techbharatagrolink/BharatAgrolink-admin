@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, MapPin, MessageCircle, Phone, Route, Sprout, UserRound } from "lucide-react";
+import { ArrowLeft, CalendarCheck, CalendarClock, ExternalLink, MapPin, MessageCircle, Package, Phone, Repeat, Route, Sprout, UserRound, Wallet } from "lucide-react";
 import { loadAnalytics } from "@/lib/services/admin/analytics";
 import { getCustomer360 } from "@/lib/services/admin/parity/crm";
 import { can } from "@/lib/auth/permissions";
@@ -168,34 +168,6 @@ function GaugeCard({ title, gauge, badge, reasons, empty }) {
   );
 }
 
-function ProductList({ title, items, empty }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-xs font-semibold text-ink">{title}</p>
-      {items.length ? (
-        <ul className="mt-1.5 divide-y divide-line rounded-lg border border-line">
-          {items.map((p) => (
-            <li key={p.id} className="px-3 py-2">
-              {productUrl(p.slug) ? (
-                <a href={productUrl(p.slug)} target="_blank" rel="noopener noreferrer" className="line-clamp-2 text-sm text-brand-700 hover:underline" title={p.name}>
-                  {p.name}
-                </a>
-              ) : (
-                <span className="line-clamp-2 text-sm text-ink" title={p.name}>
-                  {p.name}
-                </span>
-              )}
-              {p.note && <span className="block text-xs text-ink-muted">{p.note}</span>}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-1.5 text-sm text-ink-muted">{empty}</p>
-      )}
-    </div>
-  );
-}
-
 function Facts({ items }) {
   return (
     <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -209,23 +181,159 @@ function Facts({ items }) {
   );
 }
 
-function SalesPanel({ sales }) {
+/** Days from today (India) to a 'YYYY-MM-DD' day: negative when it has passed. */
+const daysUntil = (day) => {
+  const today = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+  const t = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((Date.parse(`${String(day).slice(0, 10)}T00:00:00Z`) - t) / 86_400_000);
+};
+
+/** A WhatsApp chat with this customer, with the product and its link already typed. */
+const whatsappProduct = (mobile, p, intro) => {
+  const url = productUrl(p.slug);
+  const text = `Namaste! ${intro} ${p.name}${p.price != null ? ` – ${formatINR(p.price)}` : ""}${url ? `\n${url}` : ""}`;
+  return `https://wa.me/${waNumber(mobile)}?text=${encodeURIComponent(text)}`;
+};
+
+function InsightTile({ icon: Icon, label, value, chip, children }) {
+  return (
+    <div className="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+          <Icon className="size-3.5" aria-hidden />
+          {label}
+        </span>
+        {chip}
+      </div>
+      <p className="mt-1.5 text-base font-semibold break-words text-ink">{value}</p>
+      {children}
+    </div>
+  );
+}
+
+/** A product as a card: picture, today's price, stock, View and Send on WhatsApp. */
+function ProductCardItem({ p, note, mobile, intro }) {
+  const url = productUrl(p.slug);
+  return (
+    <li className="flex min-w-0 gap-3 rounded-xl border border-line bg-surface p-2.5 transition-shadow hover:shadow-sm">
+      <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-muted">
+        {p.image ? (
+          // eslint-disable-next-line @next/next/no-img-element -- product pictures from the storefront's image hosts
+          <img src={p.image} alt="" className="size-full object-contain" loading="lazy" />
+        ) : (
+          <Package className="size-6 text-ink-muted" aria-hidden />
+        )}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <p className="line-clamp-2 text-sm font-medium text-ink" title={p.name}>
+          {p.name}
+        </p>
+        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs">
+          {p.price != null && <span className="font-semibold text-ink">{formatINR(p.price)}</span>}
+          {p.mrp != null && p.price != null && p.mrp > p.price && <span className="text-ink-muted line-through">{formatINR(p.mrp)}</span>}
+          {p.listed === false ? <Badge tone="neutral">No longer listed</Badge> : p.inStock === false && <Badge tone="warning">Out of stock</Badge>}
+        </p>
+        {note && <p className="mt-0.5 text-xs text-ink-muted">{note}</p>}
+        <div className="mt-auto flex flex-wrap gap-1.5 pt-1.5">
+          {url && (
+            <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-xs font-medium text-ink-soft hover:bg-surface-muted hover:text-ink">
+              <ExternalLink className="size-3" aria-hidden />
+              View
+            </a>
+          )}
+          {mobile && url && p.inStock !== false && p.listed !== false && (
+            <a href={whatsappProduct(mobile, p, intro)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-md border border-success-ink/30 bg-success-bg px-2 py-0.5 text-xs font-medium text-success-ink hover:brightness-95">
+              <MessageCircle className="size-3" aria-hidden />
+              Send on WhatsApp
+            </a>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function ProductSection({ title, hint, items, empty, mobile, intro, note, wide }) {
+  return (
+    <section className="min-w-0">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-semibold text-ink">
+          {title} {items.length > 0 && <span className="font-normal text-ink-muted">({items.length})</span>}
+        </h3>
+        {hint && <span className="text-xs text-ink-muted">{hint}</span>}
+      </div>
+      {items.length ? (
+        <ul className={`grid gap-2 ${wide ? "sm:grid-cols-2 xl:grid-cols-3" : ""}`}>
+          {items.map((p) => (
+            <ProductCardItem key={p.id} p={p} note={note?.(p)} mobile={mobile} intro={intro} />
+          ))}
+        </ul>
+      ) : (
+        <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-sm text-ink-muted">{empty}</p>
+      )}
+    </section>
+  );
+}
+
+function SalesPanel({ sales, mobile }) {
+  const due = sales.nextOrderDue ? daysUntil(sales.nextOrderDue) : null;
+  const dueChip =
+    due == null ? null : due < 0 ? (
+      <Badge tone="danger">Overdue {formatNumber(-due)} d</Badge>
+    ) : due <= 14 ? (
+      <Badge tone="warning">In {formatNumber(due)} d</Badge>
+    ) : (
+      <Badge tone="success">In {formatNumber(due)} d</Badge>
+    );
+  const since = sales.daysSinceLastOrder;
+  const sinceChip = since == null ? null : <Badge tone={since > 180 ? "danger" : since > 90 ? "warning" : "success"}>{formatNumber(since)} d ago</Badge>;
+  const cod = sales.codShare;
   return (
     <Card>
-      <CardBody className="space-y-4">
-        <Facts
-          items={[
-            ["Last order", sales.lastOrderAt ? `${formatDate(sales.lastOrderAt)} (${formatNumber(sales.daysSinceLastOrder)} days ago)` : "No order yet"],
-            ["Usually orders every", sales.avgGapDays ? `${formatNumber(sales.avgGapDays)} days` : "—"],
-            ["Next order expected", sales.nextOrderDue ? formatDate(sales.nextOrderDue) : "—"],
-            ["Usual payment", sales.preferredPayment ? `${sales.preferredPayment}${sales.codShare != null ? ` · COD ${sales.codShare}%` : ""}` : "—"],
-          ]}
-        />
-        <div className="grid gap-4 lg:grid-cols-3">
-          <ProductList title="Products they buy" empty="No orders yet." items={sales.topProducts.map((p) => ({ ...p, note: `${formatNumber(p.orders)} order${p.orders === 1 ? "" : "s"} · last ${formatDate(p.lastBoughtAt)}` }))} />
-          <ProductList title="Looked at or carted, not ordered (30 days)" empty="Nothing recently." items={sales.interest.map((p) => ({ ...p, note: p.cartAdds ? `Added to cart · ${formatDate(p.lastSeenAt)}` : `Viewed ${formatNumber(p.views)}× · ${formatDate(p.lastSeenAt)}` }))} />
-          <ProductList title="Suggest to them" empty="No suggestions yet." items={sales.suggestions.map((p) => ({ ...p, note: p.price != null ? formatINR(p.price) : null }))} />
+      <CardBody className="space-y-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <InsightTile icon={CalendarClock} label="Last order" value={sales.lastOrderAt ? formatDate(sales.lastOrderAt) : "No order yet"} chip={sinceChip} />
+          <InsightTile icon={Repeat} label="Re-order cycle" value={sales.avgGapDays ? `Every ${formatNumber(sales.avgGapDays)} days` : "Not enough orders"} />
+          <InsightTile icon={CalendarCheck} label="Next order expected" value={sales.nextOrderDue ? formatDate(sales.nextOrderDue) : "—"} chip={dueChip} />
+          <InsightTile icon={Wallet} label="Usual payment" value={sales.preferredPayment ?? "—"}>
+            {cod != null && (
+              <div className="mt-1.5">
+                <div className="flex h-1.5 overflow-hidden rounded-full bg-success-bg" aria-hidden>
+                  <div className="h-full bg-warning-ink" style={{ width: `${cod}%` }} />
+                </div>
+                <p className="mt-1 text-[11px] text-ink-muted">
+                  COD {cod}% · Prepaid {100 - cod}%
+                </p>
+              </div>
+            )}
+          </InsightTile>
         </div>
+
+        <div className={`grid gap-5 ${sales.interest.length ? "lg:grid-cols-2" : ""}`}>
+          <ProductSection
+            title="Products they buy"
+            hint="Send a re-order link"
+            items={sales.topProducts}
+            empty="No orders yet."
+            mobile={mobile}
+            intro="Time to re-order?"
+            note={(p) => `${formatNumber(p.orders)} order${p.orders === 1 ? "" : "s"} · last ${formatDate(p.lastBoughtAt)}`}
+            wide={!sales.interest.length}
+          />
+          {sales.interest.length > 0 && (
+            <ProductSection
+              title="Looked at or carted, not ordered"
+              hint="Last 30 days"
+              items={sales.interest}
+              mobile={mobile}
+              intro="You were looking at"
+              note={(p) => (p.cartAdds ? `Added to cart · ${formatDate(p.lastSeenAt)}` : `Viewed ${formatNumber(p.views)}× · ${formatDate(p.lastSeenAt)}`)}
+            />
+          )}
+        </div>
+        {!sales.interest.length && <p className="-mt-2 text-xs text-ink-muted">No products looked at or added to cart without ordering in the last 30 days.</p>}
+
+        <ProductSection title="Suggest to them" hint="Based on what they and similar customers buy" items={sales.suggestions} empty="No suggestions yet." mobile={mobile} intro="Recommended for you:" wide />
       </CardBody>
     </Card>
   );
@@ -437,7 +545,7 @@ export default async function CustomerAiProfilePage({ params, searchParams }) {
         </div>
       ),
     },
-    showSales && { key: "sales", label: "Buying & Suggestions", content: <SalesPanel sales={work.sales} /> },
+    showSales && { key: "sales", label: "Buying & Suggestions", content: <SalesPanel sales={work.sales} mobile={work.contact?.mobile} /> },
     showOps && { key: "ops", label: "Delivery & Open Orders", count: work.operations.openOrders.length, content: <OperationsPanel ops={work.operations} exportable={page.exportable} customerId={d.customer.id} /> },
     work?.recentOrders && { key: "orders", label: "Order History", count: work.recentOrders.length, content: <OrderHistoryPanel orders={work.recentOrders} exportable={page.exportable} customerId={d.customer.id} /> },
     (full || showOps) && { key: "risk", label: "Order RTO Risk", count: d.orders.length, content: <OrderRiskPanel orders={d.orders} exportable={page.exportable} customerId={d.customer.id} /> },
