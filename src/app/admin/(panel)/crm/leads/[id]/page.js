@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { checkPermission } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
-import { DISPOSITIONS, getLead, LEAD_STATUSES } from "@/lib/services/admin/pipeline";
+import { DISPOSITIONS, getLead, getLeadProfile, LEAD_STATUSES } from "@/lib/services/admin/pipeline";
 import { leadAttachments, leadChat } from "@/lib/services/admin/crm-sheet";
 import { formatDateTime, formatINR } from "@/lib/format";
 import { DescriptionList, PageHeader, Timeline } from "@/components/ui/page";
@@ -12,6 +12,7 @@ import { PermissionDenied } from "@/components/ui/states";
 import { LeadActivityForm } from "@/components/admin/workflows/lead-activity-form";
 import { LeadRecordPanels } from "@/components/admin/crm/lead-record-panels";
 import { LeadEngagementCard } from "@/components/admin/crm/lead-engagement-card";
+import { ProfileBody, ProfileError } from "@/components/admin/crm/customer-profile-modal";
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -60,9 +61,11 @@ export default async function LeadDetailPage({ params }) {
   if (!data) notFound();
   const { lead } = data;
   const canEdit = can(user, "crm.leads", "edit");
-  const [chat, attachments] = await Promise.all([
+  const [chat, attachments, profile] = await Promise.all([
     leadChat(id, user).catch(() => ({ messages: [] })),
     leadAttachments(id, user).catch(() => []),
+    // the same customer profile the lead sheet shows in its pop-up (risk, location, area farm profile, segments, source)
+    getLeadProfile(id, user).catch((error) => ({ error: error?.message || "Could not load the customer profile." })),
   ]);
 
   return (
@@ -87,6 +90,10 @@ export default async function LeadDetailPage({ params }) {
       />
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="min-w-0 space-y-4 xl:col-span-2">
+          <Card>
+            <CardHeader title="Customer profile" description="Risk status, location, farm and area profile (Crop Master), segments and acquisition source" />
+            <CardBody>{profile?.error || !profile ? <ProfileError title="Customer profile unavailable" message={profile?.error || "No profile for this lead."} /> : <ProfileBody data={profile} />}</CardBody>
+          </Card>
           <Card>
             <CardHeader title="Lead" />
             <CardBody>
