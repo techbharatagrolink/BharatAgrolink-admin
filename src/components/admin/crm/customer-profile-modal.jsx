@@ -919,49 +919,13 @@ export function ProfileBody({ data, compact = false }) {
         </Section>
       )}
 
-      {/* chatbot + Krishi Salahkar */}
+      {/* Krishi Salahkar (AI agronomist): also on the Lead Details page */}
+      <SalahkarSection data={chats.agronomist} />
+
+      {/* website chatbot + WhatsApp */}
       {!compact && (
-        <Section icon={Bot} title="Chatbot & Krishi Salahkar (AI)">
+        <Section icon={MessageCircle} title="Chatbot & WhatsApp">
           <div className="space-y-3">
-            {chats.agronomist ? (
-              <div className="rounded-lg bg-surface-muted/60 p-3 text-sm">
-                <p className="font-medium text-ink">
-                  Krishi Salahkar · {chats.agronomist.chats} chat
-                  {chats.agronomist.chats === 1 ? "" : "s"}
-                  {chats.agronomist.lastMessageAt
-                    ? ` · last ${formatDateTime(chats.agronomist.lastMessageAt)}`
-                    : ""}
-                </p>
-                {chats.agronomist.summary && (
-                  <p className="mt-1 text-ink-soft">
-                    {chats.agronomist.summary}
-                  </p>
-                )}
-                <dl className="mt-2 grid gap-1 text-xs sm:grid-cols-2">
-                  {[
-                    ["Problem", chats.agronomist.problem],
-                    ["Product interest", chats.agronomist.productInterest],
-                    [
-                      "Products suggested",
-                      chats.agronomist.productsRecommended,
-                    ],
-                    ["Crop", chats.agronomist.crop],
-                    ["Last message", chats.agronomist.lastMessage],
-                  ]
-                    .filter(([, v]) => v)
-                    .map(([k, v]) => (
-                      <div key={k} className="min-w-0">
-                        <dt className="text-ink-muted">{k}</dt>
-                        <dd className="break-words text-ink">{v}</dd>
-                      </div>
-                    ))}
-                </dl>
-              </div>
-            ) : (
-              <p className="text-sm text-ink-muted">
-                Krishi Salahkar (AI): this number has not used it.
-              </p>
-            )}
             <List
               title="Krishi Assistant (website chatbot)"
               empty="No chatbot messages from this customer"
@@ -1008,6 +972,141 @@ export function ProfileBody({ data, compact = false }) {
         Profile built {formatDateTime(data.generatedAt)}
       </p>
     </div>
+  );
+}
+
+/** Krishi Salahkar: AI summary, case notes (diagnosis + advice per chat) and the latest messages. */
+function SalahkarSection({ data: s }) {
+  if (!s) {
+    return (
+      <Section icon={Bot} title="Krishi Salahkar (AI agronomist)">
+        <p className="text-sm text-ink-muted">
+          This mobile has not used Krishi Salahkar.
+        </p>
+      </Section>
+    );
+  }
+  const facts = [
+    ["Problem", s.problem],
+    ["Crop", s.crop],
+    ["Wants to buy", s.productInterest],
+    ["Products suggested", s.productsRecommended],
+    ["Note for sales", s.note !== s.summary ? s.note : ""],
+    ["Last farmer message", s.lastMessage],
+  ].filter(([, v]) => v);
+  return (
+    <Section
+      icon={Bot}
+      title="Krishi Salahkar (AI agronomist)"
+      hint={[
+        `${s.chats} chat${s.chats === 1 ? "" : "s"}`,
+        s.firstLogin && `using since ${formatDate(s.firstLogin)}`,
+        s.lastChatAt && `last ${formatDateTime(s.lastChatAt)}`,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+    >
+      {s.summary && <p className="text-sm text-ink">{s.summary}</p>}
+      {facts.length > 0 && (
+        <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+          {facts.map(([k, v]) => (
+            <div key={k} className="flex min-w-0 items-baseline gap-2">
+              <dt className="w-32 shrink-0 text-xs text-ink-muted">{k}</dt>
+              <dd className="min-w-0 break-words text-ink">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {s.priority && (
+        <p className="mt-2" title={s.priorityReason || undefined}>
+          <Badge
+            tone={
+              s.priority === "Hot"
+                ? "danger"
+                : s.priority === "Warm"
+                  ? "warning"
+                  : "neutral"
+            }
+          >
+            {s.priority} lead (AI)
+          </Badge>
+        </p>
+      )}
+      {s.caseNotes?.length > 0 && (
+        <div className="mt-3">
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+            Case notes
+          </p>
+          <ul className="divide-y divide-line rounded-lg border border-line">
+            {s.caseNotes.slice(0, 3).map((n, i) => (
+              <li key={i} className="px-3 py-2 text-sm">
+                <p className="font-medium text-ink">
+                  {[n.crop, n.problem].filter(Boolean).join(" · ") ||
+                    "Case note"}
+                  {n.at && (
+                    <span className="ml-2 text-xs font-normal text-ink-muted">
+                      {formatDate(n.at)}
+                    </span>
+                  )}
+                </p>
+                {n.diagnosis && (
+                  <p className="mt-0.5 text-xs text-ink-soft">
+                    <span className="text-ink-muted">Diagnosis:</span>{" "}
+                    {n.diagnosis}
+                  </p>
+                )}
+                {n.advice && (
+                  <p className="mt-0.5 text-xs text-ink-soft">
+                    <span className="text-ink-muted">Advice:</span> {n.advice}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+          {s.caseNotes.length > 3 && (
+            <More title={`All case notes (${s.caseNotes.length})`}>
+              <ul className="space-y-1.5">
+                {s.caseNotes.slice(3).map((n, i) => (
+                  <li key={i}>
+                    <strong>
+                      {[n.crop, n.problem].filter(Boolean).join(" · ")}
+                    </strong>
+                    {n.at ? ` (${formatDate(n.at)})` : ""}: {n.diagnosis}{" "}
+                    {n.advice}
+                  </li>
+                ))}
+              </ul>
+            </More>
+          )}
+        </div>
+      )}
+      {s.messages?.length > 0 && (
+        <More title={`Chat (last ${s.messages.length} messages)`}>
+          <ul className="max-h-80 space-y-1.5 overflow-y-auto rounded-lg bg-surface-muted/40 p-2">
+            {s.messages.map((m) => (
+              <li
+                key={m.id}
+                className={cn(
+                  "max-w-[85%] rounded-lg px-2.5 py-1.5 text-xs",
+                  m.role === "farmer"
+                    ? "bg-surface text-ink"
+                    : "ml-auto bg-brand-50 text-ink",
+                )}
+              >
+                <p className="mb-0.5 text-[10px] font-semibold uppercase text-ink-muted">
+                  {m.role === "farmer" ? "Farmer" : "Krishi Salahkar"}
+                  {m.photo ? " · photo" : ""}
+                </p>
+                <p className="whitespace-pre-line break-words">{m.text}</p>
+                <p className="mt-0.5 text-[10px] text-ink-muted">
+                  {m.at ? formatDateTime(m.at) : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </More>
+      )}
+    </Section>
   );
 }
 
