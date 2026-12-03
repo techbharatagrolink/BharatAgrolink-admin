@@ -92,7 +92,7 @@ export default async function LeadDetailPage({ params }) {
         <div className="min-w-0 space-y-4 xl:col-span-2">
           <Card>
             <CardHeader title="Customer profile" description="Risk status, location, farm and area profile (Crop Master), segments and acquisition source" />
-            <CardBody>{profile?.error || !profile ? <ProfileError title="Customer profile unavailable" message={profile?.error || "No profile for this lead."} /> : <ProfileBody data={profile} />}</CardBody>
+            <CardBody>{profile?.error || !profile ? <ProfileError title="Customer profile unavailable" message={profile?.error || "No profile for this lead."} /> : <ProfileBody data={profile} compact />}</CardBody>
           </Card>
           <Card>
             <CardHeader title="Lead" />

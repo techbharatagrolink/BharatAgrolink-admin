@@ -38,6 +38,9 @@ export const crmResources = {
       { key: "customerType", label: "Customer type" },
       // acquisition source from tracked visits (utm) or the lead source; hover shows why (API lead-profile.js SOURCE_RULES)
       { key: "acquisition", label: "Acquired via", type: "badge", titleKey: "acquisitionBasis", tones: { "Meta Ads": "info", "Google Ads": "warning", "Organic Search": "success", Direct: "brand", Referral: "brand", Other: "neutral", Unknown: "neutral" } },
+      // customer profile short facts (API lead-profile.js leadSheetFacts); hover the risk badge for its numbers
+      { key: "risk", label: "Risk", type: "badge", titleKey: "riskBasis", tones: { Risky: "danger", Watch: "warning", Safe: "success", "New / Unrated": "neutral" } },
+      { key: "segments", label: "Segments", width: 220, wrap: true },
       { key: "mobile", label: "WhatsApp No.", type: "mono" },
       { key: "assignedTo", label: "Agent" },
       { key: "attempts", label: "Call attempts", type: "number", sortable: true },
@@ -47,6 +50,10 @@ export const crmResources = {
       { key: "aiProductInterest", label: "AI product interest", width: 180, wrap: true },
       { key: "nextFollowUp", label: "Next follow-up", type: "date", sortable: true },
       { key: "city", label: "Location", width: 180 },
+      { key: "district", label: "District" },
+      { key: "state", label: "State" },
+      { key: "pincode", label: "PIN", type: "mono" },
+      { key: "soilPh", label: "Soil pH (area)" },
       { key: "crop", label: "Current crop" },
       { key: "season", label: "Season" },
       { key: "nextSeasonCrop", label: "Next season crop" },
