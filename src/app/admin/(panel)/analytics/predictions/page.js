@@ -63,7 +63,7 @@ function AboutList({ run, unit, children }) {
           The nightly job has not run since {formatDateTime(good.finishedAt)}. Run it with <code>python ml/run_nightly.py</code> or turn on ML_NIGHTLY_ENABLED.
         </Notice>
       )}
-      <details className="group rounded-xl border border-line bg-surface">
+      <details open className="group rounded-xl border border-line bg-surface">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm select-none">
           <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
             <Info className="size-4 shrink-0 text-ink-muted" aria-hidden />
