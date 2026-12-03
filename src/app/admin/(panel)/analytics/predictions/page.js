@@ -75,17 +75,15 @@ export default async function PredictionsPage({ searchParams }) {
   });
   if (page.denied) return page.denied;
 
-  // Lists this admin may see: full access both; the Operations team RTO, the Sales team churn (same rule as the API).
   // Both lists for full access and for the Sales / Operations teams (the API leaves out what a team should not see).
-  const models = page.access.any ? ["rto", "churn"] : [];
   const full = page.access.full;
-  const model = models.includes(sp.model) ? sp.model : models[0];
+  const asked = sp.model === "churn" ? "churn" : "rto";
   const band = ["high", "medium", "low"].includes(sp.band) ? sp.band : undefined;
-  const open = model === "rto" && sp.open === "1";
-  const active = model === "churn" && sp.active !== "0";
+  const openAsked = asked === "rto" && sp.open === "1";
+  const activeAsked = asked === "churn" && sp.active !== "0";
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
   const pageNo = Math.max(1, Number(sp.page) || 1);
-  const result = await loadAnalytics(page.user, "predictions", { model, band, open: open ? 1 : undefined, active: model === "churn" ? (active ? 1 : 0) : undefined, q: q || undefined, page: pageNo });
+  const result = await loadAnalytics(page.user, "predictions", { model: asked, band, open: openAsked ? 1 : undefined, active: asked === "churn" ? (activeAsked ? 1 : 0) : undefined, q: q || undefined, page: pageNo });
   const blocked = AnalyticsLoadState({ result, what: "predictions" });
   if (blocked)
     return (
@@ -96,6 +94,12 @@ export default async function PredictionsPage({ searchParams }) {
     );
 
   const d = result.data;
+  // Draw the list the API actually sent, and offer only the lists it allows: an API that gives this admin fewer lists
+  // (e.g. one not yet updated) answers with its own list instead of the one asked for.
+  const model = d.model === "churn" || d.model === "rto" ? d.model : asked;
+  const models = Array.isArray(d.access?.models) && d.access.models.length ? d.access.models : ["rto", "churn"];
+  const open = model === "rto" && openAsked;
+  const active = model === "churn" && (model === asked ? activeAsked : true);
   const run = d.runs?.[model];
   const m = run?.lastGood?.metrics;
   const link = (changes) => {
