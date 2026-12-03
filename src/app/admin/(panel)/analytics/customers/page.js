@@ -32,7 +32,6 @@ const SORTS = [
   { value: "recent", label: "Last Order" },
 ];
 const TONES = { champion: "success", loyal: "success", new: "info", repeat: "info", one_time: "neutral", at_risk: "warning", dormant: "danger", browser: "neutral" };
-const BAR = { success: "bg-success-ink", info: "bg-info-ink", neutral: "bg-ink-muted", warning: "bg-warning-ink", danger: "bg-danger" };
 
 const href = (segment, sort) => {
   const q = new URLSearchParams();
@@ -101,9 +100,6 @@ export default async function AnalyticsCustomersPage({ searchParams }) {
                 <span className="text-xs text-ink-muted tabular">{share}%</span>
               </div>
               <p className="mt-2 text-xl font-bold tracking-tight text-ink tabular sm:text-[22px]">{formatNumber(s.customers)}</p>
-              <div className="mt-1 h-1 overflow-hidden rounded-full bg-neutral-bg" aria-hidden>
-                <div className={cn("h-full rounded-full", BAR[TONES[s.key]])} style={{ width: `${Math.max(2, share)}%` }} />
-              </div>
               <p className="mt-1.5 truncate text-xs text-ink-muted">
                 {formatINR(s.revenue, { compact: true })} · Avg score {s.avgScore ?? "—"}
               </p>
@@ -165,14 +161,7 @@ export default async function AnalyticsCustomersPage({ searchParams }) {
                     {
                       key: "score",
                       label: "Engagement Score",
-                      render: (r) => (
-                        <span className="flex items-center gap-2">
-                          <span className="w-7 text-right tabular">{formatNumber(r.score)}</span>
-                          <span className="h-1.5 w-14 overflow-hidden rounded-full bg-neutral-bg" aria-hidden>
-                            <span className="block h-full rounded-full bg-brand-600" style={{ width: `${Math.max(2, Math.min(100, r.score ?? 0))}%` }} />
-                          </span>
-                        </span>
-                      ),
+                      render: (r) => formatNumber(r.score),
                       exportValue: (r) => r.score,
                     },
                     { key: "rfm", label: "RFM (Recency · Frequency · Spend)", render: (r) => r.rfm ?? "—" },

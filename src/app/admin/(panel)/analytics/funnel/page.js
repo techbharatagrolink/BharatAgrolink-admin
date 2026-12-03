@@ -1,4 +1,4 @@
-import { ArrowDown, ExternalLink, MousePointerClick, PackagePlus, Percent, SearchX, ShoppingCart, TrendingDown, TriangleAlert } from "lucide-react";
+import { ExternalLink, MousePointerClick, PackagePlus, Percent, SearchX, ShoppingCart, TrendingDown, TriangleAlert } from "lucide-react";
 import { loadAnalytics } from "@/lib/services/admin/analytics";
 import { storefrontUrl } from "@/lib/site";
 import { formatNumber, formatPercent } from "@/lib/format";
@@ -69,42 +69,38 @@ export default async function AnalyticsFunnelPage({ searchParams }) {
         </div>
       )}
 
-      {/* The funnel: bars narrow with each step; between steps, how many carried on and how many dropped. */}
+      {/* The funnel: one row per step with its share of sessions; under each name, how many carried on and dropped. */}
       <Card className="mt-4">
-        <CardHeader title="Funnel" description="Sessions that reached each step (a session counts at every step it reached that day). Hover a step for its numbers." />
+        <CardHeader title="Funnel" description="Sessions that reached each step (a session counts at every step it reached that day). The bar shows the share of all sessions." />
         <CardBody>
           {top === 0 ? (
             <p className="text-sm text-ink-muted">No sessions in this period.</p>
           ) : (
-            <ol className="mx-auto max-w-3xl">
+            <ol className="divide-y divide-line">
               {steps.map((s, i) => {
-                const width = Math.max(6, (s.sessions / top) * 100);
+                const share = top ? (s.sessions / top) * 100 : 0;
                 const worst = biggest?.key === s.key && s.dropOff > 0;
+                const last = s.key === "purchase";
                 return (
-                  <li key={s.key}>
-                    {i > 0 && (
-                      <div className="flex items-center justify-center gap-2 py-1 text-[11px] text-ink-muted">
-                        <ArrowDown className="size-3" aria-hidden />
-                        {s.fromPrevious != null && <span>{formatPercent(s.fromPrevious)} carried on</span>}
-                        {s.dropOff ? <span className={cn("rounded-full px-1.5 font-medium", worst ? "bg-danger-bg text-danger-ink" : "bg-surface-muted text-ink-soft")}>−{formatNumber(s.dropOff)}</span> : null}
-                      </div>
-                    )}
-                    <div className="group flex flex-col items-center" title={`${STEP_LABELS[s.key]}: ${formatNumber(s.sessions)} sessions (${formatPercent(s.ofVisits)} of all)`}>
-                      <div
-                        className={cn(
-                          "flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-all group-hover:brightness-95",
-                          s.key === "purchase" ? "bg-brand-600 text-brand-fg" : worst ? "bg-danger-bg text-danger-ink ring-1 ring-danger-ink/30" : "bg-info-bg text-info-ink",
-                        )}
-                        style={{ width: `${width}%`, minWidth: "min(100%, 15rem)" }}
-                      >
-                        <span className="truncate font-medium">
-                          {i + 1}. {STEP_LABELS[s.key] ?? s.label}
+                  <li key={s.key} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[2rem_11rem_minmax(0,1fr)_8rem]">
+                    <span className={cn("flex size-8 items-center justify-center rounded-full text-sm font-semibold", last ? "bg-brand-600 text-brand-fg" : worst ? "bg-danger-bg text-danger-ink" : "bg-info-bg text-info-ink")}>{i + 1}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-ink">{STEP_LABELS[s.key] ?? s.label}</span>
+                      {i > 0 && (
+                        <span className={cn("block text-[11px]", worst ? "font-medium text-danger-ink" : "text-ink-muted")}>
+                          {s.fromPrevious != null ? `${formatPercent(s.fromPrevious)} of previous` : ""}
+                          {s.dropOff ? ` · −${formatNumber(s.dropOff)}` : ""}
+                          {worst ? " · biggest drop" : ""}
                         </span>
-                        <span className="shrink-0 tabular">
-                          <b>{formatNumber(s.sessions)}</b> <span className="opacity-75">· {formatPercent(s.ofVisits)}</span>
-                        </span>
-                      </div>
-                    </div>
+                      )}
+                    </span>
+                    <span className="col-span-3 col-start-2 h-2.5 overflow-hidden rounded-full bg-neutral-bg sm:col-span-1 sm:col-start-auto" aria-hidden>
+                      <span className={cn("block h-full rounded-full", last ? "bg-brand-600" : worst ? "bg-danger" : "bg-info-ink")} style={{ width: `${s.sessions ? Math.max(1.5, share) : 0}%` }} />
+                    </span>
+                    <span className="row-start-1 text-right sm:row-start-auto" title={`${formatNumber(s.sessions)} sessions`}>
+                      <span className="block text-base font-bold text-ink tabular">{formatNumber(s.sessions)}</span>
+                      <span className="block text-[11px] text-ink-muted tabular">{formatPercent(s.ofVisits)} of sessions</span>
+                    </span>
                   </li>
                 );
               })}
