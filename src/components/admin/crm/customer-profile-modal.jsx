@@ -24,7 +24,8 @@ import {
 } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { ProgressBar } from "@/components/ui/page";
+import { formatDate, formatDateTime, formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { leadProfileAction } from "@/lib/actions/admin/crm-sheet";
 
@@ -649,6 +650,102 @@ function AreaProfile({ area }) {
   );
 }
 
+const RATING_TONE = {
+  Excellent: "success",
+  Good: "brand",
+  Satisfactory: "warning",
+  Poor: "danger",
+};
+const barTone = (v) =>
+  v == null ? "brand" : v <= 25 ? "danger" : v <= 50 ? "warning" : "brand";
+
+/** The customer's behaviour as meters: overall score 0-100 and one meter per behaviour (Score Management formula). */
+function BehaviourScore({ score, hasAccount }) {
+  if (!score) {
+    return (
+      <Section icon={Info} title="Behaviour score">
+        <p className="text-sm text-ink-muted">
+          {hasAccount
+            ? "Score could not be calculated right now."
+            : "No website account for this mobile, so there is no behaviour to score yet."}
+        </p>
+      </Section>
+    );
+  }
+  const f = score.facts ?? {};
+  return (
+    <Section
+      icon={Info}
+      title="Behaviour score"
+      hint="Same formula as Score Management (0-100)"
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-3xl font-semibold text-ink tabular">
+          {Number(score.score).toFixed(0)}
+        </span>
+        <span className="text-sm text-ink-muted">/ 100</span>
+        {score.rating && (
+          <Badge tone={RATING_TONE[score.rating] ?? "neutral"}>
+            {score.rating}
+          </Badge>
+        )}
+        <div className="min-w-40 flex-1">
+          <ProgressBar
+            value={score.score}
+            tone={barTone(score.score)}
+            label="Behaviour score"
+          />
+        </div>
+      </div>
+      <ul className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+        {score.breakdown.map((m) => (
+          <li key={m.key} className="text-sm">
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <span
+                className={cn(
+                  "text-ink-soft",
+                  m.score == null && "text-ink-muted",
+                )}
+              >
+                {m.label}
+              </span>
+              <span
+                className="shrink-0 text-xs text-ink-muted tabular"
+                title={
+                  m.score == null
+                    ? undefined
+                    : `${m.score} × ${m.weight}% = ${m.points} pts`
+                }
+              >
+                {m.score == null ? "no data" : `${Math.round(m.score)}/100`}
+              </span>
+            </div>
+            <ProgressBar
+              value={m.score ?? 0}
+              tone={barTone(m.score)}
+              className="h-1.5"
+              label={m.label}
+            />
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-ink-muted">
+        {[
+          `${f.orders ?? 0} orders`,
+          `LTV ${formatINR(f.lifetimeValue ?? 0)}`,
+          `${f.rtoItems ?? 0} RTO / ${f.cancelledItems ?? 0} cancelled items`,
+          `${f.prepaidOrders ?? 0} prepaid · ${f.partialOrders ?? 0} partial · ${f.codOrders ?? 0} COD`,
+          f.activeMinutes != null
+            ? `${f.activeMinutes} min on site in ${f.windowDays} days`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+    </Section>
+  );
+}
+
 /* ----------------------------- the profile ----------------------------- */
 
 /** `compact`: leaves out recent activity and chats (the Lead Details page already has those cards). */
@@ -752,6 +849,9 @@ export function ProfileBody({ data, compact = false }) {
           />
         </div>
       </section>
+
+      {/* behaviour meters (same score as Score Management / Customer 360) */}
+      <BehaviourScore score={data.score} hasAccount={p.hasAccount} />
 
       {/* 2. risk + source + segments: one line each, details on demand */}
       <div className="grid gap-3 md:grid-cols-2">
