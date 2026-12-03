@@ -10,7 +10,7 @@ import { Notice, StatCard } from "@/components/ui/page";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Gauge, RISK_ZONES, SCORE_ZONES } from "@/components/charts/gauge";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
-import { Customer360View } from "@/components/admin/crm/customer-360";
+import { Customer360Panel } from "./c360-panel";
 import { AnalyticsLoadState, analyticsPage } from "@/components/admin/analytics/analytics-parts";
 import { CopyButton, ProfileTabs } from "./profile-ui";
 
@@ -470,7 +470,7 @@ export default async function CustomerAiProfilePage({ params, searchParams }) {
       key: "c360",
       label: "Customer 360",
       content: c360?.eligible ? (
-        <Customer360View data={c360} />
+        <Customer360Panel data={c360} />
       ) : (
         <Notice tone="info">
           {c360 && !c360.eligible ? c360.reason || "No full customer analysis is available for this customer." : "The full Customer 360 is for admins with access to customers, orders or CRM."}{" "}
