@@ -404,7 +404,7 @@ export default async function CustomerAiProfilePage({ params, searchParams }) {
   const { id: rawId } = await params;
   const id = decodeURIComponent(rawId);
   const sp = (await searchParams) ?? {};
-  const page = await analyticsPage({ screen: "predictions", title: "Customer AI Profile", description: "AI score, RTO and churn risk, and what to do next for this customer.", searchParams: sp, range: false });
+  const page = await analyticsPage({ screen: "predictions", title: "Customer AI Profile", description: "AI score, RTO and repeat customer drop-off risk for this customer.", searchParams: sp, range: false });
   if (page.denied) return page.denied;
 
   const result = await loadAnalytics(page.user, `predictions/customer/${encodeURIComponent(id)}`);
@@ -495,7 +495,7 @@ export default async function CustomerAiProfilePage({ params, searchParams }) {
           title="the Customer Score"
           gauge={<Gauge label="Customer Score" value={s.score} min={s.min} max={s.max} zones={SCORE_ZONES} caption={s.band ? undefined : "Not enough data yet"} captionClassName="text-ink-muted" size={240} />}
           badge={s.band && <Badge tone={BAND_TONE[s.band.key] ?? "neutral"}>{s.band.label}</Badge>}
-          reasons={["40% delivery reliability (low RTO risk)", "35% likely to order again (low churn risk)", "25% engagement (orders and website activity)"]}
+          reasons={["40% delivery reliability (low RTO risk)", "35% likely to order again (low drop-off risk)", "25% engagement (orders and website activity)"]}
         />
         {showRto && (
           <GaugeCard
@@ -508,11 +508,11 @@ export default async function CustomerAiProfilePage({ params, searchParams }) {
         )}
         {showChurn && (
           <GaugeCard
-            title="this churn risk"
-            gauge={<Gauge label="Churn Risk" value={churnPct} min={0} max={100} zones={RISK_ZONES} display={churnPct == null ? null : `${churnPct}%`} caption={d.churn.source ? SOURCE[d.churn.source] : "Not enough history"} captionClassName="text-ink-muted" />}
-            badge={d.churn.band && <Badge tone={RISK_TONE[d.churn.band]}>{RISK_LABEL[d.churn.band]} churn risk</Badge>}
+            title="this drop-off risk"
+            gauge={<Gauge label="Drop-off Risk" value={churnPct} min={0} max={100} zones={RISK_ZONES} display={churnPct == null ? null : `${churnPct}%`} caption={d.churn.source ? SOURCE[d.churn.source] : "Not enough history"} captionClassName="text-ink-muted" />}
+            badge={d.churn.band && <Badge tone={RISK_TONE[d.churn.band]}>{RISK_LABEL[d.churn.band]} drop-off risk</Badge>}
             reasons={d.churn.reasons}
-            empty={d.churn.source === "estimated" ? "Estimated from their segment (the churn model scores repeat customers only)." : "—"}
+            empty={d.churn.source === "estimated" ? "Estimated from their segment (the drop-off model scores repeat customers only)." : "—"}
           />
         )}
       </div>

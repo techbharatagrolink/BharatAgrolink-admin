@@ -123,7 +123,7 @@ export default async function PredictionsPage({ searchParams }) {
         {models.includes("churn") && (
           <ButtonLink href="/admin/analytics/predictions?model=churn" variant={model === "churn" ? "primary" : "outline"} size="md" aria-pressed={model === "churn"}>
             <UserMinus className="size-4" aria-hidden />
-            Churn Risk (Repeat Customers)
+            Repeat Customer Drop-off Risk
           </ButtonLink>
         )}
       </div>
@@ -186,7 +186,7 @@ export default async function PredictionsPage({ searchParams }) {
             {["high", "medium", "low"].map((b) => (
               <StatCard
                 key={b}
-                label={`${BAND_LABEL[b]} Churn Risk`}
+                label={`${BAND_LABEL[b]} Drop-off Risk`}
                 value={formatNumber(d.bands[b].customers)}
                 icon={b === "low" ? UserRound : UserMinus}
                 tone={b === "high" ? "danger" : b === "medium" ? "warning" : "brand"}
@@ -289,7 +289,7 @@ export default async function PredictionsPage({ searchParams }) {
                   ),
                   exportValue: (r) => r.customerName || r.customerId,
                 },
-                { key: "probability", label: "Churn Risk", render: (r) => <Badge tone={BAND_TONE[r.band]}>{`${chance(r.probability)} · ${BAND_LABEL[r.band]}`}</Badge>, exportValue: (r) => r.probability },
+                { key: "probability", label: "Drop-off Risk", render: (r) => <Badge tone={BAND_TONE[r.band]}>{`${chance(r.probability)} · ${BAND_LABEL[r.band]}`}</Badge>, exportValue: (r) => r.probability },
                 { key: "reasons", label: "Main Reasons", wrap: true, render: (r) => r.reasons.join(" · ") || "—", exportValue: (r) => r.reasons.join("; ") },
                 { key: "orders", label: "Orders", render: (r) => formatNumber(r.orders) },
                 // Total spend: not sent to the Operations team (the API leaves it out).
@@ -300,7 +300,7 @@ export default async function PredictionsPage({ searchParams }) {
               ]}
               rows={d.rows.map((r) => ({ id: r.customerId, ...r }))}
               empty="No customers in this group."
-              exportName={page.exportable ? "churn-risk" : undefined}
+              exportName={page.exportable ? "repeat-customer-drop-off-risk" : undefined}
             />
           )}
 
