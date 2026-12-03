@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Eye, IndianRupee, MousePointerClick, Percent, Search, ShoppingCart, Sparkles, UserRound } from "lucide-react";
+import { ArrowRight, Eye, IndianRupee, MousePointerClick, Percent, Search, ShoppingCart, Sparkles, UserRound } from "lucide-react";
 import { loadAnalytics } from "@/lib/services/admin/analytics";
 import { formatDateTime, formatINR, formatNumber, formatPercent } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,8 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { LineChart } from "@/components/charts/charts";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { AnalyticsLoadState, AxisFrame, RangeNote, Tip, analyticsPage, rangeParams } from "@/components/admin/analytics/analytics-parts";
+import { KpiTiles } from "@/components/admin/analytics/kpi-tiles";
+import { SectionTabs } from "@/components/admin/analytics/section-tabs";
 
 export const metadata = { title: "Recommendations" };
 
@@ -65,15 +67,48 @@ export default async function RecommendationsPage({ searchParams }) {
       {page.header(range)}
       <RangeNote range={{ ...range, comparison: null }} />
 
-      <StatGrid className="xl:grid-cols-5">
-        <StatCard label="Times Shown" value={formatNumber(totals.shown)} icon={Eye} tone="info" hint="Rails seen by visitors" />
-        <StatCard label="Product Clicks" value={formatNumber(totals.clicks)} icon={MousePointerClick} tone="info" hint="Clicks on a recommended product" />
-        <StatCard label="Click Rate" value={totals.clickRate == null ? "—" : formatPercent(totals.clickRate)} icon={Percent} hint="Clicks ÷ times shown" />
-        <StatCard label="Added to Cart" value={formatNumber(totals.carted)} icon={ShoppingCart} hint={totals.cartRate == null ? "After a click, same visit" : `${formatPercent(totals.cartRate)} of clicks`} />
-        <StatCard label="Orders After a Click" value={formatNumber(totals.ordered)} icon={IndianRupee} tone="neutral" hint={`${formatINR(totals.orderValue)} order value`} />
-      </StatGrid>
+      <KpiTiles
+        cols={5}
+        items={[
+          { label: "Times Shown", value: formatNumber(totals.shown), icon: Eye, tone: "info", hint: "Rails seen by visitors" },
+          { label: "Product Clicks", value: formatNumber(totals.clicks), icon: MousePointerClick, tone: "info", hint: "Clicks on a recommended product" },
+          { label: "Click Rate", value: totals.clickRate == null ? "—" : formatPercent(totals.clickRate), icon: Percent, tone: "brand", hint: "Clicks ÷ times shown" },
+          { label: "Added to Cart", value: formatNumber(totals.carted), icon: ShoppingCart, tone: "warning", hint: totals.cartRate == null ? "After a click, same visit" : `${formatPercent(totals.cartRate)} of clicks` },
+          { label: "Orders After a Click", value: formatNumber(totals.ordered), icon: IndianRupee, tone: "success", hint: `${formatINR(totals.orderValue)} order value` },
+        ]}
+      />
 
-      <Card className="mt-4">
+      {/* Shown -> clicked -> added to cart -> ordered, with the rate between each step. */}
+      <Card className="mt-4 p-3 sm:p-4">
+        <ol className="grid grid-cols-2 gap-2 sm:flex sm:items-stretch sm:gap-0">
+          {[
+            { label: "Shown", value: totals.shown },
+            { label: "Clicked", value: totals.clicks, rate: totals.shown ? (totals.clicks / totals.shown) * 100 : null },
+            { label: "Added to cart", value: totals.carted, rate: totals.clicks ? (totals.carted / totals.clicks) * 100 : null },
+            { label: "Ordered", value: totals.ordered, rate: totals.clicks ? (totals.ordered / totals.clicks) * 100 : null, rateOf: "of clicks" },
+          ].map((st, i) => (
+            <li key={st.label} className="flex min-w-0 flex-1 items-center gap-2">
+              {i > 0 && (
+                <span className="hidden shrink-0 flex-col items-center px-1 text-[10px] text-ink-muted sm:flex">
+                  <ArrowRight className="size-4" aria-hidden />
+                  {st.rate != null && formatPercent(st.rate)}
+                </span>
+              )}
+              <span className="min-w-0 flex-1 rounded-lg bg-surface-muted px-3 py-2">
+                <span className="block text-xs text-ink-muted">{st.label}</span>
+                <span className="block text-lg font-bold text-ink tabular">{formatNumber(st.value)}</span>
+                {i > 0 && st.rate != null && <span className="block text-[11px] text-ink-muted sm:hidden">{formatPercent(st.rate)} {st.rateOf ?? "of previous"}</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Card>
+
+      <SectionTabs
+        initial={pv || preview ? "preview" : undefined}
+        tabs={[
+          { key: "rails", label: "Rail Performance", count: rails.length, content: (
+      <Card>
         <CardHeader title="Rail Performance" description="Each recommendation rail on the website, for the selected period." />
         <MiniTable selectable remember={false} columnsButton
           columns={[
@@ -97,8 +132,9 @@ export default async function RecommendationsPage({ searchParams }) {
           Cart counts the same product added in the same visit after the click; Orders After Click counts visits that ended in an order.
         </Tip>
       </Card>
-
-      <Card className="mt-4">
+) },
+          { key: "trend", label: byHour ? "Hourly Trend" : "Daily Trend", content: (
+      <Card>
         <CardHeader
           title={byHour ? "Hourly Trend" : "Daily Trend"}
           description={
@@ -124,8 +160,9 @@ export default async function RecommendationsPage({ searchParams }) {
           </AxisFrame>
         </CardBody>
       </Card>
-
-      <Card className="mt-4 scroll-mt-24" id="preview">
+) },
+          { key: "preview", label: "Preview", content: (
+      <Card className="scroll-mt-24" id="preview">
         <CardHeader title="Preview Recommendations" description="See what the website recommends for a product, or for a visitor / customer, and why." />
         <div className="grid gap-3 border-b border-line px-4 py-3 lg:grid-cols-2">
           <form method="get" action="/admin/analytics/recommendations#preview" className="flex items-end gap-2">
@@ -271,15 +308,9 @@ export default async function RecommendationsPage({ searchParams }) {
           are shown on the website. A visitor’s own suggestions use what they viewed, carted and ordered, with recent actions counting more.
         </Tip>
       </Card>
-
-      <StatGrid className="mt-4 xl:grid-cols-4">
-        <StatCard label="Products with Bought-Together Data" value={formatNumber(coverage.productsWithBoughtTogether)} icon={ShoppingCart} tone="neutral" hint={`${formatNumber(coverage.boughtPairs)} product pairs`} />
-        <StatCard label="Products with Viewed-Together Data" value={formatNumber(coverage.productsWithViewedTogether)} icon={Eye} tone="neutral" hint={`${formatNumber(coverage.viewedPairs)} product pairs`} />
-        <StatCard label="Bought-Together Updated" value={computed.affinityAt ? formatDateTime(computed.affinityAt) : "—"} icon={Sparkles} tone="neutral" hint="Rebuilt every 15 minutes" />
-        <StatCard label="Viewed-Together Updated" value={computed.coviewsAt ? formatDateTime(computed.coviewsAt) : "—"} icon={Sparkles} tone="neutral" hint="Rebuilt every 15 minutes" />
-      </StatGrid>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+) },
+          { key: "pairs", label: "Product Pairs", count: topBought.length + topViewed.length, content: (
+      <div className="grid gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader title="Top Bought-Together Pairs" description="Products most often placed in the same order (last 365 days)." />
           <MiniTable selectable remember={false} columnsButton
@@ -330,6 +361,17 @@ export default async function RecommendationsPage({ searchParams }) {
           <Tip>Products compared often but rarely bought together are alternatives: check their prices and stock side by side.</Tip>
         </Card>
       </div>
+) },
+          { key: "coverage", label: "Data Coverage", content: (
+      <StatGrid className="xl:grid-cols-4">
+        <StatCard label="Products with Bought-Together Data" value={formatNumber(coverage.productsWithBoughtTogether)} icon={ShoppingCart} tone="neutral" hint={`${formatNumber(coverage.boughtPairs)} product pairs`} />
+        <StatCard label="Products with Viewed-Together Data" value={formatNumber(coverage.productsWithViewedTogether)} icon={Eye} tone="neutral" hint={`${formatNumber(coverage.viewedPairs)} product pairs`} />
+        <StatCard label="Bought-Together Updated" value={computed.affinityAt ? formatDateTime(computed.affinityAt) : "—"} icon={Sparkles} tone="neutral" hint="Rebuilt every 15 minutes" />
+        <StatCard label="Viewed-Together Updated" value={computed.coviewsAt ? formatDateTime(computed.coviewsAt) : "—"} icon={Sparkles} tone="neutral" hint="Rebuilt every 15 minutes" />
+      </StatGrid>
+) },
+        ]}
+      />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Route, UserRound } from "lucide-react";
+import { Lightbulb, Route, UserRound, X } from "lucide-react";
 import { loadAnalytics } from "@/lib/services/admin/analytics";
 import { formatDate, formatINR, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -8,7 +8,9 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { BarChart } from "@/components/charts/charts";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
-import { AnalyticsLoadState, AxisFrame, Tip, analyticsPage } from "@/components/admin/analytics/analytics-parts";
+import { AnalyticsLoadState, AxisFrame, analyticsPage } from "@/components/admin/analytics/analytics-parts";
+import { Insight } from "@/components/admin/analytics/kpi-tiles";
+import { SectionTabs } from "@/components/admin/analytics/section-tabs";
 
 export const metadata = { title: "Customer Segments" };
 
@@ -59,102 +61,184 @@ export default async function AnalyticsCustomersPage({ searchParams }) {
   const { totalCustomers, computedAt, segments, scoreDistribution, customers, filter } = result.data;
   const labelOf = Object.fromEntries(segments.map((s) => [s.key, s.label]));
   const active = filter.segment;
+  const activeSeg = segments.find((s) => s.key === active);
+  const totalSeg = segments.reduce((t, s) => t + s.customers, 0) || 1;
+
   return (
     <>
       {page.header(null)}
-      <p className="mb-3 text-xs text-ink-muted">
-        {formatNumber(totalCustomers)} customers scored{computedAt ? `, updated ${formatDate(computedAt)}` : ""}. Select a segment to filter the list.
-      </p>
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+        <span>
+          <b className="text-ink tabular">{formatNumber(totalCustomers)}</b> customers scored{computedAt ? `, updated ${formatDate(computedAt)}` : ""}. Click a segment to see its customers.
+        </span>
+        {active && (
+          <Link href={href(null, filter.sort)} scroll={false} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 font-medium text-ink-soft hover:text-ink">
+            {labelOf[active]} <X className="size-3" aria-label="Show all segments" />
+          </Link>
+        )}
+      </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         {segments.map((s) => {
           const on = active === s.key;
+          const share = Math.round((s.customers / totalSeg) * 100);
           return (
             <Link
               key={s.key}
               href={href(on ? null : s.key, filter.sort)}
               scroll={false}
               aria-pressed={on}
-              className={cn("block min-w-0 rounded-xl border bg-surface p-3.5 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-line-strong", on ? "border-brand-600 ring-2 ring-brand-600" : "border-line")}
+              title={s.rule}
+              className={cn(
+                "block min-w-0 rounded-xl border bg-surface p-3 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-line-strong",
+                on ? "border-brand-600 ring-2 ring-brand-600" : "border-line",
+                active && !on && "opacity-60 hover:opacity-100",
+              )}
             >
               <div className="flex items-center justify-between gap-2">
                 <Badge tone={TONES[s.key]}>{s.label}</Badge>
-                {s.rtoRisk > 0 && <span className="text-[11px] text-danger-ink">{formatNumber(s.rtoRisk)} RTO risk</span>}
+                <span className="text-xs text-ink-muted tabular">{share}%</span>
               </div>
-              <p className="mt-2 text-[22px] font-bold tracking-tight text-ink tabular">{formatNumber(s.customers)}</p>
-              <p className="text-xs text-ink-muted">
+              <p className="mt-2 text-xl font-bold tracking-tight text-ink tabular sm:text-[22px]">{formatNumber(s.customers)}</p>
+              <p className="mt-1.5 truncate text-xs text-ink-muted">
                 {formatINR(s.revenue, { compact: true })} · Avg score {s.avgScore ?? "—"}
               </p>
-              <p className="mt-1 text-[11px] leading-snug text-ink-muted">{s.rule}</p>
+              {s.rtoRisk > 0 && <p className="text-[11px] text-danger-ink">{formatNumber(s.rtoRisk)} RTO risk</p>}
             </Link>
           );
         })}
       </div>
 
-      <Card className="mt-4">
-        <CardHeader
-          title={active ? `${labelOf[active]} Customers` : "Top Customers"}
-          description="Top 500. Phone numbers and emails are not shown."
-          actions={
-            <div className="ba-btn-row flex flex-wrap items-center gap-1" role="group" aria-label="Sort by">
-              <span className="ba-row-full mr-1 text-xs text-ink-muted">Sort by</span>
-              {SORTS.map((s) => {
-                const on = (filter.sort ?? "score") === s.value;
-                return (
-                  <ButtonLink key={s.value} href={href(active, s.value)} scroll={false} size="xs" variant={on ? "primary" : "outline"} aria-pressed={on}>
-                    {s.label}
-                  </ButtonLink>
-                );
-              })}
-            </div>
-          }
-        />
-        <MiniTable selectable remember={false} columnsButton
-          columns={[
-            { key: "name", label: "Customer Name", render: (r) => r.name || "—", exportValue: (r) => r.name || "" },
-            { key: "customerId", label: "Customer ID" },
-            { key: "segment", label: "Customer Segment", render: (r) => <Badge tone={TONES[r.segment]}>{labelOf[r.segment] ?? r.segment}</Badge>, exportValue: (r) => labelOf[r.segment] ?? r.segment },
-            { key: "score", label: "Engagement Score (0–100)", render: (r) => formatNumber(r.score) },
-            { key: "rfm", label: "RFM Score (Recency · Frequency · Spend)", render: (r) => r.rfm ?? "—" },
-            { key: "orders", label: "Total Orders", render: (r) => formatNumber(r.orders) },
-            { key: "revenue", label: "Total Spend (₹)", render: (r) => formatINR(r.revenue) },
-            { key: "lastOrderAt", label: "Last Order Date", render: (r) => (r.lastOrderAt ? `${formatDate(r.lastOrderAt)} (${formatNumber(r.recencyDays)} days ago)` : "—"), exportValue: (r) => r.lastOrderAt ?? "" },
-            { key: "rtoOrders", label: "Returned to Origin (RTO)", render: (r) => (r.rtoRisk ? <span className="font-medium text-danger-ink">{formatNumber(r.rtoOrders)} · High risk</span> : formatNumber(r.rtoOrders)), exportValue: (r) => r.rtoOrders },
-            {
-              key: "view",
-              label: "Action",
-              export: false,
-              render: (r) => (
-                <span className="flex flex-wrap items-center gap-1.5">
-                  <ButtonLink href={`/admin/analytics/visitors/${encodeURIComponent(r.customerId)}`} variant="outline" size="xs" title="See this customer's visits, actions and orders">
-                    <Route className="size-3.5" aria-hidden />
-                    Journey
-                  </ButtonLink>
-                  {r.appUserId && (
-                    <ButtonLink href={`/admin/customers/${r.appUserId}`} variant="ghost" size="xs" title="Open customer details">
-                      <UserRound className="size-3.5" aria-hidden />
-                      View
-                    </ButtonLink>
-                  )}
-                </span>
-              ),
-            },
-          ]}
-          rows={customers.map((c) => ({ id: c.customerId, ...c }))}
-          empty="No customers in this segment."
-          exportName={page.exportable ? `customers-${active ?? "top"}` : undefined}
-        />
-        {active && <Tip>{SEGMENT_ACTIONS[active]}</Tip>}
-      </Card>
+      {activeSeg && (
+        <div className="mt-3">
+          <Insight icon={Lightbulb} tone="info" title={`What to do with ${activeSeg.label} customers`}>
+            {SEGMENT_ACTIONS[active]} <span className="text-ink-muted">({activeSeg.rule})</span>
+          </Insight>
+        </div>
+      )}
 
-      <Card className="mt-4">
-        <CardHeader title="Engagement Score Distribution" description="How many customers fall in each score band. Score 0–100 = purchase behaviour (RFM, up to 70) + website activity in the last 30 days (up to 30)." />
-        <CardBody>
-          <AxisFrame y="Number of Customers" x="Engagement Score Band (0 = least engaged, 100 = most engaged)">
-            <BarChart data={scoreDistribution.map((d) => ({ label: d.range, customers: d.customers }))} series={[{ key: "customers", label: "Customers", color: "#3b82f6" }]} label="Customers by engagement score" empty="No customers scored yet." />
-          </AxisFrame>
-        </CardBody>
-      </Card>
+      <SectionTabs
+        tabs={[
+          {
+            key: "list",
+            label: active ? `${labelOf[active]} Customers` : "Top Customers",
+            count: customers.length,
+            content: (
+              <Card>
+                <CardHeader
+                  title={active ? `${labelOf[active]} Customers` : "Top Customers"}
+                  description="Top 500. Click a name to open their AI profile."
+                  actions={
+                    <div className="ba-btn-row flex flex-wrap items-center gap-1" role="group" aria-label="Sort by">
+                      <span className="ba-row-full mr-1 text-xs text-ink-muted">Sort by</span>
+                      {SORTS.map((s) => {
+                        const on = (filter.sort ?? "score") === s.value;
+                        return (
+                          <ButtonLink key={s.value} href={href(active, s.value)} scroll={false} size="xs" variant={on ? "primary" : "outline"} aria-pressed={on}>
+                            {s.label}
+                          </ButtonLink>
+                        );
+                      })}
+                    </div>
+                  }
+                />
+                <MiniTable
+                  selectable
+                  remember={false}
+                  columnsButton
+                  columns={[
+                    {
+                      key: "name",
+                      label: "Customer Name",
+                      render: (r) => (
+                        <Link href={`/admin/analytics/predictions/customer/${encodeURIComponent(r.customerId)}`} className="font-medium text-brand-700 hover:underline" title="Open this customer's AI profile">
+                          {r.name || r.customerId}
+                        </Link>
+                      ),
+                      exportValue: (r) => r.name || "",
+                    },
+                    { key: "segment", label: "Segment", render: (r) => <Badge tone={TONES[r.segment]}>{labelOf[r.segment] ?? r.segment}</Badge>, exportValue: (r) => labelOf[r.segment] ?? r.segment },
+                    {
+                      key: "score",
+                      label: "Engagement Score",
+                      render: (r) => formatNumber(r.score),
+                      exportValue: (r) => r.score,
+                    },
+                    { key: "rfm", label: "RFM (Recency · Frequency · Spend)", render: (r) => r.rfm ?? "—" },
+                    { key: "orders", label: "Orders", render: (r) => formatNumber(r.orders) },
+                    { key: "revenue", label: "Total Spend", render: (r) => formatINR(r.revenue) },
+                    { key: "lastOrderAt", label: "Last Order", render: (r) => (r.lastOrderAt ? `${formatDate(r.lastOrderAt)} (${formatNumber(r.recencyDays)} d ago)` : "—"), exportValue: (r) => r.lastOrderAt ?? "" },
+                    { key: "rtoOrders", label: "RTO Orders", render: (r) => (r.rtoRisk ? <Badge tone="danger">{formatNumber(r.rtoOrders)} · High risk</Badge> : formatNumber(r.rtoOrders)), exportValue: (r) => r.rtoOrders },
+                    { key: "customerId", label: "Customer ID", render: (r) => <span className="font-mono text-xs">{r.customerId}</span>, exportValue: (r) => r.customerId },
+                    {
+                      key: "view",
+                      label: "Actions",
+                      export: false,
+                      render: (r) => (
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <ButtonLink href={`/admin/analytics/visitors/${encodeURIComponent(r.customerId)}`} variant="outline" size="xs" title="See this customer's visits, actions and orders">
+                            <Route className="size-3.5" aria-hidden />
+                            Journey
+                          </ButtonLink>
+                          {r.appUserId && (
+                            <ButtonLink href={`/admin/customers/${r.appUserId}`} variant="ghost" size="xs" title="Open customer details">
+                              <UserRound className="size-3.5" aria-hidden />
+                              Details
+                            </ButtonLink>
+                          )}
+                        </span>
+                      ),
+                    },
+                  ]}
+                  rows={customers.map((c) => ({ id: c.customerId, ...c }))}
+                  empty="No customers in this segment."
+                  exportName={page.exportable ? `customers-${active ?? "top"}` : undefined}
+                />
+              </Card>
+            ),
+          },
+          {
+            key: "scores",
+            label: "Score Distribution",
+            content: (
+              <Card>
+                <CardHeader title="Engagement Score Distribution" description="How many customers fall in each score band. Score 0–100 = purchase behaviour (RFM, up to 70) + website activity in the last 30 days (up to 30)." />
+                <CardBody>
+                  <AxisFrame y="Number of Customers" x="Engagement Score Band (0 = least engaged, 100 = most engaged)">
+                    <BarChart data={scoreDistribution.map((d) => ({ label: d.range, customers: d.customers }))} series={[{ key: "customers", label: "Customers", color: "#3b82f6" }]} label="Customers by engagement score" empty="No customers scored yet." />
+                  </AxisFrame>
+                </CardBody>
+              </Card>
+            ),
+          },
+          {
+            key: "rules",
+            label: "Segment Rules",
+            count: segments.length,
+            content: (
+              <Card>
+                <CardHeader title="How customers are grouped" description="The first rule that matches decides the segment. Refreshed every 15 minutes." />
+                <CardBody>
+                  <ul className="grid gap-2 sm:grid-cols-2">
+                    {segments.map((s) => (
+                      <li key={s.key} className="rounded-lg border border-line p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <Badge tone={TONES[s.key]}>{s.label}</Badge>
+                          <Link href={href(s.key, filter.sort)} scroll={false} className="text-xs font-medium text-brand-700 hover:underline">
+                            {formatNumber(s.customers)} customers →
+                          </Link>
+                        </div>
+                        <p className="mt-1.5 text-sm text-ink">{s.rule}</p>
+                        <p className="mt-0.5 text-xs text-ink-muted">{SEGMENT_ACTIONS[s.key]}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </CardBody>
+              </Card>
+            ),
+          },
+        ]}
+      />
     </>
   );
 }
