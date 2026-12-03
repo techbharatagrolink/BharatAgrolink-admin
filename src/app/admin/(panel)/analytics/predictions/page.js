@@ -30,10 +30,13 @@ function ModelCard({ run, unit, children }) {
   return (
     <Card className="mb-4">
       <CardHeader
-        title="How reliable is this?"
+        title={good && good.trainRows == null ? "About this list" : "How reliable is this?"}
         description={
           good
-            ? `Model ${good.version} · trained ${formatDateTime(good.finishedAt)} on ${formatNumber(good.trainRows)} ${unit} · tested on the newest ${formatNumber(good.testRows)}`
+            ? good.trainRows == null
+              ? // The Sales / Operations teams are not sent the training details: only when the model last ran.
+                `Updated ${formatDateTime(good.finishedAt)} · refreshed every hour`
+              : `Model ${good.version} · trained ${formatDateTime(good.finishedAt)} on ${formatNumber(good.trainRows)} ${unit} · tested on the newest ${formatNumber(good.testRows)}`
             : "The model has not been trained yet."
         }
       />
@@ -73,7 +76,9 @@ export default async function PredictionsPage({ searchParams }) {
   if (page.denied) return page.denied;
 
   // Lists this admin may see: full access both; the Operations team RTO, the Sales team churn (same rule as the API).
-  const models = page.access.full ? ["rto", "churn"] : [...(page.access.operations ? ["rto"] : []), ...(page.access.sales ? ["churn"] : [])];
+  // Both lists for full access and for the Sales / Operations teams (the API leaves out what a team should not see).
+  const models = page.access.any ? ["rto", "churn"] : [];
+  const full = page.access.full;
   const model = models.includes(sp.model) ? sp.model : models[0];
   const band = ["high", "medium", "low"].includes(sp.band) ? sp.band : undefined;
   const open = model === "rto" && sp.open === "1";
@@ -128,11 +133,17 @@ export default async function PredictionsPage({ searchParams }) {
       {run?.lastGood && model === "rto" && (
         <>
           <ModelCard run={run} unit="delivered / RTO orders">
-            <p>
-              On the newest test orders, orders marked <Badge tone="danger">High</Badge> actually came back (RTO) <b>{pct(m?.bands?.high?.actual_rto_rate)}</b> of the time,{" "}
-              <Badge tone="warning">Medium</Badge> <b>{pct(m?.bands?.medium?.actual_rto_rate)}</b> and <Badge tone="success">Low</Badge> <b>{pct(m?.bands?.low?.actual_rto_rate)}</b> (all orders:{" "}
-              {pct(m?.test_rto_rate)}). Accuracy (AUC) {m?.auc ?? "—"}, against {m?.auc_cod_only_baseline ?? "—"} for &ldquo;COD or not&rdquo; alone.
-            </p>
+            {full ? (
+              <p>
+                On the newest test orders, orders marked <Badge tone="danger">High</Badge> actually came back (RTO) <b>{pct(m?.bands?.high?.actual_rto_rate)}</b> of the time,{" "}
+                <Badge tone="warning">Medium</Badge> <b>{pct(m?.bands?.medium?.actual_rto_rate)}</b> and <Badge tone="success">Low</Badge> <b>{pct(m?.bands?.low?.actual_rto_rate)}</b> (all orders:{" "}
+                {pct(m?.test_rto_rate)}). Accuracy (AUC) {m?.auc ?? "—"}, against {m?.auc_cod_only_baseline ?? "—"} for &ldquo;COD or not&rdquo; alone.
+              </p>
+            ) : (
+              <p>
+                The AI&rsquo;s chance that an order comes back undelivered (RTO). Call <Badge tone="danger">High</Badge> risk orders before dispatch, confirm the address, and offer prepaid or a small advance on COD.
+              </p>
+            )}
           </ModelCard>
           <StatGrid className="xl:grid-cols-3">
             {["high", "medium", "low"].map((b) => (
@@ -154,12 +165,18 @@ export default async function PredictionsPage({ searchParams }) {
       {run?.lastGood && model === "churn" && (
         <>
           <ModelCard run={run} unit="customer snapshots">
-            <p>
-              Chance a repeat customer places <b>no order in the next {m?.horizon_days ?? 180} days</b> (one crop season). On the newest test, customers marked{" "}
-              <Badge tone="danger">High</Badge> actually stopped <b>{pct(m?.bands?.high?.actual_churn_rate)}</b> of the time, <Badge tone="warning">Medium</Badge>{" "}
-              <b>{pct(m?.bands?.medium?.actual_churn_rate)}</b> and <Badge tone="success">Low</Badge> <b>{pct(m?.bands?.low?.actual_churn_rate)}</b>. Accuracy (AUC) {m?.auc ?? "—"}. One-time buyers are
-              not scored: see Customer Segments.
-            </p>
+            {full ? (
+              <p>
+                Chance a repeat customer places <b>no order in the next {m?.horizon_days ?? 180} days</b> (one crop season). On the newest test, customers marked{" "}
+                <Badge tone="danger">High</Badge> actually stopped <b>{pct(m?.bands?.high?.actual_churn_rate)}</b> of the time, <Badge tone="warning">Medium</Badge>{" "}
+                <b>{pct(m?.bands?.medium?.actual_churn_rate)}</b> and <Badge tone="success">Low</Badge> <b>{pct(m?.bands?.low?.actual_churn_rate)}</b>. Accuracy (AUC) {m?.auc ?? "—"}. One-time buyers are
+                not scored: see Customer Segments.
+              </p>
+            ) : (
+              <p>
+                The AI&rsquo;s chance that a repeat customer places <b>no order in the next 180 days</b> (one crop season). Reach <Badge tone="danger">High</Badge> risk customers first with a re-order reminder or an offer.
+              </p>
+            )}
           </ModelCard>
           <StatGrid className="xl:grid-cols-3">
             {["high", "medium", "low"].map((b) => (
@@ -271,7 +288,8 @@ export default async function PredictionsPage({ searchParams }) {
                 { key: "probability", label: "Churn Risk", render: (r) => <Badge tone={BAND_TONE[r.band]}>{`${chance(r.probability)} · ${BAND_LABEL[r.band]}`}</Badge>, exportValue: (r) => r.probability },
                 { key: "reasons", label: "Main Reasons", wrap: true, render: (r) => r.reasons.join(" · ") || "—", exportValue: (r) => r.reasons.join("; ") },
                 { key: "orders", label: "Orders", render: (r) => formatNumber(r.orders) },
-                { key: "revenue", label: "Total Spend", render: (r) => formatINR(r.revenue), exportValue: (r) => r.revenue },
+                // Total spend: not sent to the Operations team (the API leaves it out).
+                ...(d.rows.some((r) => r.revenue != null) ? [{ key: "revenue", label: "Total Spend", render: (r) => formatINR(r.revenue), exportValue: (r) => r.revenue }] : []),
                 { key: "lastOrderAt", label: "Last Order", render: (r) => formatDateTime(r.lastOrderAt), exportValue: (r) => r.lastOrderAt },
                 { key: "recencyDays", label: "Days Since Last Order", render: (r) => (r.recencyDays == null ? "—" : formatNumber(r.recencyDays)) },
                 { key: "customerId", label: "Customer ID", render: (r) => <span className="font-mono text-xs">{r.customerId}</span>, exportValue: (r) => r.customerId },
