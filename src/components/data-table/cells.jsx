@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { AlertTriangle, Clock, MessageSquare } from "lucide-react";
-import { StatusBadge } from "@/components/ui/badge";
+import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { StatusDot } from "./status-dot-select";
 import { formatDate, formatDateTime, formatINR, formatNumber, formatPercent, maskMobile } from "@/lib/format";
@@ -205,6 +205,15 @@ export function Cell({ column, row, activeLineId, onPickLine }) {
       <a href={value} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 hover:underline">
         {column.linkLabel || "Open"}
       </a>
+    ) : (
+      <span className="text-ink-muted">—</span>
+    );
+  else if (column.type === "badge")
+    // A fixed tone per value (column.tones), with an optional explanation on hover (column.titleKey).
+    content = value ? (
+      <span title={column.titleKey ? row[column.titleKey] || undefined : undefined}>
+        <Badge tone={column.tones?.[value] ?? "neutral"}>{value}</Badge>
+      </span>
     ) : (
       <span className="text-ink-muted">—</span>
     );

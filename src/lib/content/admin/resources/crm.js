@@ -36,6 +36,8 @@ export const crmResources = {
       { key: "createdAt", label: "Date", type: "datetime", sortable: true },
       { key: "name", label: "Customer", width: 180 },
       { key: "customerType", label: "Customer type" },
+      // acquisition source from tracked visits (utm) or the lead source; hover shows why (API lead-profile.js SOURCE_RULES)
+      { key: "acquisition", label: "Acquired via", type: "badge", titleKey: "acquisitionBasis", tones: { "Meta Ads": "info", "Google Ads": "warning", "Organic Search": "success", Direct: "brand", Referral: "brand", Other: "neutral", Unknown: "neutral" } },
       { key: "mobile", label: "WhatsApp No.", type: "mono" },
       { key: "assignedTo", label: "Agent" },
       { key: "attempts", label: "Call attempts", type: "number", sortable: true },

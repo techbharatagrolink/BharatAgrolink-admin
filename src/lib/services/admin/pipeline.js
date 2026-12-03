@@ -58,6 +58,18 @@ export async function getLead(id, user) {
   }
 }
 
+/** Customer profile modal of the lead sheet (GET /admin/crm/leads/{id}/profile). Null when missing or not the executive's lead. */
+export async function getLeadProfile(id, user) {
+  if (!user?.token) return null;
+  try {
+    const { data } = await api(`admin/crm/leads/${encodeURIComponent(id)}/profile`, { token: user.token });
+    return data ?? null;
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 403)) return null;
+    throw error;
+  }
+}
+
 export async function logLeadActivity(id, input, user) {
   if (!can(user, "crm.leads", "edit")) return { ok: false, message: "You do not have permission to update leads." };
   if (!user?.token) return { ok: false, message: "Your session has expired. Please log in again." };
