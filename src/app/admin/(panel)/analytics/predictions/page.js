@@ -15,15 +15,13 @@ export const metadata = { title: "AI Predictions" };
 const BANDS = ["high", "medium", "low"];
 const BAND_LABEL = { high: "High", medium: "Medium", low: "Low" };
 const BAND_TONE = { high: "danger", medium: "warning", low: "success" };
-/** Colours of the bands in the overview bar, the band cards and the risk bars. */
-const BAND_BAR = { high: "bg-danger", medium: "bg-warning-ink", low: "bg-success-ink" };
 const BAND_SOFT = { high: "border-danger-ink/25 bg-danger-bg", medium: "border-warning-ink/25 bg-warning-bg", low: "border-success-ink/25 bg-success-bg" };
 const BAND_TEXT = { high: "text-danger-ink", medium: "text-warning-ink", low: "text-success-ink" };
 const OUTCOME = { open: ["In progress", "info"], delivered: ["Delivered", "success"], rto: ["RTO", "danger"], cancelled: ["Cancelled", "neutral"] };
 const PAYMENT = { cod: "COD", partial: "Part-paid", prepaid: "Prepaid", online: "Prepaid" };
 const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 // A prediction is never certain: shown between 1% and 99%.
-const chanceNum = (v) => (v == null ? null : Math.min(99, Math.max(1, Math.round(v * 100))));
+const chance = (v) => (v == null ? "—" : `${Math.min(99, Math.max(1, Math.round(v * 100)))}%`);
 /** A customer in either list opens their AI profile (score, RTO and drop-off risk, type, all their data). */
 const profileHref = (id) => `/admin/analytics/predictions/customer/${encodeURIComponent(id)}`;
 
@@ -31,19 +29,6 @@ const LISTS = {
   rto: { title: "RTO Risk", sub: "Orders", icon: ShieldAlert, about: "Which orders are likely to come back undelivered." },
   churn: { title: "Repeat Customer Drop-off Risk", sub: "Customers", icon: UserMinus, about: "Which repeat customers are likely to stop buying." },
 };
-
-/** The risk as "62%" with a short bar in the band's colour. */
-function RiskCell({ value, band }) {
-  const n = chanceNum(value);
-  return (
-    <span className="flex min-w-24 items-center gap-2">
-      <span className={cn("w-9 text-right text-sm font-semibold tabular", BAND_TEXT[band])}>{n == null ? "—" : `${n}%`}</span>
-      <span className="h-1.5 w-14 overflow-hidden rounded-full bg-neutral-bg" aria-hidden>
-        <span className={cn("block h-full rounded-full", BAND_BAR[band])} style={{ width: `${n ?? 0}%` }} />
-      </span>
-    </span>
-  );
-}
 
 /** The first two reasons as chips, the rest as "+N" (all of them on hover). */
 function Reasons({ items }) {
@@ -205,23 +190,9 @@ export default async function PredictionsPage({ searchParams }) {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-sm font-semibold text-ink">Risk overview</h2>
               <span className="text-xs text-ink-muted">
-                {formatNumber(totalScored)} {unitWord} scored{model === "churn" && active ? " · ordered in the last 180 days" : ""} · click a band to filter
+                {formatNumber(totalScored)} {unitWord} scored{model === "churn" && active ? " · ordered in the last 180 days" : ""} · click a card to filter
               </span>
             </div>
-            {totalScored > 0 && (
-              <div className="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-neutral-bg" role="group" aria-label="Share of each risk band">
-                {BANDS.filter((b) => countOf(b) > 0).map((b) => (
-                  <Link
-                    key={b}
-                    href={link({ band: band === b ? "" : b, page: "1" })}
-                    title={`${BAND_LABEL[b]}: ${formatNumber(countOf(b))} (${share(b)}%)`}
-                    aria-label={`${BAND_LABEL[b]} risk: ${formatNumber(countOf(b))} ${unitWord}`}
-                    className={cn("h-full transition-opacity hover:opacity-80", BAND_BAR[b], band && band !== b && "opacity-30")}
-                    style={{ width: `${Math.max(2, (countOf(b) / totalScored) * 100)}%` }}
-                  />
-                ))}
-              </div>
-            )}
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
               {BANDS.map((b) => {
                 const on = band === b;
@@ -354,7 +325,7 @@ export default async function PredictionsPage({ searchParams }) {
                     ),
                     exportValue: (r) => r.orderId,
                   },
-                  { key: "risk", label: "RTO Risk", render: (r) => <RiskCell value={r.risk} band={r.band} />, exportValue: (r) => r.risk },
+                  { key: "risk", label: "RTO Risk", render: (r) => <Badge tone={BAND_TONE[r.band]}>{`${chance(r.risk)} · ${BAND_LABEL[r.band]}`}</Badge>, exportValue: (r) => r.risk },
                   { key: "reasons", label: "Main Reasons", wrap: true, render: (r) => <Reasons items={r.reasons} />, exportValue: (r) => r.reasons.join("; ") },
                   { key: "outcome", label: "Status", render: (r) => <Badge tone={OUTCOME[r.outcome]?.[1] ?? "neutral"}>{OUTCOME[r.outcome]?.[0] ?? r.outcome}</Badge>, exportValue: (r) => OUTCOME[r.outcome]?.[0] ?? r.outcome },
                   {
@@ -395,7 +366,7 @@ export default async function PredictionsPage({ searchParams }) {
                     ),
                     exportValue: (r) => r.customerName || r.customerId,
                   },
-                  { key: "probability", label: "Drop-off Risk", render: (r) => <RiskCell value={r.probability} band={r.band} />, exportValue: (r) => r.probability },
+                  { key: "probability", label: "Drop-off Risk", render: (r) => <Badge tone={BAND_TONE[r.band]}>{`${chance(r.probability)} · ${BAND_LABEL[r.band]}`}</Badge>, exportValue: (r) => r.probability },
                   { key: "reasons", label: "Main Reasons", wrap: true, render: (r) => <Reasons items={r.reasons} />, exportValue: (r) => r.reasons.join("; ") },
                   { key: "orders", label: "Orders", render: (r) => formatNumber(r.orders) },
                   // Total spend: not sent to the Operations team (the API leaves it out).
