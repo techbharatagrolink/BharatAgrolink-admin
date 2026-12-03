@@ -1,11 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { AlertTriangle, Bot, ExternalLink, Info, Leaf, MapPin, MessageCircle, ShieldAlert, ShieldCheck, ShieldQuestion, Sprout, UserRound } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { leadProfileAction } from "@/lib/actions/admin/crm-sheet";
 
 /*
  * CRM Lead Sheet > customer profile modal (task #122). Data: GET /admin/crm/leads/{id}/profile (API lead-profile.js).
@@ -22,29 +24,85 @@ const RISK = {
 };
 const SOURCE_TONE = { meta_ads: "info", google_ads: "warning", organic: "success", direct: "brand", referral: "brand", other: "neutral", unknown: "neutral" };
 
-/** The modal frame: closing goes back to the lead sheet exactly as it was. */
-export function CustomerProfileModal({ leadId, children }) {
-  const router = useRouter();
+const LEAD_LINK = /^\/admin\/crm\/leads\/(\d+)\/?$/;
+
+/**
+ * Put once on the lead sheet. A plain click on a lead (any link to /admin/crm/leads/<id> on the page) opens the
+ * profile modal instead of leaving the sheet: the URL gets ?profile=<id> (shallow, the list is not reloaded),
+ * so filters, page and scroll stay; Close / Esc / browser Back return to the sheet. Ctrl / middle click and
+ * "Open lead page" still open the full Lead Details page.
+ */
+export function LeadProfileLauncher() {
+  const searchParams = useSearchParams();
+  const profileId = searchParams.get("profile");
+  const pushed = useRef(false);
+  const [state, setState] = useState({ id: null, data: null, error: null });
+
+  useEffect(() => {
+    const onClick = (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!link || link.dataset.fullPage !== undefined || link.target === "_blank") return;
+      const url = new URL(link.href, window.location.href);
+      const match = url.origin === window.location.origin ? LEAD_LINK.exec(url.pathname) : null;
+      if (!match) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const params = new URLSearchParams(window.location.search);
+      params.set("profile", match[1]);
+      pushed.current = true;
+      window.history.pushState(null, "", `${window.location.pathname}?${params}`);
+    };
+    // capture phase: runs before the table's Next <Link> handler, which then sees defaultPrevented
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+
+  useEffect(() => {
+    if (!profileId) return;
+    let live = true;
+    leadProfileAction(profileId).then(
+      (res) => live && setState({ id: profileId, data: res.ok ? res.data : null, error: res.ok ? null : res.message || "Could not load the profile." }),
+      (err) => live && setState({ id: profileId, data: null, error: err?.message || "Could not load the profile." }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [profileId]);
+
+  const close = () => {
+    if (pushed.current) {
+      pushed.current = false;
+      window.history.back();
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    params.delete("profile");
+    const qs = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+  };
+
+  if (!profileId) return null;
+  const ready = state.id === profileId;
   return (
     <Dialog
       open
-      onClose={() => router.back()}
+      onClose={close}
       size="2xl"
       title="Customer profile"
-      description={`Lead ${leadId}`}
+      description={`Lead ${profileId}`}
       footer={
         <>
-          {/* a full page load, so the address is not caught by this modal again */}
-          <a href={`/admin/crm/leads/${encodeURIComponent(leadId)}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-brand-700 hover:bg-surface-muted">
+          <a data-full-page href={`/admin/crm/leads/${encodeURIComponent(profileId)}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-brand-700 hover:bg-surface-muted">
             <ExternalLink className="size-4" aria-hidden /> Open lead page
           </a>
-          <button type="button" onClick={() => router.back()} className="inline-flex h-9 items-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700">
+          <button type="button" onClick={close} className="inline-flex h-9 items-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700">
             Close
           </button>
         </>
       }
     >
-      {children}
+      {!ready ? <ProfileSkeleton /> : state.error ? <ProfileError title="Could not load the profile" message={state.error} /> : <ProfileBody data={state.data} />}
     </Dialog>
   );
 }

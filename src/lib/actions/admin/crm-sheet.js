@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { deleteLeadImage, syncAisensy, uploadLeadImage } from "@/lib/services/admin/crm-sheet";
+import { getLeadProfile } from "@/lib/services/admin/pipeline";
 
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
 
@@ -28,4 +29,17 @@ export async function deleteLeadImageAction(id, attachmentId) {
   const result = await deleteLeadImage(id, attachmentId, user);
   if (result.ok) revalidatePath(`/admin/crm/leads/${id}`);
   return result;
+}
+
+/** Customer profile modal of the lead sheet: GET /admin/crm/leads/{id}/profile for the signed-in admin. */
+export async function leadProfileAction(id) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  if (!/^\d+$/.test(String(id ?? ""))) return { ok: false, message: "Invalid lead." };
+  try {
+    const data = await getLeadProfile(String(id), user);
+    return data ? { ok: true, data } : { ok: false, notFound: true, message: "This lead does not exist, or it is assigned to another executive." };
+  } catch (error) {
+    return { ok: false, message: error?.message || "The CRM service did not answer. Try again." };
+  }
 }
