@@ -21,6 +21,19 @@ const exportSheet = (columns, rows) => {
 export const metadata = { title: "Tasks & Team" };
 
 const STATUS_TONE = { PENDING: "neutral", IN_PROGRESS: "info", BLOCKED: "danger", COMPLETED: "success" };
+// Inhouse Management task statuses, as that app names them.
+const INHOUSE_STATUS = {
+  pending: ["Pending", "neutral"],
+  in_progress: ["In progress", "info"],
+  not_tested: ["Not tested", "warning"],
+  pending_transfer: ["Pending transfer", "warning"],
+  submitted: ["Submitted for review", "info"],
+  rejected: ["Rejected", "danger"],
+  failed: ["Failed", "danger"],
+  completed: ["Completed", "success"],
+  cancelled: ["Cancelled", "neutral"],
+  deleted: ["Deleted in Inhouse", "danger"],
+};
 const PRIORITY_TONE = { CRITICAL: "danger", HIGH: "danger", MEDIUM: "warning", LOW: "neutral" };
 const label = (opts, v) => opts.find((o) => o.value === v)?.label ?? v;
 const todayIst = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
@@ -49,6 +62,7 @@ export default async function SeoTasksPage({ searchParams }) {
     );
 
   const list = tasks.data.tasks ?? [];
+  const inhouseOn = Boolean(tasks.data.inhouseConnected);
   const ms = milestones.data?.milestones ?? [];
   const ownerList = Array.isArray(owners.data) ? owners.data : [];
   const today = todayIst();
@@ -100,7 +114,7 @@ export default async function SeoTasksPage({ searchParams }) {
           </form>
           {list.length ? (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-sm">
+              <table className={cn("w-full text-sm", inhouseOn ? "min-w-[940px]" : "min-w-[720px]")}>
                 <thead className="text-left text-xs text-ink-muted">
                   <tr>
                     <th className="px-4 py-2 font-medium">Task</th>
@@ -108,6 +122,7 @@ export default async function SeoTasksPage({ searchParams }) {
                     <th className="px-4 py-2 font-medium">Priority</th>
                     <th className="px-4 py-2 font-medium">Status</th>
                     <th className="px-4 py-2 font-medium">Due</th>
+                    {inhouseOn && <th className="px-4 py-2 font-medium">In Inhouse Management</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line align-top">
@@ -138,6 +153,11 @@ export default async function SeoTasksPage({ searchParams }) {
                           {due ? formatDate(due) : "—"}
                           {overdue && <span className="block">Overdue</span>}
                         </td>
+                        {inhouseOn && (
+                          <td className="min-w-[200px] px-4 py-2.5">
+                            <InhouseState state={t.inhouse} />
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -200,5 +220,34 @@ function FilterSelect({ name, label: text, value, options }) {
         ))}
       </select>
     </label>
+  );
+}
+
+/** The task as it is in Inhouse Management: status, progress bar, subtasks and who is on it. */
+function InhouseState({ state }) {
+  if (!state) return <span className="text-xs text-ink-muted">Not in Inhouse Management</span>;
+  const [statusLabel, tone] = INHOUSE_STATUS[state.status] ?? [state.status, "neutral"];
+  const sub = state.subtasks?.total ? ` · ${state.subtasks.done}/${state.subtasks.total} subtasks` : "";
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-2">
+        <Badge tone={tone}>{statusLabel}</Badge>
+        {state.url ? (
+          <a href={state.url} target="_blank" rel="noopener noreferrer" className="text-xs text-brand-700 hover:underline">
+            #{state.taskId} ↗
+          </a>
+        ) : (
+          <span className="text-xs text-ink-muted">#{state.taskId}</span>
+        )}
+      </div>
+      <div className="flex items-center gap-2">
+        <ProgressBar value={state.progress} label={`Inhouse progress of task ${state.taskId}`} />
+        <span className="shrink-0 text-xs tabular text-ink-soft">{state.progress}%</span>
+      </div>
+      <p className="text-xs text-ink-muted">
+        {state.assignees?.length ? state.assignees.join(", ") : "Nobody assigned"}
+        {sub}
+      </p>
+    </div>
   );
 }
