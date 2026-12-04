@@ -2,7 +2,7 @@ import Link from "next/link";
 import { kpiHref } from "@/lib/content/admin/kpi-links";
 import { checkPermission } from "@/lib/auth/session";
 import { getOperationsTeam } from "@/lib/services/admin/insights";
-import { formatINR, formatNumber } from "@/lib/format";
+import { formatDateTime, formatINR, formatNumber } from "@/lib/format";
 import { Notice, PageHeader, StatCard, StatGrid } from "@/components/ui/page";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +32,7 @@ const STATUS_TONE = { Critical: "danger", Warning: "warning", Good: "success", "
 
 const SHORT_DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 const shortDate = (ymd) => SHORT_DATE.format(new Date(`${ymd}T00:00:00Z`));
+const shortDateYear = (ymd) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${ymd}T00:00:00Z`));
 
 /**
  * Daily trend rows -> chart points: one bar group per day for a month or less, otherwise one per week
@@ -98,6 +99,10 @@ export default async function OperationsTeamPage({ searchParams }) {
   const live = d.live ?? null;
   const q = live?.queue ?? {};
   const per = live?.period ?? {};
+  const work = d.work ?? {};
+  const ih = work.inhouse ?? null;
+  const periodLabel = filters.from === filters.to ? shortDateYear(filters.from) : `${shortDateYear(filters.from)} – ${shortDateYear(filters.to)}`;
+  const agr = work.agreements ?? null;
   const hours = (h) => (h == null ? "—" : h >= 48 ? `${Math.floor(h / 24)} d` : `${h} h`);
 
   return (
@@ -116,6 +121,7 @@ export default async function OperationsTeamPage({ searchParams }) {
         <StatCard label="Open tickets" value={formatNumber(q.openTickets ?? 0)} hint={q.urgentTickets ? `${q.urgentTickets} urgent` : "Support"} tone={q.urgentTickets ? "danger" : "brand"} href="/admin/support" />
         <StatCard label="KYC waiting > 48 h" value={q.kycOverdue == null ? "—" : formatNumber(q.kycOverdue)} hint="Filed, not approved" tone={q.kycOverdue ? "danger" : "brand"} href="/admin/vendors?kyc=Pending" />
         <StatCard label="Out of stock" value={formatNumber(q.outOfStock ?? 0)} hint={q.lowStock ? `${q.lowStock} low / critical` : "Live stock items"} tone={q.outOfStock ? "warning" : "brand"} href="/admin/inventory/stock?status=OUT_OF_STOCK" />
+        {agr ? <StatCard label="Seller agreement signed" value={`${formatNumber(agr.signed)} / ${formatNumber(agr.sellers)}`} hint={`${formatNumber(agr.pending)} not signed · ${agr.signedInPeriod} signed in period`} tone={agr.pending ? "warning" : "success"} href="/admin/vendors/agreements?status=pending" /> : null}
       </StatGrid>
 
       {/* Selected period. */}
@@ -195,6 +201,83 @@ export default async function OperationsTeamPage({ searchParams }) {
             ]}
             rows={(live?.couriers ?? []).map((r) => ({ ...r, id: r.courier }))}
           />
+        </Card>
+      </div>
+
+      {/* Team work: who did what in the admin panel, and the Operation department's Inhouse Management tasks. */}
+      <h2 className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-ink-muted">Team work · {periodLabel}</h2>
+      <p className="-mt-1 mb-2 text-xs text-ink-muted">Open, overdue and today&apos;s KRAs are live right now; completed tasks and admin actions are counted for {periodLabel}.</p>
+      {ih?.available ? (
+        <StatGrid>
+          <StatCard label="Inhouse tasks open" value={formatNumber(ih.totals.open)} hint={ih.totals.submitted ? `${ih.totals.submitted} submitted for approval` : "Operation department"} tone="info" href={ih.tasksUrl} />
+          <StatCard label="Tasks overdue" value={formatNumber(ih.totals.overdue)} hint="Open past their deadline" tone={ih.totals.overdue ? "danger" : "success"} href={ih.tasksUrl} />
+          <StatCard label="Tasks completed" value={formatNumber(ih.totals.completedInPeriod)} hint={ih.totals.completedInPeriod ? `${ih.totals.onTimeInPeriod} by the deadline` : "In the selected period"} tone="success" href={ih.tasksUrl} />
+          <StatCard label="Daily KRAs today" value={ih.totals.kraScheduledToday ? `${ih.totals.kraDoneToday} / ${ih.totals.kraScheduledToday}` : "None set"} hint={ih.totals.kraScheduledToday ? "Submitted / scheduled" : "No KRA schedule today"} tone={ih.totals.kraScheduledToday && ih.totals.kraDoneToday < ih.totals.kraScheduledToday ? "warning" : "brand"} href={ih.kraUrl} />
+          <StatCard label="Admin actions" value={formatNumber(work.activity?.reduce((s, r) => s + r.total, 0) ?? 0)} hint={`${formatNumber(work.activity?.reduce((s, r) => s + r.shipments, 0) ?? 0)} shipments booked`} tone="brand" href={`/admin/audit?from=${filters.from}&to=${filters.to}`} />
+        </StatGrid>
+      ) : (
+        <Notice tone="warning" className="mb-4">
+          Inhouse Management tasks are not shown: {ih?.reason ?? "not connected"}
+        </Notice>
+      )}
+
+      <div className="mt-4 grid gap-4">
+        <Card>
+          <CardHeader title="Team activity" description={`Admin panel actions from ${periodLabel} (audit log). Logins of the same person are combined; "last" is their latest action on any date.`} actions={<Link href="/admin/audit" className="text-small font-medium text-brand-700 hover:underline">Audit log</Link>} />
+          <MiniTable
+            empty="No ops activity recorded in this period."
+            columns={[
+              {
+                key: "name",
+                label: "Person",
+                render: (r) => (
+                  <span>
+                    <Link href={`/admin/audit?q=${encodeURIComponent(r.name)}&from=${filters.from}&to=${filters.to}`} className="font-medium text-brand-700 hover:underline">{r.name}</Link>
+                    <span className="block text-xs text-ink-muted">{r.role}{r.lastActive ? ` · last ${formatDateTime(r.lastActive)}` : ""}</span>
+                  </span>
+                ),
+              },
+              { key: "shipments", label: "Shipments", align: "right", render: (r) => <span title={`${r.shipmentFailures} failed attempts`}>{r.shipments}{r.shipmentFailures ? <span className="text-xs text-danger-ink"> +{r.shipmentFailures} failed</span> : null}</span> },
+              { key: "orders", label: "Orders", align: "right" },
+              { key: "products", label: "Products", align: "right" },
+              { key: "sellers", label: "Sellers / KYC", align: "right" },
+              { key: "support", label: "Support", align: "right" },
+              { key: "payouts", label: "Payouts", align: "right" },
+              { key: "total", label: "Total", align: "right", render: (r) => <span className="font-medium tabular">{r.total}</span> },
+            ]}
+            rows={work.activity ?? []}
+          />
+          {work.idleStaff?.length ? <p className="px-4 pb-3 text-xs text-ink-muted">No admin actions from {periodLabel}: {work.idleStaff.join(", ")}</p> : null}
+        </Card>
+        <Card>
+          <CardHeader title="Inhouse tasks · Operation" description="Live: open tasks, oldest deadline first. Completed = in the selected dates." actions={ih?.available ? <a href={ih.tasksUrl} target="_blank" rel="noreferrer" className="text-small font-medium text-brand-700 hover:underline">Open Inhouse</a> : null} />
+          {ih?.available ? (
+            <>
+              <MiniTable
+                empty="No open tasks."
+                columns={[
+                  { key: "title", label: "Task", render: (r) => <a href={ih.tasksUrl} target="_blank" rel="noreferrer" className="block max-w-72 truncate font-medium text-brand-700 hover:underline" title={r.title}>{r.title}</a> },
+                  { key: "people", label: "Owner", render: (r) => <span className="text-ink-soft">{r.people}</span> },
+                  { key: "priority", label: "Priority", render: (r) => <Badge tone={r.priority === "critical" ? "danger" : r.priority === "high" ? "warning" : "neutral"}>{r.priority}</Badge> },
+                  { key: "deadline", label: "Deadline", align: "right", render: (r) => (r.deadline ? <span className={r.overdue ? "font-medium text-danger-ink" : ""}>{formatDateTime(r.deadline)}</span> : "No deadline") },
+                ]}
+                rows={ih.openTasks}
+              />
+              <MiniTable
+                empty="No one in the Operation department."
+                columns={[
+                  { key: "name", label: "Person", render: (r) => <span><span className="font-medium text-ink">{r.name}</span><span className="block text-xs text-ink-muted">{r.designation}</span></span> },
+                  { key: "open", label: "Open", align: "right" },
+                  { key: "overdue", label: "Overdue", align: "right", render: (r) => <span className={r.overdue ? "font-medium text-danger-ink" : ""}>{r.overdue}</span> },
+                  { key: "completedInPeriod", label: "Completed", align: "right" },
+                  { key: "assigned", label: "All time", align: "right" },
+                ]}
+                rows={ih.members}
+              />
+            </>
+          ) : (
+            <CardBody><p className="text-sm text-ink-muted">{ih?.reason ?? "Inhouse Management is not connected."}</p></CardBody>
+          )}
         </Card>
       </div>
 

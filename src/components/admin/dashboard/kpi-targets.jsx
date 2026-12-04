@@ -3,7 +3,7 @@ import { ProgressBar } from "@/components/ui/page";
 import { kpiHref } from "@/lib/content/admin/kpi-links";
 import { cn } from "@/lib/utils";
 
-/** KPI progress list. `actual` null = nothing to measure in the range ("—"). Each KPI with a known page links to it. */
+/** KPI progress list with its note ("3 of 15 orders"). `actual` null = nothing to measure in the range ("No data"). Each KPI with a known page links to it. */
 export function KpiTargets({ rows }) {
   return (
     <ul className="space-y-3">
@@ -15,7 +15,7 @@ export function KpiTargets({ rows }) {
         const met = hasValue && (lowerIsBetter ? actual <= k.target : actual >= k.target);
         const tone = breached ? "danger" : met ? "brand" : "warning";
         const href = kpiHref(k);
-        const shown = hasValue ? `${actual.toFixed(1)}%` : "—";
+        const shown = hasValue ? `${actual.toFixed(1)}%` : "No data";
         return (
           <li key={k.id}>
             <div className="mb-1 flex justify-between gap-2 text-sm">
@@ -31,6 +31,7 @@ export function KpiTargets({ rows }) {
               </span>
             </div>
             <ProgressBar value={hasValue ? (lowerIsBetter ? Math.max(0, 100 - actual) : actual) : 0} max={100} tone={tone} label={`${k.name}: ${shown}`} />
+            {k.note ? <p className="mt-0.5 text-xs text-ink-muted">{k.note}</p> : null}
           </li>
         );
       })}
