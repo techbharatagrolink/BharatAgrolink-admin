@@ -13,6 +13,7 @@ import { LeadActivityForm } from "@/components/admin/workflows/lead-activity-for
 import { LeadRecordPanels } from "@/components/admin/crm/lead-record-panels";
 import { LeadEngagementCard } from "@/components/admin/crm/lead-engagement-card";
 import { ProfileBody, ProfileError } from "@/components/admin/crm/customer-profile-modal";
+import { LeadEditButton } from "@/components/admin/crm/lead-edit-modal";
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -49,11 +50,14 @@ export default async function LeadDetailPage({ params }) {
           </>
         }
         actions={
-          lead.mobile ? (
+          <>
+          {canEdit && <LeadEditButton leadId={lead.id} />}
+          {lead.mobile ? (
             <Link href={`/admin/crm/customer-360/by-mobile?mobile=${encodeURIComponent(lead.mobile)}`} className="inline-flex h-9 items-center rounded-lg border border-line-strong px-3 text-sm font-medium text-brand-700 hover:bg-surface-muted">
               Customer 360
             </Link>
-          ) : null
+          ) : null}
+          </>
         }
       />
       <div className="grid gap-4 xl:grid-cols-3">

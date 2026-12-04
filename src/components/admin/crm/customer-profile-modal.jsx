@@ -30,6 +30,7 @@ import { Gauge, RISK_ZONES, SCORE_ZONES } from "@/components/charts/gauge";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { leadProfileAction } from "@/lib/actions/admin/crm-sheet";
+import { LeadEditButton } from "@/components/admin/crm/lead-edit-modal";
 
 /*
  * CRM Lead Sheet > customer profile modal (task #122). Data: GET /admin/crm/leads/{id}/profile (API lead-profile.js).
@@ -67,6 +68,7 @@ export function LeadProfileLauncher() {
   const profileId = searchParams.get("profile");
   const pushed = useRef(false);
   const [state, setState] = useState({ id: null, data: null, error: null });
+  const [version, setVersion] = useState(0);  // bumped after "Edit lead" saves, to reload the profile
 
   useEffect(() => {
     const onClick = (event) => {
@@ -133,7 +135,7 @@ export function LeadProfileLauncher() {
     return () => {
       live = false;
     };
-  }, [profileId]);
+  }, [profileId, version]);
 
   const close = () => {
     if (pushed.current) {
@@ -162,6 +164,7 @@ export function LeadProfileLauncher() {
       description={`Lead ${profileId}`}
       footer={
         <>
+          <LeadEditButton leadId={profileId} onSaved={() => setVersion((v) => v + 1)} />
           <a
             data-full-page
             href={`/admin/crm/leads/${encodeURIComponent(profileId)}`}

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { deleteLeadImage, syncAisensy, uploadLeadImage } from "@/lib/services/admin/crm-sheet";
-import { getLeadProfile } from "@/lib/services/admin/pipeline";
+import { getLeadEditForm, getLeadProfile, saveLeadEditForm } from "@/lib/services/admin/pipeline";
 
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
 
@@ -42,4 +42,25 @@ export async function leadProfileAction(id) {
   } catch (error) {
     return { ok: false, message: error?.message || "The CRM service did not answer. Try again." };
   }
+}
+
+/** "Edit CRM Lead" modal: load the form. */
+export async function leadEditFormAction(id) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  if (!/^\d+$/.test(String(id ?? ""))) return { ok: false, message: "Invalid lead." };
+  return getLeadEditForm(String(id), user);
+}
+
+/** "Edit CRM Lead" modal: save, then refresh the sheet and the lead page. */
+export async function saveLeadEditAction(id, values) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  if (!/^\d+$/.test(String(id ?? ""))) return { ok: false, message: "Invalid lead." };
+  const result = await saveLeadEditForm(String(id), values, user);
+  if (result.ok) {
+    revalidatePath("/admin/crm/leads");
+    revalidatePath(`/admin/crm/leads/${id}`);
+  }
+  return result;
 }

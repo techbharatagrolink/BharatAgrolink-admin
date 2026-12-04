@@ -70,6 +70,32 @@ export async function getLeadProfile(id, user) {
   }
 }
 
+/** "Edit CRM Lead" form (GET /admin/crm/leads/{id}/edit): values, dropdown options, website crop suggestions. */
+export async function getLeadEditForm(id, user) {
+  if (!can(user, "crm.leads", "edit")) return { ok: false, message: "You do not have permission to edit leads." };
+  if (!user?.token) return { ok: false, message: "Your session has expired. Please log in again." };
+  try {
+    const { data } = await api(`admin/crm/leads/${encodeURIComponent(id)}/edit`, { token: user.token });
+    return { ok: true, data };
+  } catch (error) {
+    if (error instanceof ApiError) return { ok: false, message: error.status === 404 ? "This lead does not exist, or it is assigned to another executive." : error.message };
+    return { ok: false, message: "The admin API could not load this lead." };
+  }
+}
+
+/** Save "Edit CRM Lead" (PUT /admin/crm/leads/{id}/edit, the PHP save.php). */
+export async function saveLeadEditForm(id, values, user) {
+  if (!can(user, "crm.leads", "edit")) return { ok: false, message: "You do not have permission to edit leads." };
+  if (!user?.token) return { ok: false, message: "Your session has expired. Please log in again." };
+  try {
+    const { data } = await api(`admin/crm/leads/${encodeURIComponent(id)}/edit`, { method: "PUT", token: user.token, body: values });
+    return { ok: true, message: data?.message || "Lead saved." };
+  } catch (error) {
+    if (error instanceof ApiError) return { ok: false, message: error.message, fieldErrors: error.details?.fieldErrors };
+    return { ok: false, message: "The admin API could not save this lead." };
+  }
+}
+
 export async function logLeadActivity(id, input, user) {
   if (!can(user, "crm.leads", "edit")) return { ok: false, message: "You do not have permission to update leads." };
   if (!user?.token) return { ok: false, message: "Your session has expired. Please log in again." };
