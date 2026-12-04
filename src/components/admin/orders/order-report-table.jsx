@@ -197,7 +197,7 @@ function column(key) {
     headerTooltip: LABEL[key],
     headerComponent: ReportHeader,
     width: WIDTH[key] ?? (numeric ? 150 : 170),
-    minWidth: 110,
+    minWidth: 60, // drag wider or narrower from the header edge; the width above is only the starting size
     type: numeric ? "rightAligned" : undefined,
     valueGetter: numeric ? (params) => (params.data[key] == null || params.data[key] === "" ? null : Number(params.data[key])) : undefined,
     cellRenderer: (params) => cell(params.data, key),
