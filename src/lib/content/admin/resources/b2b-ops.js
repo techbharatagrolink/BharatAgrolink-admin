@@ -838,7 +838,7 @@ export const b2bOpsResources = {
     searchFields: ["orderId", "invoice", "vendor", "customer", "awb"],
     filterFields: ["agent", "stage", "slaState"],
     filters: [
-      { key: "agent", label: "Agent", options: agents },
+      { key: "agent", label: "Agent", optionsFrom: "lookup:ops-agent-names" },
       { key: "slaState", label: "SLA", options: ["On track", "At risk", "Breached"] },
     ],
     tabs: { field: "stage", values: ["pending", "processing", "packed", "shipped", "ndr", "rto", "delivered", "cancelled"] },
@@ -854,7 +854,7 @@ export const b2bOpsResources = {
       { key: "value", label: "Value", type: "currency", sortable: true },
       { key: "createdAt", label: "Placed", type: "datetime", sortable: true },
     ],
-    bulkActions: [{ id: "assign", label: "Assign to agent…", permission: "edit", assign: { field: "agent", label: "Assign to agent", options: agents }, confirm: { title: "Assign selected order lines?", description: "The agent sees these lines in their queue." } }],
+    bulkActions: [{ id: "assign", label: "Assign to agent…", permission: "edit", assign: { field: "agent", label: "Assign to agent", optionsFrom: "lookup:ops-agents" }, confirm: { title: "Assign selected order lines?", description: "They move to this person's My Orders at once." } }],
   },
   /** Agent Master card on the setup page (no route of its own; see operations/team/setup/page.js). */
   "operations.agentMaster": {

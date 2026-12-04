@@ -8,6 +8,7 @@ import { adminResources } from "./admin";
 import { parityResources, parityRoutes } from "./parity";
 import { portResources, portRoutes } from "./port";
 import { sellerServiceResources } from "./seller-services";
+import { myOrderResources } from "./my-orders";
 
 const registry = {
   ...coreResources,
@@ -20,6 +21,7 @@ const registry = {
   ...parityResources,
   ...portResources,
   ...sellerServiceResources,
+  ...myOrderResources,
 };
 
 /**
@@ -38,6 +40,7 @@ export const resources = Object.fromEntries(
 /** Admin route → resource key, for routes rendered by the generic page. */
 export const resourceRoutes = {
   "/admin/orders": "orders",
+  "/admin/my-orders": "orders.mine",
   "/admin/products": "products",
   "/admin/products/pending": "products.pending",
   "/admin/vendors": "vendors",

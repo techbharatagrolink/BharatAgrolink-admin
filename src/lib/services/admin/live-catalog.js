@@ -7,6 +7,7 @@ import { portLive, portLivePaths, portPages } from "@/lib/content/admin/resource
  */
 export const LIVE_RESOURCES = {
   orders: { path: "/lists/orders", page: "manage_orders.php", permission: "orders" },
+  "orders.mine": { path: "/lists/my-orders", page: "manage_orders.php", permission: "orders" },
   products: { path: "/lists/products", page: "manage_product.php", permission: "products" },
   inventory: { path: "/inventory", page: "manage_product.php", permission: "products" },
   "inventory.history": { path: "/inventory/movements", page: "manage_product.php", permission: "products" },
@@ -305,6 +306,9 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/operations/rules",
   "/admin/operations/sla",
   "/admin/operations/team",
+  "/admin/operations/team/records",
+  "/admin/my-orders",
+  "/admin/my-orders/records",
   "/admin/operations/team/assignments",
   "/admin/operations/team/agents",
   "/admin/operations/team/setup",

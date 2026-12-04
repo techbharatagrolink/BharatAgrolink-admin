@@ -13,6 +13,8 @@ export const KPI_LINKS = {
   rto_pct: "/admin/orders?status=RTO",
   // Orders not processed yet (no shipment booked) / booked but not yet picked up.
   same_day_process_pct: "/admin/orders?status=Pending",
+  booked_4h_pct: "/admin/operations/team?alert=booking#alerts",
+  agreement_signed_pct: "/admin/vendors/agreements?status=pending",
   pickup_1h_pct: "/admin/orders?status=Pickup",
   delivery_call_24h_pct: "/admin/orders?status=Delivered",
   kyc_approval_24h_pct: "/admin/vendors?kyc=Pending",

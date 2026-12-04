@@ -1,23 +1,20 @@
 import Link from "next/link";
-import { kpiHref } from "@/lib/content/admin/kpi-links";
 import { checkPermission } from "@/lib/auth/session";
-import { getOperationsTeam } from "@/lib/services/admin/insights";
+import { getOperationsCenter, getOperationsTeam } from "@/lib/services/admin/insights";
+import { getOpsSla } from "@/lib/services/admin/ops-sla";
+import { OpsSlaBoard } from "@/components/admin/ops-sla/ops-sla-board";
 import { formatDateTime, formatINR, formatNumber } from "@/lib/format";
 import { Notice, PageHeader, StatCard, StatGrid } from "@/components/ui/page";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/form";
 import { PermissionDenied } from "@/components/ui/states";
 import { BarChart } from "@/components/charts/charts";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
-import { KpiTargets } from "@/components/admin/dashboard/kpi-targets";
-import { cn } from "@/lib/utils";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 
-export const metadata = { title: "Team Dashboard" };
-
-const pctCell = (v, good = 90) => <span className={cn("tabular", v < good - 15 ? "text-danger-ink" : v < good ? "text-warning-ink" : "text-success-ink")}>{v}%</span>;
+export const metadata = { title: "Operations Dashboard" };
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 /** The "Show" choices of the daily trend on operations_team/dashboard.php (default 90 days). */
@@ -28,7 +25,6 @@ const TREND_PERIODS = [
   { value: "180", label: "Last 6 Months" },
   { value: "365", label: "Last 1 Year" },
 ];
-const STATUS_TONE = { Critical: "danger", Warning: "warning", Good: "success", "No data": "neutral" };
 
 const SHORT_DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 const shortDate = (ymd) => SHORT_DATE.format(new Date(`${ymd}T00:00:00Z`));
@@ -56,22 +52,46 @@ function trendPoints(rows = []) {
 const istDate = (date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(date);
 const pct = (v) => `${(Number(v) || 0).toFixed(1)}%`;
 
-/** dashboard.php defaults: last 7 days, trend over the last 90 days. */
+/** Defaults: last 30 days (enough orders for fair percentages), trend over the last 90 days. */
 function filtersFrom(params) {
   const one = (key) => (Array.isArray(params?.[key]) ? params[key][0] : params?.[key]);
-  const from = YMD.test(one("from") ?? "") ? one("from") : istDate(new Date(Date.now() - 7 * 86400000));
+  const from = YMD.test(one("from") ?? "") ? one("from") : istDate(new Date(Date.now() - 29 * 86400000));
   const to = YMD.test(one("to") ?? "") ? one("to") : istDate(new Date());
   const days = TREND_PERIODS.some((p) => p.value === one("days")) ? one("days") : "90";
-  return { from, to, days };
+  const person = /^[\w-]{1,40}$/.test(String(one("person") ?? "")) ? String(one("person")) : "";
+  return { from, to, days, person, alert: String(one("alert") ?? "") };
+}
+
+/** Quick date picks shown as chips above the dashboard (IST dates). */
+function presets() {
+  const today = istDate(new Date());
+  const back = (n) => istDate(new Date(Date.now() - n * 86400000));
+  const monthStart = `${today.slice(0, 8)}01`;
+  const prevMonthEnd = istDate(new Date(Date.parse(`${monthStart}T00:00:00+05:30`) - 86400000));
+  return [
+    { label: "Today", from: today, to: today },
+    { label: "Yesterday", from: back(1), to: back(1) },
+    { label: "Last 7 days", from: back(6), to: today },
+    { label: "This month", from: monthStart, to: today },
+    { label: "Last 30 days", from: back(29), to: today },
+    { label: "Last month", from: `${prevMonthEnd.slice(0, 8)}01`, to: prevMonthEnd },
+    { label: "Last 90 days", from: back(89), to: today },
+  ];
 }
 
 export default async function OperationsTeamPage({ searchParams }) {
   const { user, allowed } = await checkPermission("operations.team");
-  if (!allowed) return (<><PageHeader title="Team Dashboard" /><PermissionDenied module="the operations team" /></>);
+  if (!allowed) return (<><PageHeader title="Operations Dashboard" /><PermissionDenied module="the operations team" /></>);
   const filters = filtersFrom(await searchParams);
-  const header = <PageHeader title="Team Dashboard" description="Live operations work queue, KPIs and courier performance. Every card and KPI opens its records." />;
-  const filterForm = (
-    <form method="get" className="mb-4 grid grid-cols-2 items-end gap-3 rounded-xl border border-line bg-surface p-4 sm:flex sm:flex-wrap">
+  const header = (
+    <PageHeader
+      title="Operations Dashboard"
+      description="Every order from booking to the call after delivery: how fast each stage is, what is late right now, who and what slows orders down, RTO risk and team work. Everything opens its records."
+    />
+  );
+  const filterForm = (people = []) => (
+    <div className="mb-4 rounded-xl border border-line bg-surface p-4">
+    <form method="get" className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
       <div className="col-span-2 min-w-0 space-y-1.5 sm:w-64">
         <span className="block text-small font-medium text-ink-soft">Date range</span>
         {/* Both dates are required here, so the box has no Clear. */}
@@ -83,17 +103,39 @@ export default async function OperationsTeamPage({ searchParams }) {
         </label>
         <Select id="team-days" name="days" defaultValue={filters.days} options={TREND_PERIODS} />
       </div>
+      <div className="col-span-2 min-w-0 space-y-1.5 sm:w-52">
+        <label htmlFor="team-person" className="block text-small font-medium text-ink-soft">
+          Ops person
+        </label>
+        <Select id="team-person" name="person" defaultValue={filters.person} options={[{ value: "", label: "Whole team" }, ...people.map((p) => ({ value: p.id, label: p.name }))]} />
+      </div>
       <Button type="submit" variant="primary" className="col-span-2 sm:col-span-1">
         Load Dashboard
       </Button>
     </form>
+    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+      <span className="mr-1 text-micro font-semibold uppercase tracking-wide text-ink-muted">Quick</span>
+      {presets().map((p) => {
+        const active = p.from === filters.from && p.to === filters.to;
+        const qs = new URLSearchParams({ from: p.from, to: p.to, days: filters.days, ...(filters.person ? { person: filters.person } : {}) });
+        return (
+          <Link
+            key={p.label}
+            href={`/admin/operations/team?${qs}`}
+            className={`rounded-full border px-3 py-1 text-xs font-medium transition ${active ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line text-ink-soft hover:border-line-strong"}`}
+          >
+            {p.label}
+          </Link>
+        );
+      })}
+    </div>
+    </div>
   );
   if (filters.from > filters.to) {
-    return (<>{header}{filterForm}<Notice tone="warning">From date cannot be greater than To date.</Notice></>);
+    return (<>{header}{filterForm()}<Notice tone="warning">From date cannot be greater than To date.</Notice></>);
   }
-  const d = await getOperationsTeam(user, filters);
-  const s = d.stats;
-  const summary = d.summary;
+  const range = { from: filters.from, to: filters.to, days: filters.days };
+  const [d, sla, center] = await Promise.all([getOperationsTeam(user, range), getOpsSla(user, { ...range, person: filters.person }), getOperationsCenter(user).catch(() => null)]);
   const trendLabel = TREND_PERIODS.find((p) => p.value === filters.days).label;
 
   const live = d.live ?? null;
@@ -108,101 +150,44 @@ export default async function OperationsTeamPage({ searchParams }) {
   return (
     <>
       {header}
-      {filterForm}
+      {filterForm(sla.data?.people ?? [])}
 
-      {/* Live work queue: right now, independent of the date range. Every card opens its list. */}
-      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">Work queue · right now</h2>
-      <StatGrid>
-        <StatCard label="To process" value={formatNumber(q.toProcess ?? 0)} hint={q.toProcessOver24h ? `${q.toProcessOver24h} waiting over 24 h` : "No shipment booked yet"} tone={q.toProcessOver24h ? "danger" : "brand"} href="/admin/orders?status=Pending" />
-        <StatCard label="Awaiting pickup" value={formatNumber(q.awaitingPickup ?? 0)} hint={q.awaitingPickupOver24h ? `${q.awaitingPickupOver24h} booked over 24 h ago` : "Booked, courier not collected"} tone={q.awaitingPickupOver24h ? "danger" : "brand"} href="/admin/orders?status=Pickup" />
-        <StatCard label="In transit" value={formatNumber(q.inTransit ?? 0)} tone="info" href="/admin/orders?status=In%20Transit" />
-        <StatCard label="Out for delivery" value={formatNumber(q.outForDelivery ?? 0)} tone="info" href="/admin/orders?status=Out%20for%20Delivery" />
-        <StatCard label="RTO in progress" value={formatNumber(q.rtoActive ?? 0)} tone={q.rtoActive ? "warning" : "brand"} href="/admin/orders?status=RTO" />
-        <StatCard label="Open tickets" value={formatNumber(q.openTickets ?? 0)} hint={q.urgentTickets ? `${q.urgentTickets} urgent` : "Support"} tone={q.urgentTickets ? "danger" : "brand"} href="/admin/support" />
-        <StatCard label="KYC waiting > 48 h" value={q.kycOverdue == null ? "—" : formatNumber(q.kycOverdue)} hint="Filed, not approved" tone={q.kycOverdue ? "danger" : "brand"} href="/admin/vendors?kyc=Pending" />
-        <StatCard label="Out of stock" value={formatNumber(q.outOfStock ?? 0)} hint={q.lowStock ? `${q.lowStock} low / critical` : "Live stock items"} tone={q.outOfStock ? "warning" : "brand"} href="/admin/inventory/stock?status=OUT_OF_STOCK" />
-        {agr ? <StatCard label="Seller agreement signed" value={`${formatNumber(agr.signed)} / ${formatNumber(agr.sellers)}`} hint={`${formatNumber(agr.pending)} not signed · ${agr.signedInPeriod} signed in period`} tone={agr.pending ? "warning" : "success"} href="/admin/vendors/agreements?status=pending" /> : null}
-      </StatGrid>
+      {sla.data && filters.person ? (
+        <Notice tone="info" className="mb-4">
+          Showing only the orders assigned to {sla.data.people?.find((p) => p.id === filters.person)?.name ?? "this person"} (what they see on My Orders). Seller and support KPIs are team-wide and hidden here; the sections below the board stay team-wide.
+        </Notice>
+      ) : null}
+      {sla.data ? (
+        <OpsSlaBoard data={sla.data} basePath="/admin/operations/team" query={{ from: filters.from, to: filters.to, days: filters.days, ...(filters.person ? { person: filters.person } : {}) }} activeAlert={filters.alert} owner={filters.person ? sla.data.people?.find((p) => p.id === filters.person)?.name ?? "This person" : ""} />
+      ) : (
+        <Notice tone="warning">The SLA dashboard could not be loaded: {sla.error}</Notice>
+      )}
 
       {/* Selected period. */}
-      <h2 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-ink-muted">Selected period</h2>
+      <h2 className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-ink-muted">Selected period · {periodLabel}</h2>
       <StatGrid>
         <StatCard label="Orders placed" value={formatNumber(per.placed ?? 0)} href={`/admin/orders?from=${filters.from}&to=${filters.to}`} />
         <StatCard label="Delivered" value={formatNumber(per.delivered ?? 0)} hint={per.deliveryRate == null ? "No closed orders" : `${pct(per.deliveryRate)} of closed orders`} tone="success" href={`/admin/orders?status=Delivered&dateOn=delivered&from=${filters.from}&to=${filters.to}`} />
         <StatCard label="RTO" value={formatNumber(per.rto ?? 0)} hint={per.rtoRate == null ? "No closed orders" : `${pct(per.rtoRate)} RTO rate`} tone={per.rtoRate > 18 ? "danger" : "warning"} href={`/admin/orders?status=RTO&dateOn=rto&from=${filters.from}&to=${filters.to}`} />
         <StatCard label="Revenue delivered" value={formatINR(per.revenue ?? 0)} hint="Delivered in the period" href={`/admin/orders?status=Delivered&dateOn=delivered&from=${filters.from}&to=${filters.to}`} />
-        <StatCard label="KPI achievement" value={pct(summary.kpiAchievement.pct)} hint={summary.kpiAchievement.label} tone="info" href="/admin/operations/team/setup" />
         <StatCard label="Weight disputes" value={formatNumber(per.weightDisputes ?? 0)} hint={per.weightDisputeExtra ? `${formatINR(per.weightDisputeExtra)} extra charged` : "Raised in the period"} tone={per.weightDisputes ? "warning" : "brand"} href="/admin/shipping/weight-discrepancy" />
       </StatGrid>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
-          <CardHeader title="Needs attention now" description={`Oldest orders waiting on the team (orders from the last ${live?.windowDays ?? 60} days)`} />
+      {center?.escalations?.length ? (
+        <Card className="mt-4">
+          <CardHeader title="Open escalations" description="Raised on NDR & Escalations and still open" actions={<Link href="/admin/operations/ndr" className="text-small font-medium text-brand-700 hover:underline">NDR & escalations</Link>} />
           <MiniTable
-            empty="Nothing waiting: every order is booked and picked up."
             columns={[
-              { key: "orderId", label: "Order", render: (r) => <Link href={`/admin/orders/${encodeURIComponent(r.orderId)}`} className="font-mono text-xs text-brand-700 hover:underline">{r.orderId}</Link> },
-              { key: "stage", label: "Stage", render: (r) => <Badge tone={r.stage === "To process" ? "warning" : "info"}>{r.stage}</Badge> },
-              { key: "action", label: "Next step" },
-              { key: "hours", label: "Waiting", align: "right", render: (r) => <span className={cn("tabular", r.hours >= 24 ? "font-medium text-danger-ink" : "text-ink")}>{hours(r.hours)}</span> },
-              { key: "seller", label: "Seller", render: (r) => <span className="text-ink-soft">{r.seller || "—"}</span> },
-              { key: "courier", label: "Courier", render: (r) => <span className="text-ink-soft">{r.courier || "—"}</span> },
+              { key: "title", label: "Escalation", render: (r) => <span className="block max-w-56 truncate font-medium text-ink">{r.title}</span> },
+              { key: "orderId", label: "Order", render: (r) => <Link href={`/admin/orders/${r.orderId}`} className="font-mono text-xs text-brand-700 hover:underline">{r.orderId}</Link> },
+              { key: "severity", label: "Severity", render: (r) => <StatusBadge status={r.severity} /> },
+              { key: "owner", label: "Owner" },
+              { key: "firstSeenAt", label: "Since", render: (r) => formatDateTime(r.firstSeenAt) },
             ]}
-            rows={(live?.worklist ?? []).map((r) => ({ ...r, id: `${r.stage}-${r.orderId}` }))}
+            rows={center.escalations}
           />
         </Card>
-        <Card>
-          <CardHeader title="Team KPI targets" actions={<Link href="/admin/operations/team/setup" className="text-small font-medium text-brand-700 hover:underline">Setup</Link>} />
-          <CardBody><KpiTargets rows={d.kpiTargets} /></CardBody>
-        </Card>
-      </div>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader title="KPI health" description="Selected period · red below the red line" />
-          <MiniTable
-            empty="No KPI targets are configured."
-            columns={[
-              {
-                key: "name",
-                label: "Metric",
-                render: (r) => (
-                  <span>
-                    {kpiHref(r) ? (
-                      <Link href={kpiHref(r)} className="font-medium text-brand-700 hover:underline">
-                        {r.name}
-                      </Link>
-                    ) : (
-                      <span className="font-medium text-ink">{r.name}</span>
-                    )}
-                    {r.note && <span className="block text-xs text-ink-muted">{r.note}</span>}
-                  </span>
-                ),
-              },
-              { key: "actual", label: "Actual", align: "right", render: (r) => (r.actual == null ? "—" : pct(r.actual)) },
-              { key: "target", label: "Target", align: "right", render: (r) => pct(r.target) },
-              { key: "kri", label: "Red line", align: "right", render: (r) => pct(r.kri) },
-              { key: "status", label: "Status", render: (r) => <Badge tone={STATUS_TONE[r.status]}>{r.status}</Badge> },
-            ]}
-            rows={d.kpiHealth}
-          />
-        </Card>
-        <Card>
-          <CardHeader title="Courier performance" description="Orders created in the selected period" actions={<Link href="/admin/shipping/delhivery" className="text-small font-medium text-brand-700 hover:underline">Courier orders</Link>} />
-          <MiniTable
-            empty={`No orders were created between ${filters.from} and ${filters.to}. Pick a wider date range.`}
-            columns={[
-              { key: "courier", label: "Courier", render: (r) => <span className="font-medium text-ink">{r.courier}</span> },
-              { key: "orders", label: "Orders", align: "right" },
-              { key: "delivered", label: "Delivered", align: "right" },
-              { key: "rto", label: "RTO", align: "right", render: (r) => <span className={r.rto ? "text-danger-ink" : ""}>{r.rto}</span> },
-              { key: "rtoRate", label: "RTO %", align: "right", render: (r) => (r.rtoRate == null ? "—" : <span className={cn("tabular", r.rtoRate > 18 ? "font-medium text-danger-ink" : "text-ink")}>{pct(r.rtoRate)}</span>) },
-              { key: "avgDays", label: "Avg days to deliver", align: "right", render: (r) => (r.avgDays == null ? "—" : `${r.avgDays} d`) },
-            ]}
-            rows={(live?.couriers ?? []).map((r) => ({ ...r, id: r.courier }))}
-          />
-        </Card>
-      </div>
+      ) : null}
 
       {/* Team work: who did what in the admin panel, and the Operation department's Inhouse Management tasks. */}
       <h2 className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-ink-muted">Team work · {periodLabel}</h2>
@@ -222,6 +207,7 @@ export default async function OperationsTeamPage({ searchParams }) {
       )}
 
       <div className="mt-4 grid gap-4">
+        {work.activity?.length ? (
         <Card>
           <CardHeader title="Team activity" description={`Admin panel actions from ${periodLabel} (audit log). Logins of the same person are combined; "last" is their latest action on any date.`} actions={<Link href="/admin/audit" className="text-small font-medium text-brand-700 hover:underline">Audit log</Link>} />
           <MiniTable
@@ -249,6 +235,13 @@ export default async function OperationsTeamPage({ searchParams }) {
           />
           {work.idleStaff?.length ? <p className="px-4 pb-3 text-xs text-ink-muted">No admin actions from {periodLabel}: {work.idleStaff.join(", ")}</p> : null}
         </Card>
+        ) : (
+          <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-soft">
+            Team activity: no admin panel actions by the ops team in {periodLabel}
+            {work.idleStaff?.length ? ` (${work.idleStaff.join(", ")})` : ""}.{" "}
+            <Link href="/admin/audit" className="font-medium text-brand-700 hover:underline">Audit log</Link>
+          </p>
+        )}
         <Card>
           <CardHeader title="Inhouse tasks · Operation" description="Live: open tasks, oldest deadline first. Completed = in the selected dates." actions={ih?.available ? <a href={ih.tasksUrl} target="_blank" rel="noreferrer" className="text-small font-medium text-brand-700 hover:underline">Open Inhouse</a> : null} />
           {ih?.available ? (
@@ -302,32 +295,6 @@ export default async function OperationsTeamPage({ searchParams }) {
         </CardBody>
       </Card>
 
-      {/* Agent assignments stopped on 21 Oct 2026: show the agent table only when the period has assignments. */}
-      {d.assignmentsInRange ? (
-        <Card className="mt-4">
-          <CardHeader title="Agent performance" actions={<Link href="/admin/operations/team/agents" className="text-small font-medium text-brand-700 hover:underline">Agent-wise report</Link>} />
-          <MiniTable
-            columns={[
-              { key: "name", label: "Agent", render: (r) => <Link href={`/admin/operations/team/assignments?agent=${encodeURIComponent(r.name)}`} className="font-medium text-brand-700 hover:underline">{r.name}</Link> },
-              { key: "assigned", label: "Assigned", align: "right" },
-              { key: "open", label: "Open", align: "right" },
-              { key: "breached", label: "Breached", align: "right", render: (r) => <span className={r.breached ? "font-medium text-danger-ink" : ""}>{r.breached}</span> },
-              { key: "confirmedPct", label: "Confirmed", align: "right", render: (r) => pctCell(r.confirmedPct, 95) },
-              { key: "dispatch24Pct", label: "Dispatch 24h", align: "right", render: (r) => pctCell(r.dispatch24Pct, 95) },
-              { key: "ndrResolutionPct", label: "NDR resolved", align: "right", render: (r) => pctCell(r.ndrResolutionPct, 90) },
-              { key: "escalations", label: "Escalations", align: "right" },
-            ]}
-            rows={d.agents}
-          />
-        </Card>
-      ) : (
-        <Notice tone="info" className="mt-4">
-          No orders were assigned to agents in this period (assignments stopped on 21 Oct 2026), so the per-agent table is hidden.{" "}
-          <Link href="/admin/operations/team/agents" className="font-medium underline">
-            Agent-wise report
-          </Link>
-        </Notice>
-      )}
     </>
   );
 }

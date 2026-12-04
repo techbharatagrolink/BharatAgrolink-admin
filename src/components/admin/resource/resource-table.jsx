@@ -90,9 +90,10 @@ export function ResourceTable({ resourceKey, resource, data, canAdd, rowActions,
   };
 
   const synced = useRef(new Set());
-  const pageKey = resourceKey === "orders" ? (data?.rows ?? []).map((row) => row.id).join("|") : "";
+  const ordersList = resourceKey === "orders" || resourceKey === "orders.mine";
+  const pageKey = ordersList ? (data?.rows ?? []).map((row) => row.id).join("|") : "";
   useEffect(() => {
-    if (resourceKey !== "orders" || !pageKey) return;
+    if (!ordersList || !pageKey) return;
     const pending = (data?.rows ?? [])
       .filter((row) => row?.id && !COURIER_FINAL.has(String(row.status ?? "")))
       .map((row) => String(row.id))
@@ -107,7 +108,7 @@ export function ResourceTable({ resourceKey, resource, data, canAdd, rowActions,
     return () => {
       cancelled = true;
     };
-  }, [resourceKey, pageKey, data, router]);
+  }, [ordersList, pageKey, data, router]);
 
   const formConfig = resource.form;
   return (
