@@ -217,7 +217,7 @@ export function Cell({ column, row, activeLineId, onPickLine }) {
     ) : (
       <span className="text-ink-muted">—</span>
     );
-  else if (column.type === "status") content = <StatusBadge status={value} label={column.labels?.[value]} />;
+  else if (column.type === "status") content = <StatusBadge status={value} label={column.labels?.[value]} tone={column.tones?.[value]} />;
   else if (column.type === "boolean") content = <StatusBadge status={Boolean(value)} label={value ? column.trueLabel || "Yes" : column.falseLabel || "No"} />;
   else if (column.type === "takeRate") {
     const num = Number(value);

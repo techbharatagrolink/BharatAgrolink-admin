@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Select } from "@/components/ui/form";
+import { Field, Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { DataTable } from "@/components/data-table/data-table";
 import { resourceActionAction, resourceExportAction, resourceSaveAction } from "@/lib/actions/admin/resources";
@@ -32,13 +32,19 @@ function AssignDialog({ state, onClose, onDone }) {
             Cancel
           </Button>
           <Button variant="primary" loading={running} disabled={!value} onClick={() => startRunning(() => onDone(value))}>
-            Assign {ids.length}
+            {action.assign.submit ?? `Assign ${ids.length}`}
           </Button>
         </>
       }
     >
-      <Field label={action.assign.label} required>
-        {({ id }) => <Select id={id} value={value} onChange={(e) => setValue(e.target.value)} options={action.assign.options} placeholder="Select…" />}
+      <Field label={action.assign.label} hint={action.assign.hint} required>
+        {({ id }) =>
+          action.assign.type === "datetime" ? (
+            <Input id={id} type="datetime-local" value={value} onChange={(e) => setValue(e.target.value)} />
+          ) : (
+            <Select id={id} value={value} onChange={(e) => setValue(e.target.value)} options={action.assign.options} placeholder="Select…" />
+          )
+        }
       </Field>
     </Dialog>
   );

@@ -36,11 +36,11 @@ export function Badge({ tone, variant, className, children, dot = false }) {
   );
 }
 
-export function StatusBadge({ status, label, className }) {
+export function StatusBadge({ status, label, tone, className }) {
   if (status == null || status === "") return <span className="text-ink-muted">—</span>;
   const text = label ?? (typeof status === "boolean" ? (status ? "Yes" : "No") : String(status).replace(/_/g, " "));
   return (
-    <Badge tone={statusTone(status)} dot className={className}>
+    <Badge tone={tone || statusTone(status)} dot className={className}>
       {text}
     </Badge>
   );

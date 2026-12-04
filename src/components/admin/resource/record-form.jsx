@@ -20,6 +20,7 @@ function initialValues(fields, record, query) {
     else if (field.type === "file") values[field.name] = null;
     else if (raw == null) values[field.name] = field.default != null && !record ? String(field.default) : "";
     else if (field.type === "date") values[field.name] = String(raw).slice(0, 10);
+    else if (field.type === "datetime") values[field.name] = String(raw).replace(" ", "T").slice(0, 16);
     else values[field.name] = String(raw);
   }
   return values;
@@ -158,7 +159,7 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
                 return (
                   <Input
                     {...common}
-                    type={field.type === "number" ? "number" : field.type === "date" ? "date" : field.type === "month" ? "month" : field.type === "email" ? "email" : field.type === "password" ? "password" : "text"}
+                    type={field.type === "number" ? "number" : field.type === "date" ? "date" : field.type === "datetime" ? "datetime-local" : field.type === "month" ? "month" : field.type === "email" ? "email" : field.type === "password" ? "password" : "text"}
                     inputMode={field.type === "number" ? "decimal" : undefined}
                     min={field.min}
                     max={field.max}
