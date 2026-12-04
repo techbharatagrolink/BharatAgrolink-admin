@@ -23,7 +23,7 @@ export const crmResources = {
         // channels first; "WhatsApp (AiSensy)", "Bulk Enquiry" and "Engagement" (also Cart Tracking + Recently Viewed) cover every value they were saved under
         options: ["Krishi Salahkar (AI)", "Krishi Assistant", "WhatsApp (AiSensy)", "Bulk Enquiry", "Meta", "ORGANIC", "Engagement", "Cart Tracking", "Recently Viewed", "Delivered", "IMPORTED", "CRM", "Model Login", "new-landing-page form", "Manual Customer", "AI Call (VAPI)", "Missed Call", "CSV Import"],
       },
-      { key: "assignedTo", label: "Executive", options: execs },
+      { key: "assignedTo", label: "Executive", optionsFrom: "lookup:crm-agents?by=name" },
       // customers of existing leads back on the website after a day or more, not called since (API site-activity.js)
       { key: "cameBack", label: "Came back", options: ["Came back"] },
     ],
@@ -79,7 +79,7 @@ export const crmResources = {
       { id: "hot", label: "Mark Hot", permission: "edit", effect: { set: { priority: "Hot" } }, when: { field: "priority", notIn: ["Hot"] } },
       { id: "notInterested", label: "Mark Not Interested", permission: "edit", tone: "danger", effect: { set: { status: "Not Interested", nextFollowUp: null } }, when: { field: "status", notIn: ["Converted", "Not Interested"] }, confirm: { title: "Close lead as Not Interested?", description: "Follow-ups for this lead will stop." } },
     ],
-    bulkActions: [{ id: "reassign", label: "Reassign…", permission: "edit", assign: { field: "assignedTo", label: "Assign to executive", options: execs }, confirm: { title: "Reassign selected leads?", description: "Leads move to the chosen executive's sheet." } }],
+    bulkActions: [{ id: "reassign", label: "Reassign…", permission: "edit", assign: { field: "assignedTo", label: "Assign to executive", optionsFrom: "lookup:crm-agents" }, confirm: { title: "Reassign selected leads?", description: "Leads move to the chosen executive's sheet." } }],
     form: {
       title: "Add lead",
       fields: [
@@ -105,7 +105,7 @@ export const crmResources = {
     searchFields: ["name", "mobile"],
     filterFields: ["agent", "status", "circle"],
     filters: [
-      { key: "agent", label: "Agent", options: execs },
+      { key: "agent", label: "Agent", optionsFrom: "lookup:crm-agents?by=name" },
       { key: "status", label: "Status", options: ["Call Scheduled", "Call Done", "In Progress", "Requirement Shared", "Order Generated", "Dead", "Done"] },
     ],
     defaultSort: "createdAt:desc",
@@ -175,7 +175,7 @@ export const crmResources = {
     searchFields: ["executive", "farmer", "id"],
     filterFields: ["executive", "grade", "language"],
     filters: [
-      { key: "executive", label: "Executive", options: execs },
+      { key: "executive", label: "Executive", optionsFrom: "lookup:crm-agents?by=name" },
       { key: "grade", label: "Grade", options: ["A", "B", "C", "D"] },
       { key: "language", label: "Language", options: ["hi", "hi-en", "mr", "gu", "bho"] },
     ],
