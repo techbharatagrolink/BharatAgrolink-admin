@@ -25,7 +25,8 @@ import {
 import { Dialog } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { ProgressBar } from "@/components/ui/page";
-import { formatDate, formatDateTime, formatINR } from "@/lib/format";
+import { Gauge, RISK_ZONES, SCORE_ZONES } from "@/components/charts/gauge";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { leadProfileAction } from "@/lib/actions/admin/crm-sheet";
 
@@ -650,73 +651,224 @@ function AreaProfile({ area }) {
   );
 }
 
-const RATING_TONE = {
-  Excellent: "success",
-  Good: "brand",
-  Satisfactory: "warning",
-  Poor: "danger",
-};
 const barTone = (v) =>
   v == null ? "brand" : v <= 25 ? "danger" : v <= 50 ? "warning" : "brand";
 
-/** The customer's behaviour as meters: overall score 0-100 and one meter per behaviour (Score Management formula). */
-function BehaviourScore({ score, hasAccount }) {
-  if (!score) {
+const AI_BAND_TONE = {
+  excellent: "success",
+  good: "brand",
+  fair: "warning",
+  poor: "danger",
+};
+const AI_TYPE_TONE = {
+  guest: "neutral",
+  registered: "info",
+  first_time: "info",
+  repeat: "brand",
+  loyal: "success",
+};
+const AI_RISK_TONE = { high: "danger", medium: "warning", low: "success" };
+const AI_SOURCE = {
+  model: "AI model",
+  history: "From their order history",
+  estimated: "Estimated from their segment",
+};
+const aiPct = (v) =>
+  v == null ? null : Math.min(99, Math.max(1, Math.round(v * 100)));
+
+/** One gauge with its reasons under a "Why?" fold (as on AI Predictions > customer). */
+function MeterCard({ title, gauge, badge, reasons, empty }) {
+  return (
+    <div className="flex min-w-0 flex-col items-center rounded-xl border border-line p-3">
+      {gauge}
+      {badge && <div className="mt-1">{badge}</div>}
+      {(reasons?.length > 0 || empty) && (
+        <details className="mt-2 w-full rounded-lg border border-line px-2.5 py-1.5 text-xs">
+          <summary className="cursor-pointer font-medium text-ink select-none">
+            Why? {title}
+          </summary>
+          {reasons?.length ? (
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-ink-soft">
+              {reasons.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1.5 text-ink-muted">{empty}</p>
+          )}
+        </details>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The customer's behaviour as meters: AI Customer Score (300-900), RTO risk and drop-off risk, exactly as
+ * AI Predictions > customer shows them, plus engagement / RFM. The Score Management breakdown stays under a fold.
+ */
+function AiMeters({ ai, score, hasAccount }) {
+  if (!ai) {
     return (
-      <Section icon={Info} title="Behaviour score">
+      <Section icon={Info} title="Customer behaviour (AI)">
         <p className="text-sm text-ink-muted">
           {hasAccount
-            ? "Score could not be calculated right now."
+            ? "The AI has not scored this customer yet (it scores customers with orders or website activity every night)."
             : "No website account for this mobile, so there is no behaviour to score yet."}
         </p>
+        {score && <ScoreBreakdown score={score} />}
       </Section>
     );
   }
-  const f = score.facts ?? {};
+  const s = ai.score;
+  const h = ai.history;
+  const rtoPct = aiPct(ai.rto.risk);
+  const churnPct = aiPct(ai.churn.risk);
   return (
     <Section
       icon={Info}
-      title="Behaviour score"
-      hint="Same formula as Score Management (0-100)"
+      title="Customer behaviour (AI)"
+      hint="Same meters as AI Predictions"
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-3xl font-semibold text-ink tabular">
-          {Number(score.score).toFixed(0)}
-        </span>
-        <span className="text-sm text-ink-muted">/ 100</span>
-        {score.rating && (
-          <Badge tone={RATING_TONE[score.rating] ?? "neutral"}>
-            {score.rating}
+      <div className="mb-3 flex flex-wrap items-center gap-1.5">
+        <Badge tone={AI_TYPE_TONE[ai.type?.key] ?? "neutral"}>
+          {ai.type?.label}
+        </Badge>
+        {ai.segment && (
+          <Badge tone="neutral">Segment: {ai.segment.label}</Badge>
+        )}
+        {ai.rto.flagged && (
+          <Badge tone="danger">Frequent RTO · prefer prepaid</Badge>
+        )}
+        {h?.engagement != null && (
+          <Badge tone="info">
+            Engagement {h.engagement}/100
+            {h.rfm
+              ? ` · RFM ${h.rfm.r ?? "–"}·${h.rfm.f ?? "–"}·${h.rfm.m ?? "–"}`
+              : ""}
           </Badge>
         )}
-        <div className="min-w-40 flex-1">
-          <ProgressBar
-            value={score.score}
-            tone={barTone(score.score)}
-            label="Behaviour score"
-          />
-        </div>
+        <a
+          data-full-page
+          href={`/admin/analytics/predictions/customer/${encodeURIComponent(ai.customer.id)}`}
+          className="ml-auto text-xs font-medium text-brand-700 hover:underline"
+        >
+          Open AI profile
+        </a>
       </div>
-      <ul className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <MeterCard
+          title="the Customer Score"
+          gauge={
+            <Gauge
+              label="Customer Score"
+              value={s.score}
+              min={s.min}
+              max={s.max}
+              zones={SCORE_ZONES}
+              caption={s.band ? undefined : "Not enough data yet"}
+              captionClassName="text-ink-muted"
+              size={180}
+            />
+          }
+          badge={
+            s.band && (
+              <Badge tone={AI_BAND_TONE[s.band.key] ?? "neutral"}>
+                {s.band.label}
+              </Badge>
+            )
+          }
+          reasons={[
+            "40% delivery reliability (low RTO risk)",
+            "35% likely to order again (low drop-off risk)",
+            "25% engagement (orders and website activity)",
+          ]}
+        />
+        <MeterCard
+          title="this RTO risk"
+          gauge={
+            <Gauge
+              label="RTO Risk"
+              value={rtoPct}
+              min={0}
+              max={100}
+              zones={RISK_ZONES}
+              display={rtoPct == null ? null : `${rtoPct}%`}
+              caption={
+                ai.rto.source
+                  ? AI_SOURCE[ai.rto.source]
+                  : "No delivered or returned orders yet"
+              }
+              captionClassName="text-ink-muted"
+              size={180}
+            />
+          }
+          badge={
+            ai.rto.band && (
+              <Badge tone={AI_RISK_TONE[ai.rto.band]}>
+                {ai.rto.band} RTO risk (latest order)
+              </Badge>
+            )
+          }
+          reasons={ai.rto.reasons}
+          empty={
+            ai.rto.source === "history"
+              ? "Based on how many of their past orders were returned."
+              : "No recent order scored."
+          }
+        />
+        <MeterCard
+          title="this drop-off risk"
+          gauge={
+            <Gauge
+              label="Drop-off Risk"
+              value={churnPct}
+              min={0}
+              max={100}
+              zones={RISK_ZONES}
+              display={churnPct == null ? null : `${churnPct}%`}
+              caption={
+                ai.churn.source
+                  ? AI_SOURCE[ai.churn.source]
+                  : "Not enough history"
+              }
+              captionClassName="text-ink-muted"
+              size={180}
+            />
+          }
+          badge={
+            ai.churn.band && (
+              <Badge tone={AI_RISK_TONE[ai.churn.band]}>
+                {ai.churn.band} drop-off risk
+              </Badge>
+            )
+          }
+          reasons={ai.churn.reasons}
+          empty={
+            ai.churn.source === "estimated"
+              ? "Estimated from their segment (the drop-off model scores repeat customers only)."
+              : "—"
+          }
+        />
+      </div>
+      {score && <ScoreBreakdown score={score} />}
+    </Section>
+  );
+}
+
+/** Score Management (0-100) breakdown, folded: one bar per behaviour. */
+function ScoreBreakdown({ score }) {
+  return (
+    <More
+      title={`Score Management breakdown (${Number(score.score).toFixed(0)}/100${score.rating ? ` · ${score.rating}` : ""})`}
+    >
+      <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
         {score.breakdown.map((m) => (
-          <li key={m.key} className="text-sm">
+          <li key={m.key}>
             <div className="mb-1 flex items-center justify-between gap-2">
-              <span
-                className={cn(
-                  "text-ink-soft",
-                  m.score == null && "text-ink-muted",
-                )}
-              >
+              <span className={cn(m.score == null && "text-ink-muted")}>
                 {m.label}
               </span>
-              <span
-                className="shrink-0 text-xs text-ink-muted tabular"
-                title={
-                  m.score == null
-                    ? undefined
-                    : `${m.score} × ${m.weight}% = ${m.points} pts`
-                }
-              >
+              <span className="tabular text-ink-muted">
                 {m.score == null ? "no data" : `${Math.round(m.score)}/100`}
               </span>
             </div>
@@ -729,20 +881,7 @@ function BehaviourScore({ score, hasAccount }) {
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs text-ink-muted">
-        {[
-          `${f.orders ?? 0} orders`,
-          `LTV ${formatINR(f.lifetimeValue ?? 0)}`,
-          `${f.rtoItems ?? 0} RTO / ${f.cancelledItems ?? 0} cancelled items`,
-          `${f.prepaidOrders ?? 0} prepaid · ${f.partialOrders ?? 0} partial · ${f.codOrders ?? 0} COD`,
-          f.activeMinutes != null
-            ? `${f.activeMinutes} min on site in ${f.windowDays} days`
-            : null,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
-    </Section>
+    </More>
   );
 }
 
@@ -851,7 +990,7 @@ export function ProfileBody({ data, compact = false }) {
       </section>
 
       {/* behaviour meters (same score as Score Management / Customer 360) */}
-      <BehaviourScore score={data.score} hasAccount={p.hasAccount} />
+      <AiMeters ai={data.ai} score={data.score} hasAccount={p.hasAccount} />
 
       {/* 2. risk + source + segments: one line each, details on demand */}
       <div className="grid gap-3 md:grid-cols-2">
