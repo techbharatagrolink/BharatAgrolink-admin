@@ -75,6 +75,7 @@ export const crmResources = {
       { key: "source", label: "Source" },
     ],
     rowActions: [
+      { id: "editLead", label: "Edit lead", permission: "edit", kind: "form", leadEdit: true },
       { id: "hot", label: "Mark Hot", permission: "edit", effect: { set: { priority: "Hot" } }, when: { field: "priority", notIn: ["Hot"] } },
       { id: "notInterested", label: "Mark Not Interested", permission: "edit", tone: "danger", effect: { set: { status: "Not Interested", nextFollowUp: null } }, when: { field: "status", notIn: ["Converted", "Not Interested"] }, confirm: { title: "Close lead as Not Interested?", description: "Follow-ups for this lead will stop." } },
     ],

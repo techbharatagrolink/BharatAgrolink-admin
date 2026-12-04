@@ -35,7 +35,7 @@ export function LeadEditButton({ leadId, label = "Edit lead", variant = "seconda
   );
 }
 
-function LeadEditDialog({ leadId, onClose, onSaved }) {
+export function LeadEditDialog({ leadId, onClose, onSaved }) {
   const router = useRouter();
   const { notify } = useToast();
   const [state, setState] = useState({ loading: true, error: "", data: null });

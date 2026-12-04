@@ -11,6 +11,7 @@ import { DataTable } from "@/components/data-table/data-table";
 import { resourceActionAction, resourceExportAction, resourceSaveAction } from "@/lib/actions/admin/resources";
 import { syncVisibleOrdersAction } from "@/lib/actions/admin/shipping";
 import { RecordFormDrawer } from "./record-form";
+import { LeadEditDialog } from "@/components/admin/crm/lead-edit-modal";
 
 const COURIER_FINAL = new Set(["Delivered", "Cancelled", "Rejected", "Return Accepted", "Return Cancelled", "Return Completed"]);
 
@@ -52,11 +53,13 @@ export function ResourceTable({ resourceKey, resource, data, canAdd, rowActions,
   const { notify } = useToast();
   const [form, setForm] = useState(null);
   const [assign, setAssign] = useState(null);
+  const [leadEdit, setLeadEdit] = useState(null);
 
   const onAction = (actionId, ids, { reason } = {}) => resourceActionAction(resourceKey, actionId, ids, reason ?? "");
 
   const onCustomAction = (action, ids, rows, clearSelection) => {
-    if (action.assign) setAssign({ action, ids, clearSelection });
+    if (action.leadEdit) setLeadEdit(rows[0]?.id ?? ids[0] ?? null);
+    else if (action.assign) setAssign({ action, ids, clearSelection });
     else if (action.kind === "form") setForm({ record: rows[0] ?? null, nonce: Date.now() });
   };
 
@@ -141,6 +144,7 @@ export function ResourceTable({ resourceKey, resource, data, canAdd, rowActions,
           onSubmit={save}
         />
       )}
+      {leadEdit != null && <LeadEditDialog leadId={leadEdit} onClose={() => setLeadEdit(null)} />}
       {assign && <AssignDialog state={assign} onClose={() => setAssign(null)} onDone={runAssign} />}
     </>
   );
