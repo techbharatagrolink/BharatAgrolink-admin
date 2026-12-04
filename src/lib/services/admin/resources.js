@@ -263,7 +263,10 @@ export async function runResourceAction(key, actionId, ids, user, rawReason, raw
   const found = [...(resource.rowActions ?? []), ...(resource.bulkActions ?? [])].find((a) => a.id === actionId && (a.effect || a.assign));
   if (!found) return { ok: false, message: "This action is not available." };
   let action = found;
-  if (found.assign) {
+  if (found.assign?.type === "datetime") {
+    // A date + time picked in the dialog: the API action checks it (e.g. a publish time must be in the future).
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(rawValue ?? ""))) return { ok: false, message: `Choose a date and time for “${found.assign.label}”.` };
+  } else if (found.assign) {
     const options = found.assign.optionsFrom ? await lookupOptions(found.assign.optionsFrom, user) : found.assign.options;
     const raw = String(rawValue ?? "");
     const sep = raw.indexOf("\u001e");
