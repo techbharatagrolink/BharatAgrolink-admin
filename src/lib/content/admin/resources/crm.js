@@ -12,7 +12,7 @@ export const crmResources = {
     api: "GET /api/crm_leads/* → /api/admin/crm/leads",
     search: "Search name, mobile, crop or city",
     searchFields: ["name", "mobile", "crop", "city", "id", "code", "productInterest"],
-    filterFields: ["status", "priority", "source", "assignedTo", "customerType"],
+    filterFields: ["status", "priority", "source", "assignedTo", "customerType", "cameBack"],
     filters: [
       { key: "priority", label: "Priority", options: ["Hot", "Warm", "Cold"] },
       { key: "customerType", label: "Customer type", options: ["Farmer", "Retailer", "Distributor"] },
@@ -24,16 +24,21 @@ export const crmResources = {
         options: ["Krishi Salahkar (AI)", "Krishi Assistant", "WhatsApp (AiSensy)", "Bulk Enquiry", "Meta", "ORGANIC", "Engagement", "Cart Tracking", "Recently Viewed", "Delivered", "IMPORTED", "CRM", "Model Login", "new-landing-page form", "Manual Customer", "AI Call (VAPI)", "Missed Call", "CSV Import"],
       },
       { key: "assignedTo", label: "Executive", options: execs },
+      // customers of existing leads back on the website after a day or more, not called since (API site-activity.js)
+      { key: "cameBack", label: "Came back", options: ["Came back"] },
     ],
     tabs: { field: "status", values: ["New", "Called", "Interested", "Follow Up", "Not Interested", "Converted"] },
     dateField: "createdAt",
     dateRange: "Created",
-    defaultSort: "createdAt:desc",
+    // customers who came back to the website (not called since) first, newest return first; then the newest leads
+    defaultSort: "activity:desc",
     rowHref: "/admin/crm/leads/{id}",
     exportable: true,
     columns: [
       { key: "code", label: "Lead ID", type: "mono", sub: "id" },
       { key: "createdAt", label: "Date", type: "datetime", sortable: true },
+      { key: "cameBack", label: "Came back", type: "badge", titleKey: "cameBackBasis", tones: { "Came back": "warning" } },
+      { key: "lastActiveAt", label: "Last on site", type: "datetime", sortable: true },
       { key: "name", label: "Customer", width: 180 },
       { key: "customerType", label: "Customer type" },
       // acquisition source from tracked visits (utm) or the lead source; hover shows why (API lead-profile.js SOURCE_RULES)

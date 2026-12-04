@@ -9,6 +9,7 @@ import {
   Droplets,
   ExternalLink,
   FlaskConical,
+  History,
   Info,
   Layers,
   Leaf,
@@ -888,6 +889,151 @@ function ScoreBreakdown({ score }) {
 /* ----------------------------- the profile ----------------------------- */
 
 /** `compact`: leaves out recent activity and chats (the Lead Details page already has those cards). */
+/** One website visit (a day): searches, products viewed, cart, orders, crops named. */
+function VisitCard({ title, visit }) {
+  if (!visit) {
+    return (
+      <div className="rounded-lg bg-surface-muted/50 p-3">
+        <p className="text-micro font-medium uppercase tracking-wide text-ink-muted">{title}</p>
+        <p className="mt-1 text-sm text-ink-muted">No earlier visit recorded.</p>
+      </div>
+    );
+  }
+  const rows = [
+    ["Searched", visit.searches.join(", ")],
+    ["Viewed", visit.viewed.length ? `${visit.viewed.slice(0, 6).join(", ")}${visit.viewedCount > 6 ? ` +${visit.viewedCount - 6} more` : ""}` : ""],
+    ["Added to cart", visit.cart.join(", ")],
+    ["Ordered", visit.orders.map((o) => `${o.orderId}: ${o.items.join(", ")}`).join(" · ")],
+    ["Bulk enquiry", visit.bulk.join(", ")],
+  ].filter(([, v]) => v);
+  return (
+    <div className="min-w-0 rounded-lg bg-surface-muted/50 p-3">
+      <p className="text-micro font-medium uppercase tracking-wide text-ink-muted">
+        {title} · {formatDate(visit.date)}
+        {visit.logins ? ` · logged in` : ""}
+      </p>
+      {rows.length ? (
+        <dl className="mt-1.5 space-y-1 text-xs">
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex gap-2">
+              <dt className="w-24 shrink-0 text-ink-muted">{k}</dt>
+              <dd className="min-w-0 break-words text-ink">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="mt-1 text-xs text-ink-muted">Opened the website or app; no product activity recorded.</p>
+      )}
+      {visit.crops.length > 0 && (
+        <p className="mt-1.5 flex flex-wrap gap-1">
+          {visit.crops.map((c) => (
+            <span key={c.crop} title={c.why}>
+              <Badge tone="success">{c.crop}</Badge>
+            </span>
+          ))}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Website visits: what changed between the latest visit and the one before it, both side by side. */
+function VisitsSection({ visits, lastCallAt }) {
+  if (!visits) return null;
+  const [latest, previous, ...older] = visits.list;
+  const pending = visits.cameBackAt && (!lastCallAt || String(lastCallAt).slice(0, 10) < String(visits.cameBackAt).slice(0, 10));
+  return (
+    <Section
+      icon={History}
+      title="Website visits: then vs now"
+      hint={visits.lastActiveAt ? `Last on site ${formatDateTime(visits.lastActiveAt)}` : undefined}
+    >
+      {pending && (
+        <p className="mb-2 rounded-lg bg-warning-bg px-3 py-2 text-sm font-medium text-warning-ink">
+          Came back to the website on {formatDateTime(visits.cameBackAt)} and has not been called since.
+        </p>
+      )}
+      {latest ? (
+        <>
+          {visits.change.lines.length > 0 ? (
+            <ul className="mb-2 list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
+              {visits.change.lines.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mb-2 text-sm text-ink-soft">{visits.change.summary}</p>
+          )}
+          <div className="grid gap-2 md:grid-cols-2">
+            <VisitCard title="Latest visit" visit={latest} />
+            <VisitCard title="Previous visit" visit={previous} />
+          </div>
+          {older.length > 0 && (
+            <More title={`Older visits (${older.length})`}>
+              <div className="grid gap-2 md:grid-cols-2">
+                {older.map((v) => (
+                  <VisitCard key={v.date} title="Visit" visit={v} />
+                ))}
+              </div>
+            </More>
+          )}
+        </>
+      ) : (
+        <p className="text-sm text-ink-muted">
+          No website visit recorded for this customer in the last 120 days. Visits are known only after the customer logs in
+          (searches are recorded from 1 Dec 2026).
+        </p>
+      )}
+    </Section>
+  );
+}
+
+/** Crop: recorded values with their source, then the guess from website activity (then / now). */
+function CropBlock({ crop }) {
+  if (!crop) return null;
+  const { recorded, guess } = crop;
+  const line = (list) =>
+    list.map((c, i) => (
+      <span key={`${c.crop}-${i}`} title={`${c.why}${c.date ? ` (${formatDate(c.date)})` : ""}`}>
+        <Badge tone="neutral">{c.crop}</Badge>
+      </span>
+    ));
+  return (
+    <div className="mt-3 border-t border-line pt-2 text-xs">
+      <p className="font-medium text-ink">Crop history</p>
+      {recorded.length ? (
+        <ul className="mt-1 space-y-0.5 text-ink-soft">
+          {recorded.slice(0, 5).map((r, i) => (
+            <li key={i}>
+              <span className="font-medium text-ink">{r.crop}</span> · {r.source}
+              {r.at ? ` · ${formatDate(r.at)}` : ""}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-ink-muted">No crop recorded by the customer, the sales team, an order or Krishi Salahkar.</p>
+      )}
+      {(guess.now.length > 0 || guess.then.length > 0) && (
+        <div className="mt-2 space-y-1" title={guess.rule}>
+          <p className="text-ink-muted">Guess from website activity (not confirmed, hover for why):</p>
+          {guess.now.length > 0 && (
+            <p className="flex flex-wrap items-center gap-1">
+              <span className="w-12 shrink-0 text-ink-muted">Now</span>
+              {line(guess.now)}
+            </p>
+          )}
+          {guess.then.length > 0 && (
+            <p className="flex flex-wrap items-center gap-1">
+              <span className="w-12 shrink-0 text-ink-muted">Earlier</span>
+              {line(guess.then)}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ProfileBody({ data, compact = false }) {
   const {
     profile: p,
@@ -989,6 +1135,9 @@ export function ProfileBody({ data, compact = false }) {
         </div>
       </section>
 
+      {/* returning customer: latest visit against the one before it */}
+      <VisitsSection visits={data.visits} lastCallAt={a.lastCallAt} />
+
       {/* behaviour meters (same score as Score Management / Customer 360) */}
       <AiMeters ai={data.ai} score={data.score} hasAccount={p.hasAccount} />
 
@@ -1082,6 +1231,7 @@ export function ProfileBody({ data, compact = false }) {
               ["Land holding", rec.landHolding],
             ]}
           />
+          <CropBlock crop={agriculture.crop} />
         </Section>
       </div>
 
