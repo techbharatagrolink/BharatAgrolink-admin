@@ -80,14 +80,14 @@ export const adminResources = {
   },
   "cms.homeBanners": {
     title: "Homepage Banners",
-    description: "Hero, offer, square and promo banners from the homepage editor. Deleting a slot clears its image. Deleting a promo row removes it.",
+    description: "Hero, offer, square, promo and ad banners from the homepage editor. Deleting a slot clears its image. Deleting a promo or ad row removes it. Filter Kind = Ad for the home page ad slider.",
     permission: "cms",
     collection: "homeBanners",
     api: "GET/POST /api/admin/cms/home-sections/banners",
     search: "Search slot, section or link",
     searchFields: ["slot", "section", "link", "imageUrl"],
     filterFields: ["kind"],
-    filters: [{ key: "kind", label: "Kind", options: ["Slot", "Promo", "Title"] }],
+    filters: [{ key: "kind", label: "Kind", options: ["Slot", "Promo", "Ad", "Title"] }],
     defaultSort: "section:asc",
     columns: [
       { key: "slot", label: "Slot", emphasis: true, sub: "section" },
@@ -109,13 +109,13 @@ export const adminResources = {
         tone: "danger",
         effect: { remove: true },
         when: { field: "kind", notIn: ["Title"] },
-        confirm: { title: "Delete this banner?", description: "A slot banner keeps its place and the image is cleared. A promo image row is removed." },
+        confirm: { title: "Delete this banner?", description: "A slot banner keeps its place and the image is cleared. A promo or ad banner is removed." },
       },
     ],
     form: {
       title: "Banner",
       fields: [
-        { name: "kind", label: "Kind", type: "select", options: ["Slot", "Promo"], required: true, only: "new", hint: "Promo adds a row to the 1×1 banner list. Slot fills a homepage banner place." },
+        { name: "kind", label: "Kind", type: "select", options: ["Slot", "Promo", "Ad"], required: true, only: "new", hint: "Promo adds a row to the 1×1 banner list. Slot fills a homepage banner place. Ad adds a banner to the home page ad slider (3:1 desktop image, e.g. 2172×724; mobile image 1600×724). Slot and section fill themselves for an ad." },
         { name: "slot", label: "Slot", type: "text", maxLength: 100, hint: "Required for a slot. Examples: top1, bottom1, sec6, section_four_banner1." },
         { name: "section", label: "Section", type: "text", maxLength: 100, hint: "Required for a slot. Examples: section1, section8, section6, section_four_banner, top_notification." },
         { name: "link", label: "Link", type: "text", maxLength: 2000 },

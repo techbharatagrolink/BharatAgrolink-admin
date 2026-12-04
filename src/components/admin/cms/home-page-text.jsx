@@ -7,6 +7,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { ProductHtmlEditor } from "@/components/admin/products/product-html-editor";
+import { HomeMarqueeCard } from "@/components/admin/cms/home-marquee-card";
 import { saveHomeContentAction, saveHomeFooterAction, saveHomeSettingsAction } from "@/lib/actions/admin/home-editor";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +16,6 @@ const TEXT_FIELDS = [
   ["metaTitle", "Home meta title", false],
   ["metaDescription", "Home meta description", true],
   ["metaKeywords", "Home meta keywords", false],
-  ["marquee", "Home marquee text", true],
   ["notificationTitle", "Topbar notification title", false],
   ["notificationLink", "Topbar notification link", false],
 ];
@@ -39,6 +39,7 @@ export function HomePageText({ settings, content, footer, canEdit }) {
 
   return (
     <div className="space-y-4">
+      <HomeMarqueeCard marquee={settings?.marquee || ""} enabled={settings?.marqueeEnabled !== false} canEdit={canEdit} />
       <SettingsForm settings={settings} canEdit={canEdit} busy={busy === "settings"} onSave={(values) => run("settings", () => saveHomeSettingsAction(values))} />
       <ContentForm content={content} canEdit={canEdit} busy={busy === "content"} onSave={(values) => run("content", () => saveHomeContentAction(values))} />
       <FooterForm footer={footer} canEdit={canEdit} busy={busy === "footer"} onSave={(categories) => run("footer", () => saveHomeFooterAction(categories))} />

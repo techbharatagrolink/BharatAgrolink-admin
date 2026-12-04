@@ -58,6 +58,7 @@ export const searchSectionProducts = (key, q, user) => attempt(async () => (awai
 export const addSectionItem = (key, productId, user) => send(`/sections/${encodeURIComponent(key)}/items`, "POST", { productId }, user);
 export const deleteSectionItem = (key, id, user) => send(`/sections/${encodeURIComponent(key)}/items/${id}`, "DELETE", undefined, user);
 export const saveHomeSettings = (body, user) => send("/settings", "PUT", body, user);
+export const saveHomeMarquee = (body, user) => send("/marquee", "PUT", body, user);
 export const saveHomeContent = (body, user) => send("/content", "PUT", body, user);
 export const addPromoBanners = (formData, user) => upload("/promo", "POST", formData, user);
 export const updatePromoBanner = (id, formData, user) => upload(`/promo/${id}`, "PUT", formData, user);
