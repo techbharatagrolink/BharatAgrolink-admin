@@ -75,7 +75,16 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
     setErrors(nextErrors);
     const hiddenError = fields.find((f) => f.type === "hidden" && nextErrors[f.name]);
     if (hiddenError) setFormError(`${hiddenError.label} is missing. Open this list from its parent page.`);
-    if (Object.keys(nextErrors).length) return;
+    if (Object.keys(nextErrors).length) {
+      // The error may sit above or below the visible part of a long form: name the fields next to Save
+      // and bring the first one into view.
+      const bad = fields.filter((f) => nextErrors[f.name]);
+      if (!hiddenError) setFormError(`Please fix: ${bad.map((f) => f.label).join(", ") || "the highlighted fields"}.`);
+      const first = bad.find((f) => f.type !== "hidden");
+      if (first) document.querySelector(`#${formId} [name="${first.name}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    setFormError(null);
     startSaving(async () => {
       const result = await onSubmit(payload(), reason.trim());
       if (result?.ok) return;
@@ -95,6 +104,7 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
       description={description}
       footer={
         <>
+          {formError && <p className="mr-auto min-w-0 truncate text-sm text-danger-ink" title={formError}>{formError}</p>}
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
