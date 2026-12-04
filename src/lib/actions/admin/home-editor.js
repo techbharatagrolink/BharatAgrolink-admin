@@ -15,6 +15,7 @@ import {
   saveHeroOrder,
   saveHomeContent,
   saveHomeFooter,
+  saveHomeMarquee,
   saveHomeSettings,
   saveOffer,
   saveSectionOrder,
@@ -135,6 +136,20 @@ export async function saveHomeSettingsAction(values) {
   const gateResult = await gate("edit");
   if (!gateResult.ok) return gateResult;
   return done(await saveHomeSettings(values, gateResult.user));
+}
+
+export async function saveHomeMarqueeAction(values) {
+  const gateResult = await gate("edit");
+  if (!gateResult.ok) return gateResult;
+  return done(
+    await saveHomeMarquee(
+      {
+        marquee: str(values?.marquee, 8000),
+        enabled: Boolean(values?.enabled),
+      },
+      gateResult.user
+    )
+  );
 }
 
 export async function saveHomeContentAction(values) {

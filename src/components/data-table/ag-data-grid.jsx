@@ -54,6 +54,7 @@ export const gridTheme = themeQuartz.withParams({
 });
 
 const MAX_AUTO_WIDTH = 360; // auto-sized columns wrap beyond this (less on smaller screens, see stretch)
+const DRAG_MIN_WIDTH = 60; // narrowest a data column can be dragged
 
 /** Determines whether a column can be sorted. Images, avatars, icons, and actions are never sortable. */
 export function isColumnSortable(col) {
@@ -357,6 +358,8 @@ export function AgDataGrid({
   const [bodyHeight, setBodyHeight] = useState(0);
   const selectedRef = useRef(selected);
   const serialSized = useRef(false);
+  // Data columns the user has dragged to a width: refits leave them at that width until Reset Columns.
+  const userSized = useRef(new Set());
 
   const leadKey = columns[0]?.key;
   const columnDefs = useMemo(() => {
@@ -379,9 +382,10 @@ export function AgDataGrid({
         pinned: lead && columns.length > 1 ? "left" : undefined,
         lockPinned: lead && columns.length > 1 ? true : undefined,
         autoHeight: true,
-        minWidth: minW,
-        // `growable`: the set width is the default, but the column can still be dragged wider (reset on reload).
-        ...(explicitWidth ? { width: explicitWidth, ...(col.growable ? {} : { maxWidth: explicitWidth }), suppressAutoSize: true, suppressSizeToFit: true } : {}),
+        // Every data column can be dragged wider or narrower from its edge. The fitted/set width is only the
+        // starting size (legible header); the drag floor is DRAG_MIN_WIDTH. Reset Columns restores the defaults.
+        minWidth: Math.min(minW, DRAG_MIN_WIDTH),
+        ...(explicitWidth ? { width: explicitWidth, suppressAutoSize: true, suppressSizeToFit: true } : {}),
         cellClass: "ba-cell",
       });
     });
@@ -408,12 +412,13 @@ export function AgDataGrid({
     // Long auto-sized columns are capped to a share of the screen and wrap their text instead, so one
     // column (a product name, an address) can't push the rest off a tablet screen.
     const limit = Math.max(160, Math.min(MAX_AUTO_WIDTH, Math.round(width * (width < 1024 ? 0.34 : 0.3))));
+    const fitted = (c) => !c.getColDef().suppressSizeToFit && !userSized.current.has(c.getColId());
     const capped = cols
-      .filter((c) => !c.getColDef().suppressSizeToFit && c.getActualWidth() > Math.max(limit, c.getMinWidth()))
+      .filter((c) => fitted(c) && c.getActualWidth() > Math.max(limit, c.getMinWidth()))
       .map((c) => ({ key: c.getColId(), newWidth: Math.max(limit, c.getMinWidth()) }));
     if (capped.length) api.setColumnWidths(capped, true);
 
-    const stretchable = cols.filter((c) => !c.getColDef().suppressSizeToFit);
+    const stretchable = cols.filter(fitted);
     const total = cols.reduce((sum, c) => sum + c.getActualWidth(), 0);
     const base = stretchable.reduce((sum, c) => sum + c.getActualWidth(), 0);
     if (!stretchable.length || !base) return;
@@ -433,15 +438,23 @@ export function AgDataGrid({
   const fit = useCallback(() => {
     const api = apiRef.current;
     if (!api || api.isDestroyed?.()) return;
-    // Auto-size columns with skipHeader=false so every header title is fully legible
-    api.autoSizeAllColumns(false);
+    // Auto-size columns with skipHeader=false so every header title is fully legible (not the ones the user sized)
+    if (userSized.current.size) {
+      const keys = api.getAllDisplayedColumns().map((c) => c.getColId()).filter((k) => !userSized.current.has(k));
+      if (keys.length) api.autoSizeColumns(keys, false);
+    } else api.autoSizeAllColumns(false);
     queueMicrotask(stretch);
   }, [stretch]);
 
   const onColumnResized = useCallback(
     (e) => {
       // A drag on the S.No. edge keeps that width; refits stop resizing it.
-      if (e.finished && e.source === "uiColumnResized" && e.columns?.some((c) => c.getColId() === "__serial")) serialSized.current = true;
+      if (e.finished && e.source === "uiColumnResized") {
+        for (const c of e.columns ?? []) {
+          if (c.getColId() === "__serial") serialSized.current = true;
+          else if (!c.getColId().startsWith("__")) userSized.current.add(c.getColId());
+        }
+      }
       if (!e.finished || e.source !== "autosizeColumns") return;
       const api = apiRef.current;
       if (!api || api.isDestroyed?.()) return;
@@ -487,6 +500,7 @@ export function AgDataGrid({
     const api = apiRef.current;
     if (api && !api.isDestroyed?.()) api.resetColumnState();
     serialSized.current = false;
+    userSized.current.clear();
     onResetColumns?.();
     fitSoon();
   }, [onResetColumns, fitSoon]);

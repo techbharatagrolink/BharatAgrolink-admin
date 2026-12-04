@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { canPage } from "@/lib/auth/permissions";
 import { getHeroBoard, getHomeCopy, getHomeEditor } from "@/lib/services/admin/home-editor";
 import { HeroOrder } from "@/components/admin/cms/hero-order";
+import { HomeMarqueeCard } from "@/components/admin/cms/home-marquee-card";
 import { SectionOrder } from "@/components/admin/cms/section-order";
 import { HomePageText } from "@/components/admin/cms/home-page-text";
 
@@ -69,8 +70,22 @@ export default async function HomeSectionsPage({ searchParams }) {
     if (canPage(user, PAGE, "view")) {
       const canEdit = canPage(user, PAGE, "edit");
       if (current.value === "banners") {
-        const board = await getHeroBoard(user);
-        if (board.ok) move = <HeroOrder items={board.data} canEdit={canEdit} />;
+        const [board, copy] = await Promise.all([getHeroBoard(user), getHomeCopy(user)]);
+        if (board.ok || copy.ok) {
+          move = (
+            <>
+              {board.ok && <HeroOrder items={board.data} canEdit={canEdit} />}
+              {copy.ok && (
+                <HomeMarqueeCard
+                  marquee={copy.data?.settings?.marquee || ""}
+                  enabled={copy.data?.settings?.marqueeEnabled !== false}
+                  canEdit={canEdit}
+                  className="mb-4"
+                />
+              )}
+            </>
+          );
+        }
       } else {
         const editor = await getHomeEditor(user);
         const sections = editor.ok && Array.isArray(editor.data?.sections) ? editor.data.sections : null;
