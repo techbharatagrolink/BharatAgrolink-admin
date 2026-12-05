@@ -14,7 +14,8 @@ const one = (params, key) => (Array.isArray(params?.[key]) ? params[key][0] : pa
 
 /** ?from&to, default the last 30 days (as on the dashboard). */
 function range(params) {
-  const { from, to } = range(params);
+  const from = YMD.test(one(params, "from") ?? "") ? one(params, "from") : istDate(new Date(Date.now() - 29 * 86400000));
+  const to = YMD.test(one(params, "to") ?? "") ? one(params, "to") : istDate(new Date());
   return { from: from <= to ? from : to, to };
 }
 

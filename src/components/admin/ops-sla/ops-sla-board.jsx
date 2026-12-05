@@ -511,11 +511,12 @@ function Tile({ icon: Icon, label, value, hint, tone, href }) {
 
 /** data = opsSla() response. basePath + query = this page and its filters (links add ?alert=<type>#alerts). */
 /** owner: the person's name when a manager views one person (labels say "<name>:" instead of "My"). */
+/** afterHeadline: shown right below the score + headline cards (the Operations Dashboard puts "Deliveries on a day" there). */
 /**
  * extra: { overview, team, trend } page sections. When given, the board is laid out in section tabs
  * (Operations Dashboard); without it, one long page (My Orders).
  */
-export function OpsSlaBoard({ data, basePath, query = {}, activeAlert = "", compact = false, owner = "", extra = null }) {
+export function OpsSlaBoard({ data, basePath, query = {}, activeAlert = "", compact = false, owner = "", afterHeadline = null, extra = null }) {
   if (!data) return null;
   const person = data.scope?.type === "person";
   const breached = data.alerts.filter((a) => a.severity === "breached").length;
@@ -613,7 +614,7 @@ export function OpsSlaBoard({ data, basePath, query = {}, activeAlert = "", comp
     const toBook = data.toProcess?.waiting ?? 0;
     const lateBook = data.toProcess?.overdue ?? 0;
     const tabs = [
-      { id: "overview", label: "Overview", icon: "overview", content: <>{headline}{extra.overview}{plan}</> },
+      { id: "overview", label: "Overview", icon: "overview", content: <>{headline}{afterHeadline}{extra.overview}{plan}</> },
       { id: "todo", label: "To do now", icon: "todo", count: toBook, tone: lateBook ? "danger" : "info", content: process },
       { id: "alerts", label: "Alerts", icon: "alerts", count: data.alerts.length, tone: breached ? "danger" : "warning", content: alertsPanel },
       { id: "performance", label: "Speed & targets", icon: "performance", content: <>{journey}{scorecards}</> },
@@ -634,6 +635,7 @@ export function OpsSlaBoard({ data, basePath, query = {}, activeAlert = "", comp
     <div className="space-y-6">
       {notices}
       {headline}
+      {afterHeadline}
       {process}
       {plan}
       {journey}

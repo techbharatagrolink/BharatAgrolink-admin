@@ -15,6 +15,14 @@ const KNOWLEDGE_HUB_SECTIONS = [
   "Crop Problems & Solutions",
   "Product Buying Guides",
 ];
+// telecom circles (API parity/crm.service.js ZONES), for lead auto-assignment
+const SALES_CIRCLES = [
+  ["AP", "Andhra Pradesh"], ["AS", "Assam"], ["BR", "Bihar & Jharkhand"], ["CH", "Chennai"], ["DL", "Delhi"], ["GJ", "Gujarat"],
+  ["HP", "Himachal Pradesh"], ["HR", "Haryana"], ["JK", "Jammu & Kashmir"], ["KL", "Kerala"], ["KN", "Karnataka"], ["KO", "Kolkata"],
+  ["MH", "Maharashtra"], ["MP", "Madhya Pradesh & Chhattisgarh"], ["MU", "Mumbai"], ["NE", "North East (6 states)"], ["OR", "Odisha"],
+  ["PB", "Punjab"], ["RJ", "Rajasthan"], ["TN", "Tamil Nadu"], ["UE", "Uttar Pradesh (East)"], ["UW", "Uttar Pradesh (West) & Uttarakhand"],
+  ["WB", "West Bengal & Andaman Nicobar"],
+].map(([value, label]) => ({ value, label }));
 const editAction = { id: "edit", label: "Edit", kind: "form", permission: "edit" };
 const toggle = (field, on, off) => [
   { id: "enable", label: `Set ${on}`, permission: "edit", effect: { set: { [field]: on } }, when: { field, notIn: [on] } },
@@ -480,7 +488,7 @@ export const adminResources = {
   },
   "sales.team": {
     title: "Sales Team",
-    description: "Sales executives (role 56) and managers (role 59) with circles and reporting manager.",
+    description: "Sales executives, juniors, interns and managers. New website leads are auto-assigned by the circle of the customer's mobile number to the person with that circle and the fewest live leads.",
     permission: "sales",
     collection: "salesTeam",
     api: "GET /api/admin/sales/team",
@@ -495,6 +503,20 @@ export const adminResources = {
       { key: "manager", label: "Manager" },
       { key: "status", label: "Status", type: "status" },
     ],
+    noAdd: true,
+    rowActions: [{ id: "edit", label: "Set circles", kind: "form", permission: "edit" }],
+    form: {
+      title: "circles",
+      fields: [
+        {
+          name: "circles",
+          label: "Circles (telecom zones)",
+          type: "multiselect",
+          hint: "New leads whose mobile number is from these circles come to this person (the one with the fewest live leads, if several share a circle). Ctrl / Cmd + click to pick more than one.",
+          options: SALES_CIRCLES,
+        },
+      ],
+    },
   },
   "operations.agents": {
     title: "Agent Performance",

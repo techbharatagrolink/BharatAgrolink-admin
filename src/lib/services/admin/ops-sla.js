@@ -34,3 +34,14 @@ async function loadItems(path, user, { kind, id, from, to, person, as }) {
 
 export const getOpsSlaItems = (user, params) => loadItems("admin/operations/sla/items", user, params);
 export const getMyOrdersSlaItems = (user, params) => loadItems("admin/lists/my-orders/summary/items", user, params);
+
+/** Orders delivering on one day (Operations Dashboard): { day: 'Y-m-d', person? } -> { data } | { error }. */
+export async function getOpsDeliveries(user, { day, person }) {
+  if (!user?.token) return { error: "Please log in again." };
+  try {
+    const { data } = await api("admin/operations/deliveries", { token: user.token, query: { ...(day ? { day } : {}), ...(person ? { person } : {}) } });
+    return { data };
+  } catch (err) {
+    return { error: err?.message || "The delivery list could not be loaded." };
+  }
+}

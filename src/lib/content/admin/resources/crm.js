@@ -5,7 +5,7 @@ const months = [{ value: "2026-10", label: "Oct 2026" }];
 export const crmResources = {
   "crm.leads": {
     title: "CRM Lead Sheet",
-    description: "One lead per mobile. Leads are auto-assigned by telecom circle to the executive with the fewest live leads. Executives see only their own leads.",
+    description: "One lead per mobile. Leads are auto-assigned by telecom circle to the executive with the fewest live leads. Every sales person can see and open every lead.",
     permission: "crm.leads",
     collection: "leads",
     ownerField: "assignedTo",
@@ -15,7 +15,7 @@ export const crmResources = {
     filterFields: ["status", "priority", "source", "assignedTo", "customerType", "cameBack"],
     filters: [
       { key: "priority", label: "Priority", options: ["Hot", "Warm", "Cold"] },
-      { key: "customerType", label: "Customer type", options: ["Farmer", "Retailer", "Distributor"] },
+      { key: "customerType", label: "Farmer / Dealer", options: ["Farmer", "Retailer", "Distributor"] },
       {
         key: "source",
         label: "Source",
@@ -40,7 +40,10 @@ export const crmResources = {
       { key: "cameBack", label: "Came back", type: "badge", titleKey: "cameBackBasis", tones: { "Came back": "warning" } },
       { key: "lastActiveAt", label: "Last on site", type: "datetime", sortable: true },
       { key: "name", label: "Customer", width: 180 },
-      { key: "customerType", label: "Customer type" },
+      // who they are, from the website account + orders (API lead-profile.js customerLabel); hover for the numbers
+      { key: "customerLabel", label: "Customer type", type: "badge", titleKey: "customerLabelBasis", tones: { Guest: "neutral", Registered: "info", "First-time Buyer": "brand", "Repeat Customer": "success", "Loyal Customer": "success" } },
+      { key: "customerFlag", label: "RTO flag", type: "badge", titleKey: "customerLabelBasis", tones: { "RTO risk": "danger" } },
+      { key: "customerType", label: "Farmer / Dealer" },
       // acquisition source from tracked visits (utm) or the lead source; hover shows why (API lead-profile.js SOURCE_RULES)
       { key: "acquisition", label: "Acquired via", type: "badge", titleKey: "acquisitionBasis", tones: { "Meta Ads": "info", "Google Ads": "warning", "Organic Search": "success", Direct: "brand", Referral: "brand", Other: "neutral", Unknown: "neutral" } },
       // customer profile short facts (API lead-profile.js leadSheetFacts); hover the risk badge for its numbers

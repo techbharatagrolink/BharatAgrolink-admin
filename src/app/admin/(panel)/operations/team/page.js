@@ -1,8 +1,10 @@
+import Form from "next/form";
 import Link from "next/link";
 import { CalendarRange, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { checkPermission } from "@/lib/auth/session";
 import { getOperationsCenter, getOperationsTeam } from "@/lib/services/admin/insights";
-import { getOpsSla } from "@/lib/services/admin/ops-sla";
+import { getOpsDeliveries, getOpsSla } from "@/lib/services/admin/ops-sla";
+import { DeliveriesDay } from "@/components/admin/ops-sla/deliveries-day";
 import { OpsSlaBoard } from "@/components/admin/ops-sla/ops-sla-board";
 import { formatDateTime, formatINR, formatNumber } from "@/lib/format";
 import { Notice, PageHeader, StatCard, StatGrid } from "@/components/ui/page";
@@ -60,7 +62,8 @@ function filtersFrom(params) {
   const to = YMD.test(one("to") ?? "") ? one("to") : istDate(new Date());
   const days = TREND_PERIODS.some((p) => p.value === one("days")) ? one("days") : "90";
   const person = /^[\w-]{1,40}$/.test(String(one("person") ?? "")) ? String(one("person")) : "";
-  return { from, to, days, person, alert: String(one("alert") ?? "") };
+  const day = YMD.test(one("day") ?? "") ? one("day") : "";
+  return { from, to, days, person, day, alert: String(one("alert") ?? "") };
 }
 
 /** Quick date picks shown as chips above the dashboard (IST dates). */
@@ -98,7 +101,7 @@ export default async function OperationsTeamPage({ searchParams }) {
   );
   const filterForm = (people = [], generatedAt = null) => (
     <div className="mb-4 rounded-xl border border-line bg-surface p-3 shadow-[var(--shadow-card)] sm:p-4">
-      <form method="get" className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap">
+      <Form action="/admin/operations/team" className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap">
         <div className="min-w-0 space-y-1.5 sm:col-span-2 lg:w-64">
           <span className="flex items-center gap-1.5 text-small font-medium text-ink-soft"><CalendarRange className="size-3.5" aria-hidden />Date range</span>
           {/* Both dates are required here, so the box has no Clear. */}
@@ -121,7 +124,7 @@ export default async function OperationsTeamPage({ searchParams }) {
           Load Dashboard
         </Button>
         {generatedAt ? <p className="text-xs text-ink-muted sm:col-span-2 lg:ml-auto lg:self-center">Updated {formatDateTime(generatedAt)}</p> : null}
-      </form>
+      </Form>
       <div className="-mx-3 mt-3 flex items-center gap-1.5 overflow-x-auto border-t border-line px-3 pt-3 scrollbar-thin sm:-mx-4 sm:px-4">
         <span className="mr-1 shrink-0 text-micro font-semibold uppercase tracking-wide text-ink-muted">Quick</span>
         {presets().map((p) => {
@@ -145,7 +148,14 @@ export default async function OperationsTeamPage({ searchParams }) {
     return (<>{header}{filterForm()}<Notice tone="warning">From date cannot be greater than To date.</Notice></>);
   }
   const range = { from: filters.from, to: filters.to, days: filters.days };
-  const [d, sla, center] = await Promise.all([getOperationsTeam(user, range), getOpsSla(user, { ...range, person: filters.person }), getOperationsCenter(user).catch(() => null)]);
+  const [d, sla, center, deliveries] = await Promise.all([
+    getOperationsTeam(user, range),
+    getOpsSla(user, { ...range, person: filters.person }),
+    getOperationsCenter(user).catch(() => null),
+    getOpsDeliveries(user, { day: filters.day, person: filters.person }),
+  ]);
+  const boardQuery = { from: filters.from, to: filters.to, days: filters.days, ...(filters.person ? { person: filters.person } : {}) };
+  const deliveriesDay = <DeliveriesDay data={deliveries.data} error={deliveries.error} day={filters.day} basePath="/admin/operations/team" query={boardQuery} person={Boolean(filters.person)} />;
   const trendLabel = TREND_PERIODS.find((p) => p.value === filters.days).label;
 
   const live = d.live ?? null;
@@ -315,11 +325,13 @@ export default async function OperationsTeamPage({ searchParams }) {
           query={{ from: filters.from, to: filters.to, days: filters.days, ...(filters.person ? { person: filters.person } : {}) }}
           activeAlert={filters.alert}
           owner={filters.person ? sla.data.people?.find((p) => p.id === filters.person)?.name ?? "This person" : ""}
+          afterHeadline={deliveriesDay}
           extra={{ overview: periodSection, team: teamSection, trend: trendSection }}
         />
       ) : (
         <div className="space-y-6">
           <Notice tone="warning">The SLA dashboard could not be loaded: {sla.error}</Notice>
+          {deliveriesDay}
           {periodSection}
           {teamSection}
           {trendSection}
