@@ -5,7 +5,7 @@ const months = [{ value: "2026-10", label: "Oct 2026" }];
 export const crmResources = {
   "crm.leads": {
     title: "CRM Lead Sheet",
-    description: "One lead per mobile. Leads are auto-assigned by telecom circle to the executive with the fewest live leads. Executives see only their own leads.",
+    description: "One lead per mobile. Leads are auto-assigned by telecom circle to the executive with the fewest live leads. Every sales person can see and open every lead.",
     permission: "crm.leads",
     collection: "leads",
     ownerField: "assignedTo",
