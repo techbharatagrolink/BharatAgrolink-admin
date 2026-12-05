@@ -510,7 +510,8 @@ function Tile({ icon: Icon, label, value, hint, tone, href }) {
 
 /** data = opsSla() response. basePath + query = this page and its filters (links add ?alert=<type>#alerts). */
 /** owner: the person's name when a manager views one person (labels say "<name>:" instead of "My"). */
-export function OpsSlaBoard({ data, basePath, query = {}, activeAlert = "", compact = false, owner = "" }) {
+/** afterHeadline: shown right below the score + headline cards (the Operations Dashboard puts "Deliveries on a day" there). */
+export function OpsSlaBoard({ data, basePath, query = {}, activeAlert = "", compact = false, owner = "", afterHeadline = null }) {
   if (!data) return null;
   const person = data.scope?.type === "person";
   const breached = data.alerts.filter((a) => a.severity === "breached").length;
@@ -558,6 +559,8 @@ export function OpsSlaBoard({ data, basePath, query = {}, activeAlert = "", comp
           />
         </div>
       </div>
+
+      {afterHeadline}
 
       <ProcessQueue q={data.toProcess} person={person} owner={owner} basePath={basePath} query={query} />
 

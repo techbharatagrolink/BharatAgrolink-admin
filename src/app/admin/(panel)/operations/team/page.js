@@ -145,6 +145,7 @@ export default async function OperationsTeamPage({ searchParams }) {
     getOpsDeliveries(user, { day: filters.day, person: filters.person }),
   ]);
   const boardQuery = { from: filters.from, to: filters.to, days: filters.days, ...(filters.person ? { person: filters.person } : {}) };
+  const deliveriesDay = <DeliveriesDay data={deliveries.data} error={deliveries.error} day={filters.day} basePath="/admin/operations/team" query={boardQuery} person={Boolean(filters.person)} />;
   const trendLabel = TREND_PERIODS.find((p) => p.value === filters.days).label;
 
   const live = d.live ?? null;
@@ -166,12 +167,14 @@ export default async function OperationsTeamPage({ searchParams }) {
           Showing only the orders assigned to {sla.data.people?.find((p) => p.id === filters.person)?.name ?? "this person"} (what they see on My Orders). Seller and support KPIs are team-wide and hidden here; the sections below the board stay team-wide.
         </Notice>
       ) : null}
-      <DeliveriesDay className="mb-6" data={deliveries.data} error={deliveries.error} day={filters.day} basePath="/admin/operations/team" query={boardQuery} person={Boolean(filters.person)} />
 
       {sla.data ? (
-        <OpsSlaBoard data={sla.data} basePath="/admin/operations/team" query={{ from: filters.from, to: filters.to, days: filters.days, ...(filters.person ? { person: filters.person } : {}) }} activeAlert={filters.alert} owner={filters.person ? sla.data.people?.find((p) => p.id === filters.person)?.name ?? "This person" : ""} />
+        <OpsSlaBoard data={sla.data} basePath="/admin/operations/team" query={{ from: filters.from, to: filters.to, days: filters.days, ...(filters.person ? { person: filters.person } : {}) }} activeAlert={filters.alert} owner={filters.person ? sla.data.people?.find((p) => p.id === filters.person)?.name ?? "This person" : ""} afterHeadline={deliveriesDay} />
       ) : (
-        <Notice tone="warning">The SLA dashboard could not be loaded: {sla.error}</Notice>
+        <>
+          <Notice tone="warning">The SLA dashboard could not be loaded: {sla.error}</Notice>
+          <div className="mt-4">{deliveriesDay}</div>
+        </>
       )}
 
       {/* Selected period. */}
