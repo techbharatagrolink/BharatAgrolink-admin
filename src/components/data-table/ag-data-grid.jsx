@@ -361,6 +361,9 @@ export function AgDataGrid({
   const serialSized = useRef(false);
   // Data columns the user has dragged to a width: refits leave them at that width until Reset Columns.
   const userSized = useRef(new Set());
+  // Width the columns were last fitted to. Height changes (rows growing as text wraps) and the vertical
+  // scrollbar coming and going must not trigger a refit, or fit -> wrap -> height -> fit loops ("dancing").
+  const fittedWidth = useRef(0);
 
   const leadKey = columns[0]?.key;
   const columnDefs = useMemo(() => {
@@ -406,6 +409,7 @@ export function AgDataGrid({
     const scrollbar = wrap.querySelector(".ag-body-vertical-scroll")?.offsetWidth ?? 0;
     const width = wrap.clientWidth - scrollbar;
     if (width <= 0) return;
+    fittedWidth.current = wrap.clientWidth;
 
     const serialCol = api.getColumn("__serial");
     if (serialCol && !serialSized.current && serialCol.getActualWidth() !== serialWidth(width)) api.setColumnWidths([{ key: "__serial", newWidth: serialWidth(width) }], true);
@@ -464,6 +468,16 @@ export function AgDataGrid({
     [stretch],
   );
   const fitSoon = useCallback(() => requestAnimationFrame(() => requestAnimationFrame(fit)), [fit]);
+  // Refit on a real width change only (window resized, sidebar folded), not on height or scrollbar changes.
+  const onGridSizeChanged = useCallback(
+    (e) => {
+      const w = e?.clientWidth ?? wrapRef.current?.clientWidth ?? 0;
+      if (!w || Math.abs(w - fittedWidth.current) < 24) return;
+      fittedWidth.current = w;
+      fitSoon();
+    },
+    [fitSoon],
+  );
   const getRowId = useCallback((p) => String(p.data[rowKey]), [rowKey]);
 
   // Height = header + rows, capped at 70vh (the old table's scroll box), so short pages have no empty area.
@@ -564,7 +578,7 @@ export function AgDataGrid({
           }}
           onGridColumnsChanged={fitSoon}
           onColumnResized={onColumnResized}
-          onGridSizeChanged={fitSoon}
+          onGridSizeChanged={onGridSizeChanged}
           onRowClicked={onRowClicked ? (e) => e.data && onRowClicked(e.data) : undefined}
           rowClass={onRowClicked ? "cursor-pointer" : undefined}
           maintainColumnOrder
