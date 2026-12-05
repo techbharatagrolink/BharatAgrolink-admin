@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { getResource } from "@/lib/content/admin/resources";
@@ -48,7 +49,7 @@ export default async function MyOrdersPage({ searchParams }) {
   return (
     <ResourcePage resourceKey="orders.mine" pathname="/admin/my-orders" searchParams={listParams}>
       {superAdmin ? (
-        <form method="get" className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface p-3">
+        <Form action="/admin/my-orders" className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface p-3">
           <div className="min-w-0 space-y-1.5 sm:w-72">
             <label htmlFor="my-orders-as" className="block text-small font-medium text-ink-soft">
               View My Orders of
@@ -62,7 +63,7 @@ export default async function MyOrdersPage({ searchParams }) {
           </div>
           <Button type="submit" variant="primary">Show</Button>
           <p className="w-full text-xs text-ink-muted">Super admin: see exactly what each ops person sees: their orders, cards, tasks and alerts.</p>
-        </form>
+        </Form>
       ) : null}
       {superAdmin && !people.length ? (
         <Notice tone="info">No one is set up as an ops person yet. A login with an operations role is added automatically within 10 minutes.</Notice>

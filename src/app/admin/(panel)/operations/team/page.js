@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { checkPermission } from "@/lib/auth/session";
 import { getOperationsCenter, getOperationsTeam } from "@/lib/services/admin/insights";
@@ -91,7 +92,7 @@ export default async function OperationsTeamPage({ searchParams }) {
   );
   const filterForm = (people = []) => (
     <div className="mb-4 rounded-xl border border-line bg-surface p-4">
-    <form method="get" className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
+    <Form action="/admin/operations/team" className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
       <div className="col-span-2 min-w-0 space-y-1.5 sm:w-64">
         <span className="block text-small font-medium text-ink-soft">Date range</span>
         {/* Both dates are required here, so the box has no Clear. */}
@@ -112,7 +113,7 @@ export default async function OperationsTeamPage({ searchParams }) {
       <Button type="submit" variant="primary" className="col-span-2 sm:col-span-1">
         Load Dashboard
       </Button>
-    </form>
+    </Form>
     <div className="mt-3 flex flex-wrap items-center gap-1.5">
       <span className="mr-1 text-micro font-semibold uppercase tracking-wide text-ink-muted">Quick</span>
       {presets().map((p) => {
