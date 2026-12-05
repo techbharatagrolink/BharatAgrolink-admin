@@ -94,7 +94,7 @@ export function DeliveriesDay({ data, error, day, basePath, query, person = fals
               ) : null}
               {c.delivered ? (
                 <span>
-                  <b className="tabular text-ink">{c.delivered}</b> delivered
+                  <b className="tabular text-ink">{c.delivered}</b> already delivered (not listed)
                 </span>
               ) : null}
               {data.cashOrders ? (
@@ -110,7 +110,7 @@ export function DeliveriesDay({ data, error, day, basePath, query, person = fals
             </p>
           ) : null}
           <MiniTable
-            empty={`No orders out for delivery or due on ${dayLabel(shown)}.`}
+            empty={c.delivered ? `All ${c.delivered} order${c.delivered > 1 ? "s" : ""} for ${dayLabel(shown)} are delivered; nothing left to call.` : `No orders out for delivery or due on ${dayLabel(shown)}.`}
             rows={data.rows}
             columns={[
               {
