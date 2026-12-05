@@ -8,8 +8,8 @@ export function CardHeader({ title, description, actions, className, children })
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3", className)}>
       <div className="min-w-0">
-        {title && <h2 className="text-section font-semibold text-ink">{title}</h2>}
-        {description && <p className="mt-0.5 text-xs text-ink-muted">{description}</p>}
+        {title && <h2 className="text-section font-semibold text-ink" title={typeof description === "string" ? description : undefined}>{title}</h2>}
+        {description && <p data-card-desc className="mt-0.5 text-xs text-ink-muted">{description}</p>}
         {children}
       </div>
       {actions && <div className="ba-phone-actions flex flex-wrap items-center gap-2">{actions}</div>}

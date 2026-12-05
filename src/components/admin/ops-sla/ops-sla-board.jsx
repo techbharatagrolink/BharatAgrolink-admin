@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AlarmClock, ArrowDownRight, ArrowUpRight, ChevronRight, Info, PackageSearch, ShieldAlert, Truck } from "lucide-react";
+import { DashboardTabs } from "./dashboard-tabs";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Notice } from "@/components/ui/page";
@@ -224,7 +225,7 @@ function RtoSection({ rto, person }) {
   const sources = !person && (rto.products.length || rto.areas.length || rto.payment.length);
   if (!rto.risky.length) {
     return (
-      <div id="rto" className="scroll-mt-20 space-y-3">
+      <div id="rto" className="scroll-mt-32 space-y-3">
         <p className="flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-soft">
           <ShieldAlert className="size-4 shrink-0 text-success-ink" aria-hidden />
           RTO risk: no open order is above the usual return rate right now (shop-wide RTO {rto.baseRatePct}%, from {formatNumber(rto.closed)} closed sub-orders of the last 12 months).
@@ -234,7 +235,7 @@ function RtoSection({ rto, person }) {
     );
   }
   return (
-    <div id="rto" className="grid scroll-mt-20 gap-4 xl:grid-cols-3">
+    <div id="rto" className="grid scroll-mt-32 gap-4 xl:grid-cols-3">
       <Card className={person || !sources ? "xl:col-span-3" : "xl:col-span-2"}>
         <CardHeader
           title="RTO risk · open orders"
@@ -347,7 +348,7 @@ function ScoreCard({ score, person, owner }) {
         {enough ? (
           <>
             <Gauge value={score.value} target={90} kri={75} status={status} size="lg" label="On-time score" className="mt-1" />
-            <p className="mt-1 text-center text-[11px] text-ink-muted">100 = every order KPI on target · from {formatNumber(score.sample)} measurements</p>
+            <p data-card-desc className="mt-1 text-center text-[11px] text-ink-muted">100 = every order KPI on target · from {formatNumber(score.sample)} measurements</p>
             {weakest.length ? (
               <ul className="mt-3 w-full space-y-1 border-t border-line pt-2 text-[11px]">
                 <li className="font-semibold uppercase tracking-wide text-ink-muted">Pulling it down</li>
@@ -511,7 +512,11 @@ function Tile({ icon: Icon, label, value, hint, tone, href }) {
 /** data = opsSla() response. basePath + query = this page and its filters (links add ?alert=<type>#alerts). */
 /** owner: the person's name when a manager views one person (labels say "<name>:" instead of "My"). */
 /** afterHeadline: shown right below the score + headline cards (the Operations Dashboard puts "Deliveries on a day" there). */
-export function OpsSlaBoard({ data, basePath, query = {}, activeAlert = "", compact = false, owner = "", afterHeadline = null }) {
+/**
+ * extra: { overview, team, trend } page sections. When given, the board is laid out in section tabs
+ * (Operations Dashboard); without it, one long page (My Orders).
+ */
+export function OpsSlaBoard({ data, basePath, query = {}, activeAlert = "", compact = false, owner = "", afterHeadline = null, extra = null }) {
   if (!data) return null;
   const person = data.scope?.type === "person";
   const breached = data.alerts.filter((a) => a.severity === "breached").length;
@@ -526,8 +531,8 @@ export function OpsSlaBoard({ data, basePath, query = {}, activeAlert = "", comp
   const latestRange = emptyPeriod ? { ...query, from: minusDays(lastDate, 29), to: lastDate } : null;
   const who = owner || "you";
 
-  return (
-    <div className="space-y-6">
+  const notices = (
+    <>
       {emptyPeriod ? (
         <Notice tone="info">
           {person
@@ -538,71 +543,107 @@ export function OpsSlaBoard({ data, basePath, query = {}, activeAlert = "", comp
           </Link>
         </Notice>
       ) : null}
-
       {person && !notes.subOrders && !lastDate ? (
         <Notice tone="info">No orders have been assigned to {who} yet. New orders are assigned automatically every 10 minutes to each active ops person.</Notice>
       ) : null}
+    </>
+  );
 
-      {/* Headline: SLA score + what needs action now. */}
-      <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
-        <ScoreCard score={data.score} person={person} owner={owner} />
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <Tile icon={AlarmClock} label="Past time limit now" value={breached} hint="Open items over their stage limit" tone={breached ? "danger" : "success"} href={alertLink(basePath, query, "breached")} />
-          <Tile icon={Truck} label="Paid, not booked" value={data.toProcess?.waiting ?? 0} hint={`${data.toProcess?.overdue ?? 0} past the booking limit · ${waiting} open in all stages`} tone={data.toProcess?.overdue ? "warning" : "info"} href="#process" />
-          <Tile icon={ShieldAlert} label="High RTO risk" value={highRisk} hint={`Open orders · shop-wide RTO ${data.rto.baseRatePct}%`} tone={highRisk ? "warning" : "success"} href="#rto" />
-          <Tile
-            icon={PackageSearch}
-            label="Sub-orders in period"
-            value={notes.subOrders ?? 0}
-            hint={notes.courierScansPct == null ? "Timed from order data" : `${notes.courierScansPct}% timed by courier scans`}
-            tone="brand"
-          />
-        </div>
+  /* Headline: SLA score + what needs action now. */
+  const headline = (
+    <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
+      <ScoreCard score={data.score} person={person} owner={owner} />
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
+        <Tile icon={AlarmClock} label="Past time limit now" value={breached} hint="Open items over their stage limit" tone={breached ? "danger" : "success"} href={alertLink(basePath, query, "breached")} />
+        <Tile icon={Truck} label="Paid, not booked" value={data.toProcess?.waiting ?? 0} hint={`${data.toProcess?.overdue ?? 0} past the booking limit · ${waiting} open in all stages`} tone={data.toProcess?.overdue ? "warning" : "info"} href="#process" />
+        <Tile icon={ShieldAlert} label="High RTO risk" value={highRisk} hint={`Open orders · shop-wide RTO ${data.rto.baseRatePct}%`} tone={highRisk ? "warning" : "success"} href="#rto" />
+        <Tile
+          icon={PackageSearch}
+          label="Sub-orders in period"
+          value={notes.subOrders ?? 0}
+          hint={notes.courierScansPct == null ? "Timed from order data" : `${notes.courierScansPct}% timed by courier scans`}
+          tone="brand"
+        />
       </div>
+    </div>
+  );
 
+  const process = <ProcessQueue q={data.toProcess} person={person} owner={owner} basePath={basePath} query={query} />;
+  const plan = <GreenPlan data={data} basePath={basePath} query={query} />;
+
+  const journey = (
+    <section id="journey" className="scroll-mt-32">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Order journey · time per stage</h2>
+        <p data-card-desc className="text-[11px] text-ink-muted">On time = finished within the stage limit · waiting = open now · booking limit counts working hours ({data.workHours}, Sundays off)</p>
+      </div>
+      <Journey stages={data.journey} basePath={basePath} query={query} />
+    </section>
+  );
+
+  const scorecards = (
+    <section>
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">KPI scorecard</h2>
+        <p className="flex flex-wrap items-center gap-1 text-[11px] text-ink-muted">
+          <Info className="size-3.5" aria-hidden />
+          <span data-card-desc>KPI = target (black tick) · KRI = safe limit (red dashed tick): past it is a breach that needs action now. Change vs {shortDate(data.period.previousFrom)} – {shortDate(data.period.previousTo)}.</span>
+          <Link href="/admin/operations/team/setup" className="font-medium text-brand-700 hover:underline">
+            Edit targets
+          </Link>
+        </p>
+      </div>
+      <div className={cn("grid gap-4", groups.length >= 3 ? "xl:grid-cols-3" : "xl:grid-cols-2")}>
+        {groups.map((g) => (
+          <Scorecard key={g.id} group={g} kpis={g.kpis} basePath={basePath} query={query} />
+        ))}
+      </div>
+    </section>
+  );
+
+  const alertsPanel = (
+    <section id="alerts" className="scroll-mt-32">
+      <AlertsPanel alerts={data.alerts} counts={data.alertCounts} initial={activeAlert} person={person} owner={owner} compact={compact} />
+    </section>
+  );
+  const bottlenecks = <Bottlenecks b={data.bottlenecks} basePath={basePath} query={query} person={person} />;
+  const rto = <RtoSection rto={data.rto} person={person} />;
+  const team = person || !data.team?.length ? null : <TeamTable rows={data.team} />;
+
+  if (extra) {
+    const toBook = data.toProcess?.waiting ?? 0;
+    const lateBook = data.toProcess?.overdue ?? 0;
+    const tabs = [
+      { id: "overview", label: "Overview", icon: "overview", content: <>{headline}{afterHeadline}{extra.overview}{plan}</> },
+      { id: "todo", label: "To do now", icon: "todo", count: toBook, tone: lateBook ? "danger" : "info", content: process },
+      { id: "alerts", label: "Alerts", icon: "alerts", count: data.alerts.length, tone: breached ? "danger" : "warning", content: alertsPanel },
+      { id: "performance", label: "Speed & targets", icon: "performance", content: <>{journey}{scorecards}</> },
+      { id: "bottlenecks", label: "Where orders get stuck", icon: "bottlenecks", content: bottlenecks },
+      { id: "rto", label: "Return risk (RTO)", icon: "rto", count: highRisk, tone: "warning", content: rto },
+      { id: "team", label: "Team", icon: "team", content: <>{team}{extra.team}</> },
+      { id: "trend", label: "Trend", icon: "trend", content: extra.trend },
+    ];
+    return (
+      <div className="space-y-4">
+        {notices}
+        <DashboardTabs tabs={tabs} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {notices}
+      {headline}
       {afterHeadline}
-
-      <ProcessQueue q={data.toProcess} person={person} owner={owner} basePath={basePath} query={query} />
-
-      <GreenPlan data={data} basePath={basePath} query={query} />
-
-      {/* Order journey. */}
-      <section id="journey" className="scroll-mt-20">
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Order journey · time per stage</h2>
-          <p className="text-[11px] text-ink-muted">On time = finished within the stage limit · waiting = open now · booking limit counts working hours ({data.workHours}, Sundays off)</p>
-        </div>
-        <Journey stages={data.journey} basePath={basePath} query={query} />
-      </section>
-
-      {/* KPI scorecards. */}
-      <section>
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">KPI scorecard</h2>
-          <p className="flex flex-wrap items-center gap-1 text-[11px] text-ink-muted">
-            <Info className="size-3.5" aria-hidden />
-            KPI = target (black tick) · KRI = safe limit (red dashed tick): past it is a breach that needs action now. Change vs {shortDate(data.period.previousFrom)} – {shortDate(data.period.previousTo)}.
-            <Link href="/admin/operations/team/setup" className="font-medium text-brand-700 hover:underline">
-              Edit targets
-            </Link>
-          </p>
-        </div>
-        <div className={cn("grid gap-4", groups.length >= 3 ? "xl:grid-cols-3" : "xl:grid-cols-2")}>
-          {groups.map((g) => (
-            <Scorecard key={g.id} group={g} kpis={g.kpis} basePath={basePath} query={query} />
-          ))}
-        </div>
-      </section>
-
-      <section id="alerts" className="scroll-mt-20">
-        <AlertsPanel alerts={data.alerts} counts={data.alertCounts} initial={activeAlert} person={person} owner={owner} compact={compact} />
-      </section>
-
-      <Bottlenecks b={data.bottlenecks} basePath={basePath} query={query} person={person} />
-
-      <RtoSection rto={data.rto} person={person} />
-
-      {person || !data.team?.length ? null : <TeamTable rows={data.team} />}
+      {process}
+      {plan}
+      {journey}
+      {scorecards}
+      {alertsPanel}
+      {bottlenecks}
+      {rto}
+      {team}
     </div>
   );
 }

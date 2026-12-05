@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CheckCircle2, ClipboardList, Target } from "lucide-react";
+import { CheckCircle2, ClipboardList } from "lucide-react";
+import { GreenPlanList } from "./green-plan-list";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime, formatINR, formatNumber } from "@/lib/format";
@@ -31,7 +32,7 @@ export function ProcessQueue({ q, person, owner = "", basePath, query }) {
   if (!q) return null;
   const late = q.paidNoOrder?.length ?? 0;
   return (
-    <Card id="process" className="scroll-mt-20">
+    <Card id="process" className="scroll-mt-32">
       <CardHeader
         title={
           <span className="inline-flex items-center gap-2">
@@ -199,43 +200,21 @@ export function GreenPlan({ data, basePath, query }) {
     );
   }
   return (
-    <Card>
-      <CardHeader
-        title={
-          <span className="inline-flex items-center gap-2">
-            <Target className="size-4 text-brand-700" aria-hidden />
-            Tasks to turn green
-          </span>
-        }
-        description="Each KPI below target, how far it is from green, and the open work that fixes it. Worst first."
-      />
-      <ul className="divide-y divide-line">
-        {rows.map(({ k, a }) => (
-          <li key={k.code} className="grid gap-2 px-4 py-2.5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto] sm:items-center">
-            <div className="min-w-0">
-              <p className="truncate text-small font-medium text-ink" title={k.explain}>{k.name.replace(/ %$/, "").replace(/ \(Max cap\)/, "")}</p>
-              <p className="text-xs text-ink-muted">
-                <span className="font-semibold tabular text-ink-soft">{k.actual}%</span> now · target {k.lowerIsBetter ? "≤ " : ""}
-                {k.target}% · safe limit {k.lowerIsBetter ? "≤ " : "≥ "}
-                {k.kri}%
-              </p>
-            </div>
-            <div className="min-w-0 text-xs">
-              <p className="text-ink">{a.text}</p>
-              <p className="text-ink-muted">{gap(k)}{k.lowSample ? " · small sample" : ""}</p>
-            </div>
-            <Link
-              href={a.href}
-              className={cn(
-                "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition",
-                a.n ? "border-brand-600 bg-brand-50 text-brand-700 hover:border-brand-700" : "border-line text-ink-muted hover:border-line-strong",
-              )}
-            >
-              <span className="font-bold tabular">{formatNumber(a.n)}</span> {a.verb}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <GreenPlanList
+      rows={rows.map(({ k, a, score }) => ({
+        code: k.code,
+        name: k.name.replace(/ %$/, "").replace(/ \(Max cap\)/, ""),
+        explain: k.explain ?? "",
+        status: k.status === "Critical" ? "Critical" : "Warning",
+        actual: k.actual,
+        target: k.target,
+        kri: k.kri,
+        lowerIsBetter: Boolean(k.lowerIsBetter),
+        lowSample: Boolean(k.lowSample),
+        gap: gap(k),
+        score,
+        action: { text: a.text, n: a.n ?? 0, href: a.href, verb: a.verb },
+      }))}
+    />
   );
 }

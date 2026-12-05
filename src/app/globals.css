@@ -855,3 +855,8 @@ html {
     font-size: 0.875rem;
   }
 }
+
+/* Operations Dashboard: card explanations stay out of the way (hover the card title to read them). */
+.ops-clean [data-card-desc] {
+  display: none;
+}
