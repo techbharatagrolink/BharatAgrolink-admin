@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarRange, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { checkPermission } from "@/lib/auth/session";
 import { getOperationsCenter, getOperationsTeam } from "@/lib/services/admin/insights";
 import { getOpsSla } from "@/lib/services/admin/ops-sla";
@@ -86,49 +87,58 @@ export default async function OperationsTeamPage({ searchParams }) {
   const header = (
     <PageHeader
       title="Operations Dashboard"
-      description="Every order from booking to the call after delivery: how fast each stage is, what is late right now, who and what slows orders down, RTO risk and team work. Everything opens its records."
+      description="Orders from booking to delivery: what is late, how fast, and who needs help."
+      actions={
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/operations/team/assignments" className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink-soft transition hover:border-line-strong hover:text-ink">Order Assignment</Link>
+          <Link href="/admin/operations/team/setup" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink-soft transition hover:border-line-strong hover:text-ink"><SlidersHorizontal className="size-4" aria-hidden />Targets</Link>
+        </div>
+      }
     />
   );
-  const filterForm = (people = []) => (
-    <div className="mb-4 rounded-xl border border-line bg-surface p-4">
-    <form method="get" className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
-      <div className="col-span-2 min-w-0 space-y-1.5 sm:w-64">
-        <span className="block text-small font-medium text-ink-soft">Date range</span>
-        {/* Both dates are required here, so the box has no Clear. */}
-        <DateRangePicker fromName="from" toName="to" defaultFrom={filters.from ?? ""} defaultTo={filters.to ?? ""} clearable={false} applyLabel="Done" />
+  const filterForm = (people = [], generatedAt = null) => (
+    <div className="mb-4 rounded-xl border border-line bg-surface p-3 shadow-[var(--shadow-card)] sm:p-4">
+      <form method="get" className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap">
+        <div className="min-w-0 space-y-1.5 sm:col-span-2 lg:w-64">
+          <span className="flex items-center gap-1.5 text-small font-medium text-ink-soft"><CalendarRange className="size-3.5" aria-hidden />Date range</span>
+          {/* Both dates are required here, so the box has no Clear. */}
+          <DateRangePicker fromName="from" toName="to" defaultFrom={filters.from ?? ""} defaultTo={filters.to ?? ""} clearable={false} applyLabel="Done" />
+        </div>
+        <div className="min-w-0 space-y-1.5 lg:w-52">
+          <label htmlFor="team-person" className="block text-small font-medium text-ink-soft">
+            Ops person
+          </label>
+          <Select id="team-person" name="person" defaultValue={filters.person} options={[{ value: "", label: "Whole team" }, ...people.map((p) => ({ value: p.id, label: p.name }))]} />
+        </div>
+        <div className="min-w-0 space-y-1.5 lg:w-44">
+          <label htmlFor="team-days" className="block text-small font-medium text-ink-soft">
+            Trend chart
+          </label>
+          <Select id="team-days" name="days" defaultValue={filters.days} options={TREND_PERIODS} />
+        </div>
+        <Button type="submit" variant="primary" className="sm:col-span-2 lg:w-auto">
+          <RefreshCw className="size-4" aria-hidden />
+          Load Dashboard
+        </Button>
+        {generatedAt ? <p className="text-xs text-ink-muted sm:col-span-2 lg:ml-auto lg:self-center">Updated {formatDateTime(generatedAt)}</p> : null}
+      </form>
+      <div className="-mx-3 mt-3 flex items-center gap-1.5 overflow-x-auto border-t border-line px-3 pt-3 scrollbar-thin sm:-mx-4 sm:px-4">
+        <span className="mr-1 shrink-0 text-micro font-semibold uppercase tracking-wide text-ink-muted">Quick</span>
+        {presets().map((p) => {
+          const active = p.from === filters.from && p.to === filters.to;
+          const qs = new URLSearchParams({ from: p.from, to: p.to, days: filters.days, ...(filters.person ? { person: filters.person } : {}) });
+          return (
+            <Link
+              key={p.label}
+              href={`/admin/operations/team?${qs}`}
+              aria-current={active ? "true" : undefined}
+              className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition ${active ? "border-brand-600 bg-brand-600 text-white" : "border-line text-ink-soft hover:border-brand-600 hover:text-brand-700"}`}
+            >
+              {p.label}
+            </Link>
+          );
+        })}
       </div>
-      <div className="col-span-2 min-w-0 space-y-1.5 sm:w-44">
-        <label htmlFor="team-days" className="block text-small font-medium text-ink-soft">
-          Daily Trend
-        </label>
-        <Select id="team-days" name="days" defaultValue={filters.days} options={TREND_PERIODS} />
-      </div>
-      <div className="col-span-2 min-w-0 space-y-1.5 sm:w-52">
-        <label htmlFor="team-person" className="block text-small font-medium text-ink-soft">
-          Ops person
-        </label>
-        <Select id="team-person" name="person" defaultValue={filters.person} options={[{ value: "", label: "Whole team" }, ...people.map((p) => ({ value: p.id, label: p.name }))]} />
-      </div>
-      <Button type="submit" variant="primary" className="col-span-2 sm:col-span-1">
-        Load Dashboard
-      </Button>
-    </form>
-    <div className="mt-3 flex flex-wrap items-center gap-1.5">
-      <span className="mr-1 text-micro font-semibold uppercase tracking-wide text-ink-muted">Quick</span>
-      {presets().map((p) => {
-        const active = p.from === filters.from && p.to === filters.to;
-        const qs = new URLSearchParams({ from: p.from, to: p.to, days: filters.days, ...(filters.person ? { person: filters.person } : {}) });
-        return (
-          <Link
-            key={p.label}
-            href={`/admin/operations/team?${qs}`}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition ${active ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line text-ink-soft hover:border-line-strong"}`}
-          >
-            {p.label}
-          </Link>
-        );
-      })}
-    </div>
     </div>
   );
   if (filters.from > filters.to) {
@@ -147,24 +157,9 @@ export default async function OperationsTeamPage({ searchParams }) {
   const agr = work.agreements ?? null;
   const hours = (h) => (h == null ? "—" : h >= 48 ? `${Math.floor(h / 24)} d` : `${h} h`);
 
-  return (
-    <>
-      {header}
-      {filterForm(sla.data?.people ?? [])}
-
-      {sla.data && filters.person ? (
-        <Notice tone="info" className="mb-4">
-          Showing only the orders assigned to {sla.data.people?.find((p) => p.id === filters.person)?.name ?? "this person"} (what they see on My Orders). Seller and support KPIs are team-wide and hidden here; the sections below the board stay team-wide.
-        </Notice>
-      ) : null}
-      {sla.data ? (
-        <OpsSlaBoard data={sla.data} basePath="/admin/operations/team" query={{ from: filters.from, to: filters.to, days: filters.days, ...(filters.person ? { person: filters.person } : {}) }} activeAlert={filters.alert} owner={filters.person ? sla.data.people?.find((p) => p.id === filters.person)?.name ?? "This person" : ""} />
-      ) : (
-        <Notice tone="warning">The SLA dashboard could not be loaded: {sla.error}</Notice>
-      )}
-
-      {/* Selected period. */}
-      <h2 className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-ink-muted">Selected period · {periodLabel}</h2>
+  const periodSection = (
+    <section className="space-y-4">
+      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">Selected period · {periodLabel}</h2>
       <StatGrid>
         <StatCard label="Orders placed" value={formatNumber(per.placed ?? 0)} href={`/admin/orders?from=${filters.from}&to=${filters.to}`} />
         <StatCard label="Delivered" value={formatNumber(per.delivered ?? 0)} hint={per.deliveryRate == null ? "No closed orders" : `${pct(per.deliveryRate)} of closed orders`} tone="success" href={`/admin/orders?status=Delivered&dateOn=delivered&from=${filters.from}&to=${filters.to}`} />
@@ -174,7 +169,7 @@ export default async function OperationsTeamPage({ searchParams }) {
       </StatGrid>
 
       {center?.escalations?.length ? (
-        <Card className="mt-4">
+        <Card>
           <CardHeader title="Open escalations" description="Raised on NDR & Escalations and still open" actions={<Link href="/admin/operations/ndr" className="text-small font-medium text-brand-700 hover:underline">NDR & escalations</Link>} />
           <MiniTable
             columns={[
@@ -188,10 +183,14 @@ export default async function OperationsTeamPage({ searchParams }) {
           />
         </Card>
       ) : null}
+    </section>
+  );
 
+  const teamSection = (
+    <section className="space-y-4">
       {/* Team work: who did what in the admin panel, and the Operation department's Inhouse Management tasks. */}
-      <h2 className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-ink-muted">Team work · {periodLabel}</h2>
-      <p className="-mt-1 mb-2 text-xs text-ink-muted">Open, overdue and today&apos;s KRAs are live right now; completed tasks and admin actions are counted for {periodLabel}.</p>
+      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">Team work · {periodLabel}</h2>
+      <p data-card-desc className="-mt-1 mb-2 text-xs text-ink-muted">Open, overdue and today&apos;s KRAs are live right now; completed tasks and admin actions are counted for {periodLabel}.</p>
       {ih?.available ? (
         <StatGrid>
           <StatCard label="Inhouse tasks open" value={formatNumber(ih.totals.open)} hint={ih.totals.submitted ? `${ih.totals.submitted} submitted for approval` : "Operation department"} tone="info" href={ih.tasksUrl} />
@@ -273,8 +272,11 @@ export default async function OperationsTeamPage({ searchParams }) {
           )}
         </Card>
       </div>
+    </section>
+  );
 
-      <Card className="mt-4">
+  const trendSection = (
+      <Card>
         <CardHeader
           title={(live?.trend?.length ?? 0) > 31 ? "Weekly trend" : "Daily trend"}
           description={`${trendLabel} · orders placed, shipments booked, delivered and RTO ${(live?.trend?.length ?? 0) > 31 ? "per week" : "per day"}. Click a legend item to hide it.`}
@@ -294,7 +296,35 @@ export default async function OperationsTeamPage({ searchParams }) {
           />
         </CardBody>
       </Card>
+  );
 
+  return (
+    <>
+      {header}
+      {filterForm(sla.data?.people ?? [], sla.data?.period?.generatedAt)}
+
+      {sla.data && filters.person ? (
+        <Notice tone="info" className="mb-4">
+          Showing only the orders assigned to {sla.data.people?.find((p) => p.id === filters.person)?.name ?? "this person"} (what they see on My Orders). Seller and support KPIs are team-wide and hidden here; the sections below the board stay team-wide.
+        </Notice>
+      ) : null}
+      {sla.data ? (
+        <OpsSlaBoard
+          data={sla.data}
+          basePath="/admin/operations/team"
+          query={{ from: filters.from, to: filters.to, days: filters.days, ...(filters.person ? { person: filters.person } : {}) }}
+          activeAlert={filters.alert}
+          owner={filters.person ? sla.data.people?.find((p) => p.id === filters.person)?.name ?? "This person" : ""}
+          extra={{ overview: periodSection, team: teamSection, trend: trendSection }}
+        />
+      ) : (
+        <div className="space-y-6">
+          <Notice tone="warning">The SLA dashboard could not be loaded: {sla.error}</Notice>
+          {periodSection}
+          {teamSection}
+          {trendSection}
+        </div>
+      )}
     </>
   );
 }
