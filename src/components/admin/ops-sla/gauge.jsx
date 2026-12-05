@@ -62,7 +62,7 @@ export function Gauge({ value, target, kri, lowerIsBetter = false, status = "No 
         <div className={cn("font-bold tabular tracking-tight", size === "lg" ? "text-3xl" : "text-xl")} style={{ color: has ? STATUS_COLOR[status] : undefined }}>
           {has ? `${Number(value).toFixed(Number(value) % 1 ? 1 : 0)}%` : <span className="text-base font-medium text-ink-muted">No data</span>}
         </div>
-        {sub ? <div className="text-[11px] text-ink-muted">{sub}</div> : null}
+        {sub ? <div className="text-micro text-ink-muted">{sub}</div> : null}
       </div>
     </div>
   );

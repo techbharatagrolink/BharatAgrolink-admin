@@ -20,6 +20,18 @@ const TONE = {
 };
 
 // Icons by name: a server component cannot pass the icon components (functions) to this client one.
+/** Each tab's colour: icon, active underline and active background. */
+const COLOR = {
+  overview: { icon: "text-brand-600", on: "border-brand-600 bg-brand-50 text-brand-700" },
+  todo: { icon: "text-sky-600", on: "border-sky-600 bg-sky-50 text-sky-800" },
+  alerts: { icon: "text-rose-600", on: "border-rose-600 bg-rose-50 text-rose-800" },
+  performance: { icon: "text-violet-600", on: "border-violet-600 bg-violet-50 text-violet-800" },
+  bottlenecks: { icon: "text-amber-600", on: "border-amber-600 bg-amber-50 text-amber-800" },
+  rto: { icon: "text-orange-600", on: "border-orange-600 bg-orange-50 text-orange-800" },
+  team: { icon: "text-teal-600", on: "border-teal-600 bg-teal-50 text-teal-800" },
+  trend: { icon: "text-indigo-600", on: "border-indigo-600 bg-indigo-50 text-indigo-800" },
+};
+
 const ICONS = { overview: LayoutDashboard, todo: ListTodo, alerts: BellRing, performance: Gauge, bottlenecks: Waypoints, rto: ShieldAlert, team: Users, trend: LineChart };
 
 export function DashboardTabs({ tabs }) {
@@ -68,6 +80,11 @@ export function DashboardTabs({ tabs }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
+  // Phones: keep the open tab visible in the scrolling tab bar.
+  useEffect(() => {
+    document.getElementById(`ops-tab-${active}`)?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [active]);
+
   // Same-page "#anchor" links inside the dashboard: open the right tab, then scroll.
   const onClick = (e) => {
     const a = e.target.closest?.("a[href^='#']");
@@ -92,7 +109,7 @@ export function DashboardTabs({ tabs }) {
   return (
     <div ref={root} onClick={onClick} className="ops-clean">
       <div className="sticky top-14 z-20 -mx-3 mb-5 border-b border-line bg-canvas/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-canvas/85 sm:-mx-5 sm:px-5 lg:-mx-6 lg:px-6">
-        <div role="tablist" aria-label="Dashboard sections" onKeyDown={onKey} className="-mb-px flex gap-1 overflow-x-auto scrollbar-thin">
+        <div role="tablist" aria-label="Dashboard sections" onKeyDown={onKey} className="-mb-px flex gap-1 overflow-x-auto py-1.5 scrollbar-thin sm:gap-1.5">
           {tabs.map((t) => {
             const on = t.id === active;
             const Icon = ICONS[t.icon];
@@ -107,13 +124,13 @@ export function DashboardTabs({ tabs }) {
                 tabIndex={on ? 0 : -1}
                 onClick={() => select(t.id)}
                 className={cn(
-                  "inline-flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  on ? "border-brand-600 text-brand-700" : "border-transparent text-ink-muted hover:border-line-strong hover:text-ink",
+                  "inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border-b-[3px] px-3 text-[15px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3.5",
+                  on ? (COLOR[t.icon]?.on ?? COLOR.overview.on) : "border-transparent text-ink-soft hover:bg-surface hover:text-ink",
                 )}
               >
-                {Icon ? <Icon className="size-4" aria-hidden /> : null}
+                {Icon ? <Icon className={cn("size-[18px] shrink-0", COLOR[t.icon]?.icon)} strokeWidth={2.25} aria-hidden /> : null}
                 {t.label}
-                {t.count ? <span className={cn("rounded-full px-1.5 text-micro font-semibold tabular", TONE[t.tone ?? "neutral"])}>{t.count}</span> : null}
+                {t.count ? <span className={cn("min-w-5 rounded-full px-1.5 py-px text-center text-xs font-bold tabular", TONE[t.tone ?? "neutral"])}>{t.count}</span> : null}
               </button>
             );
           })}

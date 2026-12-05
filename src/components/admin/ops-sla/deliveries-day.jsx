@@ -119,7 +119,7 @@ export function DeliveriesDay({ data, error, day, basePath, query, person = fals
                 render: (r) => (
                   <span className="space-y-0.5">
                     <Badge tone={RESULT[r.result]?.tone ?? "neutral"}>{RESULT[r.result]?.label ?? r.result}</Badge>
-                    <span className="block text-[11px] text-ink-muted">{r.why}</span>
+                    <span className="block text-micro text-ink-muted">{r.why}</span>
                   </span>
                 ),
               },
@@ -131,7 +131,7 @@ export function DeliveriesDay({ data, error, day, basePath, query, person = fals
                     <Link href={r.href} className="font-mono text-xs text-brand-700 hover:underline">
                       {r.orderId}
                     </Link>
-                    {r.parcels > 1 ? <span className="block text-[11px] text-ink-muted">{r.parcels} parcels</span> : null}
+                    {r.parcels > 1 ? <span className="block text-micro text-ink-muted">{r.parcels} parcels</span> : null}
                   </span>
                 ),
               },
@@ -148,7 +148,7 @@ export function DeliveriesDay({ data, error, day, basePath, query, person = fals
                     ) : (
                       <span className="text-xs text-ink-muted">No phone</span>
                     )}
-                    <span className="block truncate text-[11px] text-ink-muted">{[r.city, r.state, r.pincode].filter(Boolean).join(", ")}</span>
+                    <span className="block truncate text-micro text-ink-muted">{[r.city, r.state, r.pincode].filter(Boolean).join(", ")}</span>
                   </span>
                 ),
               },
@@ -182,7 +182,7 @@ export function DeliveriesDay({ data, error, day, basePath, query, person = fals
                 render: (r) => (
                   <span className="text-xs">
                     {r.courier ?? "—"}
-                    {r.awb ? <span className="block max-w-40 truncate font-mono text-[11px] text-ink-muted" title={r.awb}>{r.awb}</span> : null}
+                    {r.awb ? <span className="block max-w-40 truncate font-mono text-micro text-ink-muted" title={r.awb}>{r.awb}</span> : null}
                   </span>
                 ),
               },

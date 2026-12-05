@@ -90,28 +90,28 @@ function Tooltip({ leftPct, title, rows, hint }) {
   const left = Math.min(82, Math.max(18, leftPct));
   return (
     <div
-      className="pointer-events-none absolute top-1 z-10 min-w-32 -translate-x-1/2 rounded-lg border border-line bg-surface px-2.5 py-2 text-xs shadow-lg transition-[left] duration-100"
+      className="pointer-events-none absolute top-1 z-10 min-w-36 -translate-x-1/2 rounded-xl border border-line bg-surface/95 px-3 py-2.5 text-xs shadow-xl backdrop-blur transition-[left] duration-100"
       style={{ left: `${left}%` }}
       role="status"
     >
-      <p className="mb-1 font-semibold text-ink">{title}</p>
+      <p className="mb-1.5 text-small font-semibold text-ink">{title}</p>
       {rows.map((r) => (
-        <p key={r.label} className="flex items-center justify-between gap-3 text-ink-soft">
+        <p key={r.label} className="flex items-center justify-between gap-4 py-0.5 text-ink-soft">
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-sm" style={{ background: r.color }} aria-hidden />
+            <span className="size-2.5 rounded-full" style={{ background: r.color }} aria-hidden />
             {r.label}
           </span>
-          <span className="font-medium text-ink tabular">{r.value}</span>
+          <span className="font-semibold text-ink tabular">{r.value}</span>
         </p>
       ))}
-      {hint && <p className="mt-1 border-t border-line pt-1 text-[11px] font-medium text-brand-700">{hint}</p>}
+      {hint && <p className="mt-1 border-t border-line pt-1 text-micro font-medium text-brand-700">{hint}</p>}
     </div>
   );
 }
 
 function Legend({ series, hidden, onToggle }) {
   return (
-    <figcaption className="mt-2 flex flex-wrap gap-x-1 gap-y-1">
+    <figcaption className="mt-3 flex flex-wrap justify-center gap-2">
       {series.map((s, i) => {
         const off = hidden.includes(s.key);
         return (
@@ -120,9 +120,9 @@ function Legend({ series, hidden, onToggle }) {
             type="button"
             onClick={() => onToggle(s.key)}
             aria-pressed={!off}
-            className={cn("inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs text-ink-muted transition-opacity hover:bg-surface-muted hover:text-ink", off && "opacity-45 line-through")}
+            className={cn("inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-soft transition hover:border-line-strong hover:text-ink", off && "opacity-45 line-through")}
           >
-            <span className="h-2 w-3 rounded-sm" style={{ background: colorOf(s, i) }} aria-hidden />
+            <span className="size-2.5 rounded-full" style={{ background: colorOf(s, i) }} aria-hidden />
             {s.label}
           </button>
         );
@@ -166,36 +166,41 @@ export function LineChart({ data, series, height = 220, className, label, empty,
 
   return (
     <figure className={cn("relative w-full", className)}>
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand-500" role="img" aria-label={`${label}. Use arrow keys to read values.`} {...svgProps} {...linkProps}>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeDasharray={t === 0 ? "" : "3 4"} />
-            <text x={pad.left - 6} y={y(t) + 4} textAnchor="end" fontSize="10" fill="var(--ink-muted)">{shortNumber(t)}</text>
-          </g>
-        ))}
-        {data.map((d, i) =>
-          i % labelEvery === 0 ? (
-            <text key={i} x={x(i)} y={height - 8} textAnchor="middle" fontSize="10" fill={active === i ? "var(--ink)" : "var(--ink-muted)"}>{d.label}</text>
-          ) : null,
-        )}
-        {active != null && <line x1={x(active)} x2={x(active)} y1={pad.top} y2={y(0)} stroke="var(--ink-muted)" strokeDasharray="3 3" opacity="0.6" />}
-        {series.map((s, si) => {
-          if (hidden.includes(s.key)) return null;
-          const color = colorOf(s, si);
-          const points = data.map((d, i) => `${x(i)},${y(d[s.key] || 0)}`).join(" ");
-          return (
-            <g key={`${s.key}-${max}`}>
-              {si === 0 && <polygon className="chart-fade" points={`${x(0)},${y(0)} ${points} ${x(data.length - 1)},${y(0)}`} fill={color} opacity="0.08" />}
-              <polyline className="chart-draw" pathLength="1" points={points} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-              {showDots && data.map((d, i) => <circle key={i} cx={x(i)} cy={y(d[s.key] || 0)} r={data.length > 40 ? 2 : 3.5} fill={color} stroke="var(--surface)" strokeWidth="1.5" />)}
-              {active != null && <circle cx={x(active)} cy={y(data[active][s.key] || 0)} r="4.5" fill="var(--surface)" stroke={color} strokeWidth="2.5" />}
-            </g>
-          );
-        })}
-      </svg>
-      {active != null && (
-        <Tooltip leftPct={(x(active) / width) * 100} title={data[active].label} rows={shown.map((s) => ({ label: s.label, color: colorOf(s, series.indexOf(s)), value: formatValue(s, data[active][s.key] || 0) }))} hint={href ? linkHint : null} />
-      )}
+      {/* Phones: drawn at a readable width and scrolled sideways inside the card, not shrunk to tiny text. */}
+      <div className="-mx-1 overflow-x-auto px-1 pb-1 md:mx-0 md:overflow-visible md:px-0 md:pb-0">
+        <div className="relative min-w-[520px] md:min-w-0">
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full touch-pan-x touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand-500" role="img" aria-label={`${label}. Use arrow keys to read values.`} {...svgProps} {...linkProps}>
+            {ticks.map((t) => (
+              <g key={t}>
+                <line x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeOpacity={t === 0 ? 1 : 0.55} />
+                <text x={pad.left - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--ink-muted)">{shortNumber(t)}</text>
+              </g>
+            ))}
+            {data.map((d, i) =>
+              i % labelEvery === 0 ? (
+                <text key={i} x={x(i)} y={height - 8} textAnchor="middle" fontSize="11" fontWeight={active === i ? 600 : 400} fill={active === i ? "var(--ink)" : "var(--ink-muted)"}>{d.label}</text>
+              ) : null,
+            )}
+            {active != null && <line x1={x(active)} x2={x(active)} y1={pad.top} y2={y(0)} stroke="var(--line-strong)" strokeWidth="1.5" />}
+            {series.map((s, si) => {
+              if (hidden.includes(s.key)) return null;
+              const color = colorOf(s, si);
+              const points = data.map((d, i) => `${x(i)},${y(d[s.key] || 0)}`).join(" ");
+              return (
+                <g key={`${s.key}-${max}`}>
+                  {si === 0 && <polygon className="chart-fade" points={`${x(0)},${y(0)} ${points} ${x(data.length - 1)},${y(0)}`} fill={color} opacity="0.08" />}
+                  <polyline className="chart-draw" pathLength="1" points={points} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+                  {showDots && data.map((d, i) => <circle key={i} cx={x(i)} cy={y(d[s.key] || 0)} r={data.length > 40 ? 2 : 3.5} fill={color} stroke="var(--surface)" strokeWidth="1.5" />)}
+                  {active != null && <circle cx={x(active)} cy={y(data[active][s.key] || 0)} r="4.5" fill="var(--surface)" stroke={color} strokeWidth="2.5" />}
+                </g>
+              );
+            })}
+          </svg>
+          {active != null && (
+            <Tooltip leftPct={(x(active) / width) * 100} title={data[active].label} rows={shown.map((s) => ({ label: s.label, color: colorOf(s, series.indexOf(s)), value: formatValue(s, data[active][s.key] || 0) }))} hint={href ? linkHint : null} />
+          )}
+        </div>
+      </div>
       <Legend series={series} hidden={hidden} onToggle={toggle} />
     </figure>
   );
@@ -222,50 +227,55 @@ export function BarChart({ data, series, height = 220, className, label, stacked
 
   return (
     <figure className={cn("relative w-full", className)}>
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand-500" role="img" aria-label={`${label}. Use arrow keys to read values.`} {...svgProps} {...linkProps}>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeDasharray={t === 0 ? "" : "3 4"} />
-            <text x={pad.left - 6} y={y(t) + 4} textAnchor="end" fontSize="10" fill="var(--ink-muted)">{shortNumber(t)}</text>
-          </g>
-        ))}
-        {active != null && <rect x={pad.left + active * band} y={pad.top} width={band} height={innerH} fill="var(--neutral-bg)" opacity="0.7" rx="3" />}
-        {data.map((d, i) => {
-          const bx = pad.left + i * band + (band - (stacked ? barW : barW * shown.length)) / 2;
-          let acc = 0;
-          return (
-            <g key={i}>
-              <g key={`${hidden.join()}-${max}`} className="chart-grow-y" style={{ animationDelay: `${Math.min(i * 18, 400)}ms`, opacity: active == null || active === i ? 1 : 0.45, transition: "opacity 150ms" }}>
-                {shown.map((s, si) => {
-                  const v = d[s.key] || 0;
-                  const color = colorOf(s, series.indexOf(s));
-                  if (stacked) {
-                    const top = y(acc + v);
-                    const h = y(acc) - top;
-                    acc += v;
-                    return <rect key={s.key} x={bx} y={top} width={barW} height={Math.max(0, h)} fill={color} rx="2" />;
-                  }
-                  return <rect key={s.key} x={bx + si * barW} y={y(v)} width={Math.max(1, barW - 2)} height={Math.max(0, y(0) - y(v))} fill={color} rx="2" />;
-                })}
+      {/* Phones: drawn at a readable width and scrolled sideways inside the card, not shrunk to tiny text. */}
+      <div className="-mx-1 overflow-x-auto px-1 pb-1 md:mx-0 md:overflow-visible md:px-0 md:pb-0">
+        <div className="relative min-w-[520px] md:min-w-0">
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full touch-pan-x touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand-500" role="img" aria-label={`${label}. Use arrow keys to read values.`} {...svgProps} {...linkProps}>
+            {ticks.map((t) => (
+              <g key={t}>
+                <line x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeOpacity={t === 0 ? 1 : 0.55} />
+                <text x={pad.left - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--ink-muted)">{shortNumber(t)}</text>
               </g>
-              {i % labelEvery === 0 && (
-                <text x={pad.left + i * band + band / 2} y={height - 8} textAnchor="middle" fontSize="10" fill={active === i ? "var(--ink)" : "var(--ink-muted)"}>{d.label}</text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
-      {active != null && (
-        <Tooltip
-          leftPct={((pad.left + active * band + band / 2) / width) * 100}
-          title={data[active].label}
-          rows={[
-            ...shown.map((s) => ({ label: s.label, color: colorOf(s, series.indexOf(s)), value: formatValue(s, data[active][s.key] || 0) })),
-            ...(stacked && shown.length > 1 ? [{ label: "Total", color: "transparent", value: formatValue(shown[0], totals[active]) }] : []),
-          ]}
-          hint={href ? linkHint : null}
-        />
-      )}
+            ))}
+            {active != null && <rect x={pad.left + active * band} y={pad.top} width={band} height={innerH} fill="var(--brand-50)" opacity="0.8" rx="6" />}
+            {data.map((d, i) => {
+              const bx = pad.left + i * band + (band - (stacked ? barW : barW * shown.length)) / 2;
+              let acc = 0;
+              return (
+                <g key={i}>
+                  <g key={`${hidden.join()}-${max}`} className="chart-grow-y" style={{ animationDelay: `${Math.min(i * 18, 400)}ms`, opacity: active == null || active === i ? 1 : 0.45, transition: "opacity 150ms" }}>
+                    {shown.map((s, si) => {
+                      const v = d[s.key] || 0;
+                      const color = colorOf(s, series.indexOf(s));
+                      if (stacked) {
+                        const top = y(acc + v);
+                        const h = y(acc) - top;
+                        acc += v;
+                        return <rect key={s.key} x={bx} y={top} width={barW} height={Math.max(0, h)} fill={color} rx="3" />;
+                      }
+                      return <rect key={s.key} x={bx + si * barW} y={y(v)} width={Math.max(1, barW - 3)} height={Math.max(0, y(0) - y(v))} fill={color} rx="3" />;
+                    })}
+                  </g>
+                  {i % labelEvery === 0 && (
+                    <text x={pad.left + i * band + band / 2} y={height - 8} textAnchor="middle" fontSize="11" fontWeight={active === i ? 600 : 400} fill={active === i ? "var(--ink)" : "var(--ink-muted)"}>{d.label}</text>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+          {active != null && (
+            <Tooltip
+              leftPct={((pad.left + active * band + band / 2) / width) * 100}
+              title={data[active].label}
+              rows={[
+                ...shown.map((s) => ({ label: s.label, color: colorOf(s, series.indexOf(s)), value: formatValue(s, data[active][s.key] || 0) })),
+                ...(stacked && shown.length > 1 ? [{ label: "Total", color: "transparent", value: formatValue(shown[0], totals[active]) }] : []),
+              ]}
+              hint={href ? linkHint : null}
+            />
+          )}
+        </div>
+      </div>
       {series.length > 1 && <Legend series={series} hidden={hidden} onToggle={toggle} />}
     </figure>
   );

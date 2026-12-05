@@ -92,10 +92,10 @@ export default async function OperationsTeamPage({ searchParams }) {
       title="Operations Dashboard"
       description="Orders from booking to delivery: what is late, how fast, and who needs help."
       actions={
-        <div className="flex flex-wrap gap-2">
-          <Link href="/admin/operations/team/assignments" className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink-soft transition hover:border-line-strong hover:text-ink">Order Assignment</Link>
-          <Link href="/admin/operations/team/setup" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink-soft transition hover:border-line-strong hover:text-ink"><SlidersHorizontal className="size-4" aria-hidden />Targets</Link>
-        </div>
+        <>
+          <Link href="/admin/operations/team/assignments" className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink-soft transition hover:border-line-strong hover:text-ink">Order Assignment</Link>
+          <Link href="/admin/operations/team/setup" className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink-soft transition hover:border-line-strong hover:text-ink"><SlidersHorizontal className="size-4" aria-hidden />Targets</Link>
+        </>
       }
     />
   );
@@ -119,11 +119,11 @@ export default async function OperationsTeamPage({ searchParams }) {
           </label>
           <Select id="team-days" name="days" defaultValue={filters.days} options={TREND_PERIODS} />
         </div>
-        <Button type="submit" variant="primary" className="sm:col-span-2 lg:w-auto">
+        <Button type="submit" variant="primary" className="w-full justify-center sm:col-span-2 lg:w-auto">
           <RefreshCw className="size-4" aria-hidden />
           Load Dashboard
         </Button>
-        {generatedAt ? <p className="text-xs text-ink-muted sm:col-span-2 lg:ml-auto lg:self-center">Updated {formatDateTime(generatedAt)}</p> : null}
+        {generatedAt ? <p className="text-center text-xs text-ink-muted sm:col-span-2 sm:text-left lg:ml-auto lg:self-center">Updated {formatDateTime(generatedAt)}</p> : null}
       </Form>
       <div className="-mx-3 mt-3 flex items-center gap-1.5 overflow-x-auto border-t border-line px-3 pt-3 scrollbar-thin sm:-mx-4 sm:px-4">
         <span className="mr-1 shrink-0 text-micro font-semibold uppercase tracking-wide text-ink-muted">Quick</span>

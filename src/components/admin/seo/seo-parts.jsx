@@ -105,7 +105,7 @@ export function KpiCard({ kpi }) {
           {kpi.status === "stale" && <p className="mt-0.5 text-xs font-medium text-warning-ink">Stale: last sync is older than expected</p>}
         </>
       )}
-      <p className="mt-auto pt-2 text-[11px] text-ink-muted">
+      <p className="mt-auto pt-2 text-micro text-ink-muted">
         Source: {kpi.source}
         {kpi.lastSyncAt ? ` · synced ${formatDateTime(kpi.lastSyncAt)}` : ""}
       </p>

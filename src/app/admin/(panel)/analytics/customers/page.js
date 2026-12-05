@@ -103,7 +103,7 @@ export default async function AnalyticsCustomersPage({ searchParams }) {
               <p className="mt-1.5 truncate text-xs text-ink-muted">
                 {formatINR(s.revenue, { compact: true })} · Avg score {s.avgScore ?? "—"}
               </p>
-              {s.rtoRisk > 0 && <p className="text-[11px] text-danger-ink">{formatNumber(s.rtoRisk)} RTO risk</p>}
+              {s.rtoRisk > 0 && <p className="text-micro text-danger-ink">{formatNumber(s.rtoRisk)} RTO risk</p>}
             </Link>
           );
         })}

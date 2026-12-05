@@ -51,9 +51,9 @@ function CompactCard({ title, icon: Icon, tone = "brand", value, caption, href, 
         {badge && <span className={cn("size-2 shrink-0 rounded-full", DOT_TONE[badge.tone] ?? DOT_TONE.neutral)} title={badge.label} aria-label={badge.label} />}
         <span className="text-lg font-bold leading-none text-ink tabular">{valueText(value)}</span>
       </div>
-      {caption && <p className="mt-1 truncate text-[11px] text-ink-muted">{caption}</p>}
+      {caption && <p className="mt-1 truncate text-micro text-ink-muted">{caption}</p>}
       {details.length > 0 && (
-        <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 border-t border-line pt-1.5 text-[11px]">
+        <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 border-t border-line pt-1.5 text-micro">
           {details.map((d) => (
             <div key={d.label} className="flex items-baseline gap-1">
               <dt className="text-ink-soft">{d.label}</dt>

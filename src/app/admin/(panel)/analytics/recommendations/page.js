@@ -89,7 +89,7 @@ export default async function RecommendationsPage({ searchParams }) {
           ].map((st, i) => (
             <li key={st.label} className="flex min-w-0 flex-1 items-center gap-2">
               {i > 0 && (
-                <span className="hidden shrink-0 flex-col items-center px-1 text-[10px] text-ink-muted sm:flex">
+                <span className="hidden shrink-0 flex-col items-center px-1 text-micro text-ink-muted sm:flex">
                   <ArrowRight className="size-4" aria-hidden />
                   {st.rate != null && formatPercent(st.rate)}
                 </span>
@@ -97,7 +97,7 @@ export default async function RecommendationsPage({ searchParams }) {
               <span className="min-w-0 flex-1 rounded-lg bg-surface-muted px-3 py-2">
                 <span className="block text-xs text-ink-muted">{st.label}</span>
                 <span className="block text-lg font-bold text-ink tabular">{formatNumber(st.value)}</span>
-                {i > 0 && st.rate != null && <span className="block text-[11px] text-ink-muted sm:hidden">{formatPercent(st.rate)} {st.rateOf ?? "of previous"}</span>}
+                {i > 0 && st.rate != null && <span className="block text-micro text-ink-muted sm:hidden">{formatPercent(st.rate)} {st.rateOf ?? "of previous"}</span>}
               </span>
             </li>
           ))}

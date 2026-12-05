@@ -95,7 +95,7 @@ const icons = {
   FileUp,
 };
 
-export function NavIcon({ name, className }) {
+export function NavIcon({ name, className, strokeWidth }) {
   const Icon = icons[name] || Circle;
-  return <Icon className={className} aria-hidden />;
+  return <Icon className={className} strokeWidth={strokeWidth} aria-hidden />;
 }

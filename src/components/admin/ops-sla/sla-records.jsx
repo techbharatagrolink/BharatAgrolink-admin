@@ -120,7 +120,7 @@ export function SlaRecords({ data, error, basePath, query, show = "", person = f
               render: (r) => (
                 <span>
                   <Link href={r.href} className="font-mono text-xs text-brand-700 hover:underline">{r.orderId}</Link>
-                  <span className="block text-[11px] text-ink-muted">{r.invoice}</span>
+                  <span className="block text-micro text-ink-muted">{r.invoice}</span>
                 </span>
               ),
             },
@@ -147,7 +147,7 @@ export function SlaRecords({ data, error, basePath, query, show = "", person = f
                   { key: "overdueHours", label: "Late by", align: "right", render: (r) => (r.overdueHours ? <span className="text-xs font-semibold tabular text-danger-ink">{duration(r.overdueHours)}</span> : <span className="text-xs text-ink-muted">·</span>) },
                 ]
               : []),
-            { key: "courier", label: "Courier", render: (r) => <span className="text-xs">{r.courier ?? "—"}{r.awb ? <span className="block font-mono text-[11px] text-ink-muted">{r.awb}</span> : null}</span> },
+            { key: "courier", label: "Courier", render: (r) => <span className="text-xs">{r.courier ?? "—"}{r.awb ? <span className="block font-mono text-micro text-ink-muted">{r.awb}</span> : null}</span> },
             ...(person ? [] : [{ key: "owner", label: "Ops owner", render: (r) => <span className={cn("text-xs", r.owner === "Unassigned" && "text-ink-muted")}>{r.owner}</span> }]),
           ]}
           exportColumns={[

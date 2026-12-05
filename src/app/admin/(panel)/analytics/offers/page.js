@@ -97,11 +97,11 @@ export default async function AnalyticsOffersPage({ searchParams }) {
                   className="block h-full rounded-lg border border-line bg-surface-muted/40 p-3 transition hover:-translate-y-0.5 hover:border-brand-600 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/40"
                 >
                 <p className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-                  <span className="flex size-5 items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold text-white">{i + 1}</span>
+                  <span className="flex size-5 items-center justify-center rounded-full bg-brand-600 text-micro font-bold text-white">{i + 1}</span>
                   {st.label}
                 </p>
                 <p className="mt-1 text-xl font-bold text-ink tabular">{formatNumber(st.value)}</p>
-                <p className="text-[11px] text-ink-muted">
+                <p className="text-micro text-ink-muted">
                   {st.hint}
                   {pct != null && <> · {formatPercent(pct)} of previous</>}
                 </p>
