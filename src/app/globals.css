@@ -743,6 +743,9 @@ html {
     --fs-page-title: 26px;
     --fs-section: 18px;
     --fs-table: 15px;
+    /* Laptops: secondary text (labels, hints, badges, table sub-lines) a touch larger so it stays readable. */
+    --fs-label: 13.5px;
+    --fs-micro: 12.5px;
   }
 }
 
@@ -859,4 +862,138 @@ html {
 /* Operations Dashboard: card explanations stay out of the way (hover the card title to read them). */
 .ops-clean [data-card-desc] {
   display: none;
+}
+/* Nothing on the dashboard may be wider than the screen: grid / flex children shrink instead of
+   stretching to their longest line (that pushed cards off the side on phones and left empty space). */
+.ops-clean [role="tabpanel"],
+.ops-clean .grid > *,
+.ops-clean .flex > .min-w-0 {
+  min-width: 0;
+}
+.ops-clean [role="tabpanel"] {
+  max-width: 100%;
+}
+
+/* ---- Phones: plain tables become cards (cells labelled by components/admin/shell/stack-tables.jsx) ------
+   First column = card title; every other column = "Heading  value" line. Desktop / tablet unchanged.
+   Opt out with data-no-stack on the table or a wrapper. */
+@media (max-width: 767.98px) {
+  table[data-stack] {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    border: 0;
+  }
+  table[data-stack] > thead {
+    display: none;
+  }
+  table[data-stack] > tbody,
+  table[data-stack] > tfoot {
+    display: block;
+  }
+  table[data-stack] > tbody > tr,
+  table[data-stack] > tfoot > tr {
+    display: block;
+    margin: 0.5rem 0.75rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--line) !important;
+    border-radius: 0.75rem;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+  /* Label in column 1 (spanning every line), each line of the cell stacked in column 2. */
+  table[data-stack] > tbody > tr > td {
+    display: grid;
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    grid-auto-flow: row;
+    column-gap: 0.75rem;
+    row-gap: 0;
+    align-items: start;
+    justify-items: end;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    padding: 0.45rem 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent) !important;
+    text-align: right !important;
+    white-space: normal !important;
+    font-size: var(--fs-table);
+    overflow-wrap: anywhere;
+  }
+  table[data-stack] > tbody > tr > td:last-child {
+    border-bottom: 0 !important;
+  }
+  table[data-stack] > tbody > tr > td::before {
+    content: attr(data-label);
+    grid-column: 1;
+    grid-row: 1 / span 12;
+    justify-self: start;
+    padding-top: 1px;
+    text-align: left;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+  /* Card title: the first cell, full width, no heading. Also cells with no heading (actions). */
+  table[data-stack] > tbody > tr > td:first-child {
+    display: block;
+    text-align: left !important;
+    font-weight: 600;
+  }
+  table[data-stack] > tbody > tr > td:first-child::before,
+  table[data-stack] > tbody > tr > td[data-label=""]::before {
+    display: none;
+  }
+  table[data-stack] > tbody > tr > td[data-label=""] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+  table[data-stack] > tbody > tr > td:not(:first-child):not([data-label=""]) > * {
+    grid-column: 2;
+    max-width: 100%;
+  }
+  /* Single-cell rows (empty states, "show more") stay plain. */
+  table[data-stack] > tbody > tr:has(> td:only-child) {
+    border: 0 !important;
+    box-shadow: none;
+    background: transparent;
+  }
+  table[data-stack] .truncate {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    max-width: none;
+  }
+  table[data-stack] > tbody > tr > td > * {
+    min-width: 0;
+  }
+}
+
+/* ---- Plain tables (tablet / desktop): one clean look everywhere --------------------------------------
+   Soft header band, lighter row lines, a gentle hover, numbers in even columns. Phones use the card
+   layout above. Opt out with data-no-clean on the table or a wrapper. */
+@media (min-width: 768px) {
+  #admin-main table:not([data-no-clean] table, [data-no-clean]) > thead > tr {
+    background: color-mix(in srgb, var(--surface-muted) 55%, var(--surface));
+  }
+  #admin-main table:not([data-no-clean] table, [data-no-clean]) > thead th {
+    color: var(--ink-soft);
+    font-weight: 600;
+    border-bottom: 1px solid var(--line);
+    vertical-align: bottom;
+  }
+  #admin-main table:not([data-no-clean] table, [data-no-clean]) > tbody > tr {
+    border-color: color-mix(in srgb, var(--line) 65%, transparent);
+    transition: background-color 120ms ease;
+  }
+  #admin-main table:not([data-no-clean] table, [data-no-clean]) > tbody > tr:hover {
+    background: color-mix(in srgb, var(--brand-50) 55%, transparent);
+  }
+  #admin-main table:not([data-no-clean] table, [data-no-clean]) td {
+    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
+  }
 }

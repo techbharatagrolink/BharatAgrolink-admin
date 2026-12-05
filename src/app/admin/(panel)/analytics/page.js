@@ -222,7 +222,7 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
                 const rel = RELIABILITY[r.reliability];
                 return (
                   <span className="block min-w-0 whitespace-normal">
-                    {rel ? <span className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${rel.badge}`}>{rel.label}</span> : <span className="text-ink-muted">—</span>}
+                    {rel ? <span className={`inline-block rounded px-1.5 py-0.5 text-micro font-semibold ${rel.badge}`}>{rel.label}</span> : <span className="text-ink-muted">—</span>}
                     <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">{r.how}</span>
                   </span>
                 );

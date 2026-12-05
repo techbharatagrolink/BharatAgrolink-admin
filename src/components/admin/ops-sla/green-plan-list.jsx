@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, Target } from "lucide-react";
+import { ArrowRight, ArrowUpDown, ChevronDown, Target } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -16,8 +16,8 @@ import { cn } from "@/lib/utils";
 const PAGE = 6;
 
 const TONE = {
-  Critical: { bar: "bg-danger", stripe: "before:bg-danger", badge: "bg-danger-bg text-danger-ink", label: "Critical" },
-  Warning: { bar: "bg-warning-ink", stripe: "before:bg-warning-ink", badge: "bg-warning-bg text-warning-ink", label: "Below target" },
+  Critical: { bar: "bg-danger", text: "text-danger-ink", label: "Critical" },
+  Warning: { bar: "bg-warning-ink", text: "text-warning-ink", label: "Below target" },
 };
 
 const FILTERS = [
@@ -38,22 +38,19 @@ function Progress({ r }) {
   const s = scale(r);
   const tone = TONE[r.status] ?? TONE.Warning;
   return (
-    <div className="relative mt-2 h-2 rounded-full bg-neutral-bg" role="img" aria-label={`${r.actual}% now, target ${r.lowerIsBetter ? "at most" : "at least"} ${r.target}%`}>
-      <div className={cn("h-full rounded-full transition-[width] duration-500", tone.bar)} style={{ width: `${Math.max(s.value, 2)}%` }} />
-      <span className="absolute -top-1 h-4 w-0.5 rounded bg-ink" style={{ left: `calc(${s.target}% - 1px)` }} title={`Target ${r.lowerIsBetter ? "≤" : "≥"} ${r.target}%`} />
-      <span className="absolute -top-1 h-4 border-l-2 border-dashed border-danger" style={{ left: `calc(${s.kri}% - 1px)` }} title={`Safe limit ${r.lowerIsBetter ? "≤" : "≥"} ${r.kri}%`} />
+    <div className="relative mt-2 h-1.5 rounded-full bg-neutral-bg" role="img" aria-label={`${r.actual}% now, target ${r.lowerIsBetter ? "at most" : "at least"} ${r.target}%`}>
+      <div className={cn("h-full rounded-full transition-[width] duration-500", tone.bar)} style={{ width: `${Math.max(s.value, 1.5)}%` }} />
+      <span className="absolute -top-1 h-3.5 w-0.5 rounded-full bg-ink/70" style={{ left: `calc(${s.target}% - 1px)` }} title={`Target ${r.lowerIsBetter ? "≤" : "≥"} ${r.target}%`} />
     </div>
   );
 }
 
 function ActionButton({ a }) {
-  const cls = cn(
-    "group inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition sm:w-auto sm:py-1.5",
-    a.n ? "border-brand-600 bg-brand-600 text-white hover:bg-brand-700" : "border-line text-ink-muted hover:border-line-strong hover:text-ink",
-  );
+  if (!a.n) return <span className="text-xs text-ink-muted">Nothing open</span>;
+  const cls = "group inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-semibold whitespace-nowrap text-brand-700 hover:underline";
   const body = (
     <>
-      <span className="font-bold tabular">{formatNumber(a.n)}</span> {a.verb}
+      <span className="tabular">{formatNumber(a.n)}</span> {a.verb}
       <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
     </>
   );
@@ -79,7 +76,7 @@ export function GreenPlanList({ rows }) {
 
   return (
     <Card>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
         <div className="min-w-0">
           <h2 className="inline-flex items-center gap-2 text-section font-semibold text-ink">
             <Target className="size-4 text-brand-700" aria-hidden />
@@ -88,16 +85,15 @@ export function GreenPlanList({ rows }) {
           </h2>
           <p data-card-desc className="mt-0.5 text-xs text-ink-muted">Each KPI below target, how far it is from green, and the open work that fixes it. Tap a row for details.</p>
         </div>
-        <div className="flex items-center gap-1 rounded-lg border border-line p-0.5 text-xs" role="group" aria-label="Sort">
-          {[
-            ["worst", "Worst first"],
-            ["open", "Most open work"],
-          ].map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setSort(id)} aria-pressed={sort === id} className={cn("rounded-md px-2.5 py-1 font-medium transition", sort === id ? "bg-brand-50 text-brand-700" : "text-ink-muted hover:text-ink")}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          onClick={() => setSort(sort === "worst" ? "open" : "worst")}
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition hover:border-line-strong hover:text-ink"
+          title="Change the order"
+        >
+          <ArrowUpDown className="size-3.5" aria-hidden />
+          {sort === "worst" ? "Worst first" : "Most open work"}
+        </button>
       </div>
 
       <div className="flex gap-1.5 overflow-x-auto border-b border-line px-4 py-2.5 scrollbar-thin" role="group" aria-label="Filter">
@@ -128,33 +124,38 @@ export function GreenPlanList({ rows }) {
             const tone = TONE[r.status] ?? TONE.Warning;
             const expanded = open === r.code;
             return (
-              <li key={r.code} className={cn("relative transition-colors hover:bg-surface-muted/60 before:absolute before:inset-y-0 before:left-0 before:w-1", tone.stripe)}>
-                <div className="grid gap-3 px-4 py-3 pl-5 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_auto] md:items-center">
+              <li key={r.code} className="transition-colors hover:bg-surface-muted/60">
+                <div className="grid gap-x-6 gap-y-1.5 px-4 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] md:items-center md:py-3.5">
                   <button type="button" onClick={() => setOpen(expanded ? null : r.code)} aria-expanded={expanded} className="min-w-0 text-left">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate text-small font-semibold text-ink">{r.name}</span>
-                      <span className={cn("shrink-0 rounded-full px-1.5 py-px text-micro font-semibold", tone.badge)}>{tone.label}</span>
-                      <ChevronDown className={cn("ml-auto size-4 shrink-0 text-ink-muted transition-transform md:hidden", expanded && "rotate-180")} aria-hidden />
+                    <span className="flex items-center justify-between gap-3">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className={cn("size-2 shrink-0 rounded-full", tone.bar)} aria-hidden />
+                        <span className="truncate text-[15px] font-semibold text-ink">{r.name}</span>
+                      </span>
+                      <span className={cn("shrink-0 text-lg font-bold leading-none tabular", tone.text)}>{r.actual}%</span>
                     </span>
-                    <span className="mt-1 flex items-baseline gap-1.5 text-xs text-ink-muted">
-                      <span className="text-base font-bold tabular text-ink">{r.actual}%</span>
-                      now · target {r.lowerIsBetter ? "≤" : "≥"} {r.target}%
+                    <span className="hidden md:block">
+                      <Progress r={r} />
                     </span>
-                    <Progress r={r} />
                   </button>
-                  <div className={cn("min-w-0 text-xs", !expanded && "hidden md:block")}>
-                    <p className="text-sm text-ink">{r.action.text}</p>
-                    <p className="mt-0.5 text-ink-muted">
-                      {r.gap}
-                      {r.lowSample ? <span className="ml-1 rounded bg-neutral-bg px-1 text-micro">small sample</span> : null}
-                    </p>
-                    {expanded ? (
-                      <p className="mt-1.5 text-ink-muted">
-                        Safe limit {r.lowerIsBetter ? "≤" : "≥"} {r.kri}%{r.explain ? ` · ${r.explain}` : ""}
-                      </p>
-                    ) : null}
+                  <div className="flex items-center justify-between gap-3 pl-4 md:hidden">
+                    <span className="truncate text-xs text-ink-muted">
+                      {tone.label} · target {r.lowerIsBetter ? "≤" : "≥"} {r.target}%
+                    </span>
+                    {r.action.n ? <ActionButton a={r.action} /> : null}
                   </div>
-                  <ActionButton a={r.action} />
+                  <div className={cn("min-w-0 text-xs", expanded ? "pl-4 md:pl-0" : "hidden md:block")}>
+                    <p className="text-sm text-ink-soft">{r.action.text}</p>
+                    <p className="mt-0.5 text-ink-muted">
+                      <span className="hidden md:inline">{tone.label} · target {r.lowerIsBetter ? "≤" : "≥"} {r.target}% · </span>
+                      {r.gap}
+                      {r.lowSample ? " · small sample" : ""}
+                      {expanded ? ` · safe limit ${r.lowerIsBetter ? "≤" : "≥"} ${r.kri}%` : ""}
+                    </p>
+                  </div>
+                  <div className="hidden md:flex md:justify-end">
+                    <ActionButton a={r.action} />
+                  </div>
                 </div>
               </li>
             );

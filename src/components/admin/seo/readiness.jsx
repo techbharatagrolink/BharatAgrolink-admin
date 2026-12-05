@@ -43,7 +43,7 @@ export function ReadinessGauge({ score, coverage, target }) {
         <span className="block text-3xl font-semibold tabular text-ink">{score == null ? "Partial" : `${Math.round(score)}%`}</span>
         <span className="text-xs text-ink-muted">{score == null ? `only ${coverage}% of checks have data` : "current readiness"}</span>
       </figcaption>
-      <p className="mt-2 text-[11px] text-ink-muted">Black tick = target {target}% · data coverage {coverage}%</p>
+      <p className="mt-2 text-micro text-ink-muted">Black tick = target {target}% · data coverage {coverage}%</p>
     </figure>
   );
 }
@@ -62,7 +62,7 @@ export function ReadinessCategories({ categories }) {
             </span>
             <span className="text-right text-xs tabular text-ink-soft sm:col-start-3 sm:row-start-1">{c.score == null ? "No data" : `${Math.round(c.score)}%`}</span>
           </button>
-          <p className="mt-0.5 text-[11px] text-ink-muted">
+          <p className="mt-0.5 text-micro text-ink-muted">
             Data for {c.coverage}% of checks · weight {c.weight ?? "—"} · {open === c.key ? "hide" : "show"} checks
           </p>
           {open === c.key && (
@@ -121,13 +121,13 @@ export function ProgressToTarget({ history, target }) {
           {[0, 25, 50, 75, 100].map((g) => (
             <g key={g}>
               <line x1={P.l} x2={W - P.r} y1={y(g)} y2={y(g)} className="stroke-line" strokeWidth="1" />
-              <text x={P.l - 6} y={y(g) + 3} textAnchor="end" className="fill-ink-muted text-[10px]">
+              <text x={P.l - 6} y={y(g) + 3} textAnchor="end" className="fill-ink-muted text-micro">
                 {g}
               </text>
             </g>
           ))}
           <line x1={P.l} x2={W - P.r} y1={y(target)} y2={y(target)} className="stroke-ink" strokeWidth="1.5" strokeDasharray="5 4" />
-          <text x={W - P.r} y={y(target) - 5} textAnchor="end" className="fill-ink text-[10px] font-medium">
+          <text x={W - P.r} y={y(target) - 5} textAnchor="end" className="fill-ink text-micro font-medium">
             Target {target}%
           </text>
           {segments.map((s, i) => (
@@ -136,7 +136,7 @@ export function ProgressToTarget({ history, target }) {
           {history.map((h, i) => (
             <g key={h.month}>
               {h.totalScore != null && <circle cx={x(i)} cy={y(h.totalScore)} r={hover === i ? 6 : 4.5} className="fill-brand-600 stroke-surface" strokeWidth="2" />}
-              <text x={x(i)} y={H - 8} textAnchor="middle" className={cn("text-[10px]", i === n - 1 ? "fill-ink font-medium" : "fill-ink-muted")}>
+              <text x={x(i)} y={H - 8} textAnchor="middle" className={cn("text-micro", i === n - 1 ? "fill-ink font-medium" : "fill-ink-muted")}>
                 {monthLabel(h.month)}
                 {i === n - 1 ? " (now)" : ""}
               </text>

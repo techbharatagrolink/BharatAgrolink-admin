@@ -16,14 +16,14 @@ export function PageHeader({ title, description, actions, meta, className }) {
 }
 
 export function StatCard({ label, value, hint, delta, href, icon: Icon, tone = "brand", className }) {
-  const toneBg = { brand: "bg-brand-50 text-brand-700", warning: "bg-warning-bg text-warning-ink", danger: "bg-danger-bg text-danger-ink", info: "bg-info-bg text-info-ink", neutral: "bg-neutral-bg text-neutral-ink" }[tone];
+  const toneBg = { brand: "bg-brand-50 text-brand-700", success: "bg-success-bg text-success-ink", warning: "bg-warning-bg text-warning-ink", danger: "bg-danger-bg text-danger-ink", info: "bg-info-bg text-info-ink", neutral: "bg-neutral-bg text-neutral-ink" }[tone];
   const content = (
     <>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-small font-medium text-ink-soft">{label}</p>
+        <p className="text-body font-medium text-ink-soft">{label}</p>
         {Icon && (
-          <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg", toneBg)}>
-            <Icon className="size-4" aria-hidden />
+          <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", toneBg)}>
+            <Icon className="size-[18px]" strokeWidth={2.25} aria-hidden />
           </span>
         )}
       </div>
@@ -35,7 +35,7 @@ export function StatCard({ label, value, hint, delta, href, icon: Icon, tone = "
             {Math.abs(delta).toFixed(1)}%
           </span>
         )}
-        {hint && <span className="truncate text-ink-muted">{hint}</span>}
+        {hint && <span className="leading-snug text-ink-muted">{hint}</span>}
       </div>
     </>
   );
@@ -89,9 +89,10 @@ export function Timeline({ items }) {
 export function LinkTabs({ tabs, active }) {
   return (
     <div className="-mx-1 mb-4 overflow-x-auto scrollbar-thin">
-      <nav className="flex min-w-max gap-1 border-b border-line px-1" aria-label="Sections">
+      <nav className="flex min-w-max gap-1 border-b border-line px-1 py-1" aria-label="Sections">
         {tabs.map((tab) => {
           const isActive = tab.value === active;
+          const Icon = tab.icon;
           return (
             <Link
               key={tab.value}
@@ -99,12 +100,13 @@ export function LinkTabs({ tabs, active }) {
               scroll={false}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "-mb-px inline-flex h-10 items-center gap-1.5 rounded-t-md border-b-2 px-3 text-sm font-medium transition-colors",
-                isActive ? "border-brand-600 text-brand-700" : "border-transparent text-ink-muted hover:border-line-strong hover:bg-surface/70 hover:text-ink",
+                "-mb-[5px] inline-flex h-10 items-center gap-2 rounded-lg border-b-[3px] px-3.5 text-[15px] font-semibold transition-colors",
+                isActive ? "border-brand-600 bg-brand-50 text-brand-700" : "border-transparent text-ink-soft hover:bg-surface hover:text-ink",
               )}
             >
+              {Icon ? <Icon className={cn("size-[18px] shrink-0", tab.iconClass ?? "text-brand-600")} strokeWidth={2.25} aria-hidden /> : null}
               {tab.label}
-              {tab.count != null && <span className="rounded-full bg-neutral-bg px-1.5 text-micro text-ink-soft tabular">{tab.count}</span>}
+              {tab.count != null && <span className={cn("min-w-5 rounded-full px-1.5 py-px text-center text-xs font-bold tabular", isActive ? "bg-brand-600 text-white" : "bg-neutral-bg text-ink-soft")}>{tab.count}</span>}
             </Link>
           );
         })}

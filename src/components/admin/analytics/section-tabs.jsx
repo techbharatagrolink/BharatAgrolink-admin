@@ -43,7 +43,7 @@ export function SectionTabs({ tabs, initial, className }) {
                 )}
               >
                 {t.label}
-                {t.count != null && <span className={cn("rounded-full px-1.5 text-[11px] tabular", on ? "bg-brand-50 text-brand-700" : "bg-surface text-ink-soft")}>{t.count}</span>}
+                {t.count != null && <span className={cn("rounded-full px-1.5 text-micro tabular", on ? "bg-brand-50 text-brand-700" : "bg-surface text-ink-soft")}>{t.count}</span>}
               </button>
             );
           })}

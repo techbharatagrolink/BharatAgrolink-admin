@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Bullet, Gauge, STATUS_COLOR, Sparkline } from "./gauge";
 import { AlertsPanel } from "./alerts-panel";
 import { GreenPlan, ProcessQueue, duration, recordsLink } from "./action-panels";
+import { RtoSourcesList } from "./rto-sources-list";
 
 /*
  * Operations SLA board (API GET /admin/operations/sla, or /admin/lists/my-orders/summary for one person).
@@ -73,8 +74,8 @@ function ZoneLabel({ k }) {
   if (k.actual == null) return null;
   const bad = k.lowerIsBetter ? k.actual > k.kri : k.actual < k.kri;
   const ok = k.lowerIsBetter ? k.actual <= k.target : k.actual >= k.target;
-  if (k.lowSample) return <span className="font-medium text-ink-soft">{bad ? "Past safe limit (small sample)" : ok ? "On target (small sample)" : "Below target (small sample)"}</span>;
-  return bad ? <span className="font-semibold text-danger-ink">KRI breached</span> : ok ? <span className="font-semibold text-success-ink">On target</span> : <span className="font-semibold text-warning-ink">Below target, within safe limit</span>;
+  if (k.lowSample) return <span className="font-medium text-ink-soft">Small sample</span>;
+  return bad ? <span className="font-semibold text-danger-ink">Critical</span> : ok ? <span className="font-semibold text-success-ink">On target</span> : <span className="font-semibold text-warning-ink">Below target</span>;
 }
 
 /** One scorecard row: name + value, bullet bar, counts / change / trend. */
@@ -84,9 +85,9 @@ function KpiRow({ k, basePath, query }) {
   // Under 20 measurements a % swings a lot: show it in neutral ink, not as a red alarm.
   const status = k.lowSample ? "Small sample" : k.status;
   return (
-    <li className="px-4 py-3">
+    <li className="px-4 py-3.5 transition-colors hover:bg-surface-muted/50">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="min-w-0 text-small leading-snug" title={k.explain}>
+        <p className="min-w-0 text-sm leading-snug" title={k.explain}>
           {href ? (
             <Link href={href} className="font-medium text-ink hover:text-brand-700 hover:underline">
               {k.name}
@@ -96,23 +97,17 @@ function KpiRow({ k, basePath, query }) {
           )}
         </p>
         <span className="flex shrink-0 items-baseline gap-1.5">
-          <span className="text-lg font-bold tabular" style={{ color: STATUS_COLOR[status] }}>
+          <span className="text-xl font-bold leading-none tabular" style={{ color: STATUS_COLOR[status] }}>
             {fmtPct(k.actual)}
           </span>
-          <span className="text-right text-[11px] leading-tight text-ink-muted">
-            target {k.lowerIsBetter ? "≤ " : ""}
+          <span className="text-xs text-ink-muted" title={k.kri != null ? `Safe limit ${k.lowerIsBetter ? "≤" : "≥"} ${k.kri}%` : undefined}>
+            / {k.lowerIsBetter ? "≤" : ""}
             {k.target}%
-            {k.kri != null ? (
-              <span className="block">
-                safe limit {k.lowerIsBetter ? "≤ " : "≥ "}
-                {k.kri}%
-              </span>
-            ) : null}
           </span>
         </span>
       </div>
-      <Bullet value={k.actual} target={k.target} kri={k.kri} lowerIsBetter={k.lowerIsBetter} status={status} className="mt-1.5" />
-      <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
+      <Bullet value={k.actual} target={k.target} kri={k.kri} lowerIsBetter={k.lowerIsBetter} status={status} className="mt-2" />
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs">
         <span className="min-w-0 truncate text-ink-muted">
           <ZoneLabel k={k} /> · {counts}
         </span>
@@ -122,7 +117,7 @@ function KpiRow({ k, basePath, query }) {
         </span>
       </div>
       {k.note || (k.lowSample && k.interval) ? (
-        <p className={cn("mt-1 text-[11px]", k.note ? "font-medium text-ink-soft" : "text-ink-muted")}>
+        <p className={cn("mt-1 text-micro", k.note ? "font-medium text-ink-soft" : "text-ink-muted")}>
           {k.note ?? `Only ${k.total} measured: the real rate is likely ${k.interval[0]}–${k.interval[1]}%`}
         </p>
       ) : null}
@@ -161,7 +156,7 @@ function Scorecard({ group, kpis, basePath, query }) {
         <p className="px-4 py-6 text-center text-sm text-ink-muted">Nothing to measure in this period.</p>
       )}
       {idle.length && measured.length ? (
-        <p className="mt-auto border-t border-line px-4 py-2 text-[11px] text-ink-muted">
+        <p className="mt-auto border-t border-line px-4 py-2 text-micro text-ink-muted">
           No data this period: {idle.map((k) => k.name.replace(/ %$/, "")).join(", ")}
         </p>
       ) : null}
@@ -199,7 +194,7 @@ function Journey({ stages, basePath, query }) {
                 </span>
                 <span className="text-xs text-ink-soft">on time ({fmtPct(s.onTimePct)})</span>
               </p>
-              <p className="mt-0.5 text-[11px] text-ink-muted" title={`Median ${duration(s.medianHours)}; 1 in 10 took longer than ${duration(s.p90Hours)}`}>
+              <p className="mt-0.5 text-micro text-ink-muted" title={`Median ${duration(s.medianHours)}; 1 in 10 took longer than ${duration(s.p90Hours)}`}>
                 Usually takes {duration(s.medianHours)}
               </p>
             </div>
@@ -235,7 +230,7 @@ function RtoSection({ rto, person }) {
     );
   }
   return (
-    <div id="rto" className="grid scroll-mt-32 gap-4 xl:grid-cols-3">
+    <div id="rto" className="grid scroll-mt-32 grid-cols-1 gap-4 xl:grid-cols-3">
       <Card className={person || !sources ? "xl:col-span-3" : "xl:col-span-2"}>
         <CardHeader
           title="RTO risk · open orders"
@@ -266,34 +261,27 @@ function RtoSources({ rto, wide = false }) {
   return (
         <Card>
           <CardHeader title="Where returns come from" description="Last 12 months · returned / closed sub-orders · ranked by smoothed rate, so tiny samples don't top the list" />
-          <CardBody className={wide ? "grid gap-6 md:grid-cols-3" : "space-y-4"}>
-            {[
-              ["Products", rto.products],
-              ["States", rto.areas],
-              ["Payment", rto.payment],
-            ].map(([title, rows]) => (
-              <div key={title}>
-                <p className="mb-1.5 text-micro font-semibold uppercase tracking-wide text-ink-muted">{title}</p>
-                <ul className="space-y-1.5">
-                  {rows.slice(0, 5).map((r) => {
-                    const color = r.ratePct >= 50 ? "var(--danger-ink)" : r.ratePct >= rto.baseRatePct ? "var(--warning-ink)" : "var(--success-ink)";
-                    return (
-                      <li key={r.key} className="text-xs">
-                        <div className="flex items-center gap-2">
-                          <span className="min-w-0 flex-1 truncate" title={r.label}>{r.label}</span>
-                          <span className="tabular text-ink-muted">{r.rto}/{r.closed}</span>
-                          <span className="w-11 text-right font-semibold tabular" style={{ color }}>{r.ratePct}%</span>
-                        </div>
-                        <div className="mt-0.5 h-1 rounded-full bg-neutral-bg">
-                          <div className="h-1 rounded-full" style={{ width: `${Math.min(100, r.ratePct)}%`, background: color }} />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-            {rto.firstOrderPct != null ? <p className={cn("text-xs text-ink-muted", wide && "md:col-span-3")}>A new customer&apos;s first order returns {rto.firstOrderPct}% of the time: confirm first COD orders by phone before dispatch.</p> : null}
+          <CardBody>
+            <RtoSourcesList
+              wide={wide}
+              groups={[
+                ["products", "Products", rto.products],
+                ["states", "States", rto.areas],
+                ["payment", "Payment", rto.payment],
+              ].map(([id, title, rows]) => ({
+                id,
+                title,
+                rows: rows.slice(0, 5).map((r) => ({
+                  key: r.key,
+                  label: r.label,
+                  rto: formatNumber(r.rto),
+                  closed: formatNumber(r.closed),
+                  ratePct: r.ratePct,
+                  tone: r.ratePct >= 50 ? "danger" : r.ratePct >= rto.baseRatePct ? "warning" : "success",
+                })),
+              }))}
+            />
+            {rto.firstOrderPct != null ? <p className="mt-4 rounded-lg bg-surface-muted px-3 py-2 text-xs text-ink-soft">New customers&apos; first orders return {rto.firstOrderPct}% of the time.</p> : null}
           </CardBody>
         </Card>
   );
@@ -348,9 +336,9 @@ function ScoreCard({ score, person, owner }) {
         {enough ? (
           <>
             <Gauge value={score.value} target={90} kri={75} status={status} size="lg" label="On-time score" className="mt-1" />
-            <p data-card-desc className="mt-1 text-center text-[11px] text-ink-muted">100 = every order KPI on target · from {formatNumber(score.sample)} measurements</p>
+            <p data-card-desc className="mt-1 text-center text-micro text-ink-muted">100 = every order KPI on target · from {formatNumber(score.sample)} measurements</p>
             {weakest.length ? (
-              <ul className="mt-3 w-full space-y-1 border-t border-line pt-2 text-[11px]">
+              <ul className="mt-3 w-full space-y-1 border-t border-line pt-2 text-micro">
                 <li className="font-semibold uppercase tracking-wide text-ink-muted">Pulling it down</li>
                 {weakest.map((p) => (
                   <li key={p.name} className="flex justify-between gap-2">
@@ -575,7 +563,7 @@ export function OpsSlaBoard({ data, basePath, query = {}, activeAlert = "", comp
     <section id="journey" className="scroll-mt-32">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Order journey · time per stage</h2>
-        <p data-card-desc className="text-[11px] text-ink-muted">On time = finished within the stage limit · waiting = open now · booking limit counts working hours ({data.workHours}, Sundays off)</p>
+        <p data-card-desc className="text-micro text-ink-muted">On time = finished within the stage limit · waiting = open now · booking limit counts working hours ({data.workHours}, Sundays off)</p>
       </div>
       <Journey stages={data.journey} basePath={basePath} query={query} />
     </section>
@@ -585,7 +573,7 @@ export function OpsSlaBoard({ data, basePath, query = {}, activeAlert = "", comp
     <section>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">KPI scorecard</h2>
-        <p className="flex flex-wrap items-center gap-1 text-[11px] text-ink-muted">
+        <p className="flex flex-wrap items-center gap-1 text-micro text-ink-muted">
           <Info className="size-3.5" aria-hidden />
           <span data-card-desc>KPI = target (black tick) · KRI = safe limit (red dashed tick): past it is a breach that needs action now. Change vs {shortDate(data.period.previousFrom)} – {shortDate(data.period.previousTo)}.</span>
           <Link href="/admin/operations/team/setup" className="font-medium text-brand-700 hover:underline">

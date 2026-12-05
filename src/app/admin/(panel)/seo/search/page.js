@@ -36,7 +36,7 @@ function ClicksTrend({ trend }) {
       {ticks.map((t) => (
         <g key={t}>
           <line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} className="stroke-line" strokeWidth="1" />
-          <text x={P.l - 5} y={y(t) + 3} textAnchor="end" className="fill-ink-muted text-[10px]">
+          <text x={P.l - 5} y={y(t) + 3} textAnchor="end" className="fill-ink-muted text-micro">
             {formatNumber(t)}
           </text>
         </g>
@@ -47,7 +47,7 @@ function ClicksTrend({ trend }) {
             <title>{`${formatDate(d.date)}: ${formatNumber(d.clicks)} clicks, ${formatNumber(d.impressions)} impressions`}</title>
           </rect>
           {i % labelEvery === 0 && (
-            <text x={P.l + i * bw + bw / 2} y={H - 6} textAnchor="middle" className="fill-ink-muted text-[10px]">
+            <text x={P.l + i * bw + bw / 2} y={H - 6} textAnchor="middle" className="fill-ink-muted text-micro">
               {d.date.slice(5)}
             </text>
           )}

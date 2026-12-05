@@ -1347,7 +1347,7 @@ export function ProfileBody({ data, compact = false }) {
                       <p className="whitespace-pre-line break-words">
                         {m.text}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-ink-muted">
+                      <p className="mt-0.5 text-micro text-ink-muted">
                         {m.at ? formatDateTime(m.at) : ""}
                       </p>
                     </li>
@@ -1360,7 +1360,7 @@ export function ProfileBody({ data, compact = false }) {
           </div>
         </Section>
       )}
-      <p className="text-right text-[11px] text-ink-muted">
+      <p className="text-right text-micro text-ink-muted">
         Profile built {formatDateTime(data.generatedAt)}
       </p>
     </div>
@@ -1485,12 +1485,12 @@ function SalahkarSection({ data: s }) {
                     : "ml-auto bg-brand-50 text-ink",
                 )}
               >
-                <p className="mb-0.5 text-[10px] font-semibold uppercase text-ink-muted">
+                <p className="mb-0.5 text-micro font-semibold uppercase text-ink-muted">
                   {m.role === "farmer" ? "Farmer" : "Krishi Salahkar"}
                   {m.photo ? " · photo" : ""}
                 </p>
                 <p className="whitespace-pre-line break-words">{m.text}</p>
-                <p className="mt-0.5 text-[10px] text-ink-muted">
+                <p className="mt-0.5 text-micro text-ink-muted">
                   {m.at ? formatDateTime(m.at) : ""}
                 </p>
               </li>

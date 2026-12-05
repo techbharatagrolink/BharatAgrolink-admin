@@ -87,7 +87,7 @@ export default async function AnalyticsFunnelPage({ searchParams }) {
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium text-ink">{STEP_LABELS[s.key] ?? s.label}</span>
                       {i > 0 && (
-                        <span className={cn("block text-[11px]", worst ? "font-medium text-danger-ink" : "text-ink-muted")}>
+                        <span className={cn("block text-micro", worst ? "font-medium text-danger-ink" : "text-ink-muted")}>
                           {s.fromPrevious != null ? `${formatPercent(s.fromPrevious)} of previous` : ""}
                           {s.dropOff ? ` · −${formatNumber(s.dropOff)}` : ""}
                           {worst ? " · biggest drop" : ""}
@@ -99,7 +99,7 @@ export default async function AnalyticsFunnelPage({ searchParams }) {
                     </span>
                     <span className="row-start-1 text-right sm:row-start-auto" title={`${formatNumber(s.sessions)} sessions`}>
                       <span className="block text-base font-bold text-ink tabular">{formatNumber(s.sessions)}</span>
-                      <span className="block text-[11px] text-ink-muted tabular">{formatPercent(s.ofVisits)} of sessions</span>
+                      <span className="block text-micro text-ink-muted tabular">{formatPercent(s.ofVisits)} of sessions</span>
                     </span>
                   </li>
                 );
@@ -205,7 +205,7 @@ export default async function AnalyticsFunnelPage({ searchParams }) {
                             <span className="text-xs text-ink-muted tabular">{formatNumber(dv.sessions)} sessions</span>
                           </div>
                           <p className="mt-1 text-2xl font-bold text-ink tabular">{rate == null ? "—" : formatPercent(rate)}</p>
-                          <p className="text-[11px] text-ink-muted">
+                          <p className="text-micro text-ink-muted">
                             converted to an order · {formatNumber(dv.purchase)} orders · {formatNumber(dv.add_to_cart)} cart adds
                           </p>
                         </div>

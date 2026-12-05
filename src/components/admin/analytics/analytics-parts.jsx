@@ -140,11 +140,11 @@ export function AxisFrame({ x, y, children }) {
     <figure className="m-0">
       <div className="flex items-stretch">
         <div className="relative w-6 shrink-0" aria-hidden>
-          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 whitespace-nowrap text-[11px] font-semibold tracking-wide text-ink-soft">{y}</span>
+          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 whitespace-nowrap text-micro font-semibold tracking-wide text-ink-soft">{y}</span>
         </div>
         <div className="min-w-0 flex-1">{children}</div>
       </div>
-      <figcaption className="mt-1 pl-6 text-center text-[11px] font-semibold tracking-wide text-ink-soft">{x}</figcaption>
+      <figcaption className="mt-1 pl-6 text-center text-micro font-semibold tracking-wide text-ink-soft">{x}</figcaption>
       <span className="sr-only">
         Vertical axis: {y}. Horizontal axis: {x}.
       </span>
@@ -281,7 +281,7 @@ export function LocationCell({ location }) {
   return (
     <span className="block min-w-0">
       <span className="block truncate text-ink">{text}</span>
-      <span className="block truncate text-[11px] text-ink-muted">{location.source}</span>
+      <span className="block truncate text-micro text-ink-muted">{location.source}</span>
     </span>
   );
 }

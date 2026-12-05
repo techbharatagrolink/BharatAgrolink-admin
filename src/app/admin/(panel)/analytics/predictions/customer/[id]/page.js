@@ -288,7 +288,7 @@ function SalesPanel({ sales, mobile }) {
                 <div className="flex h-1.5 overflow-hidden rounded-full bg-success-bg" aria-hidden>
                   <div className="h-full bg-warning-ink" style={{ width: `${cod}%` }} />
                 </div>
-                <p className="mt-1 text-[11px] text-ink-muted">
+                <p className="mt-1 text-micro text-ink-muted">
                   COD {cod}% · Prepaid {100 - cod}%
                 </p>
               </div>

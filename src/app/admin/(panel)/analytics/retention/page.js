@@ -106,7 +106,7 @@ export default async function AnalyticsRetentionPage({ searchParams }) {
                   title="Monthly Cohort Retention"
                   description="Rows: customers by first order month. Columns: % of the cohort that ordered in month 0 (first month) to month 12. Hover a cell for customers and revenue."
                   actions={
-                    <span className="flex items-center gap-1.5 text-[11px] text-ink-muted" aria-hidden>
+                    <span className="flex items-center gap-1.5 text-micro text-ink-muted" aria-hidden>
                       Low
                       {[5, 25, 50, 75].map((p) => (
                         <span key={p} className="inline-block h-3 w-5 rounded-sm" style={{ backgroundColor: `rgba(16, 185, 129, ${shade(p).toFixed(2)})` }} />

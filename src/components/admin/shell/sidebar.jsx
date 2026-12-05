@@ -172,7 +172,7 @@ function NavParentButton({ compact, nested, open, containsActive, label, icon, s
       aria-controls={controlsId}
       className={cn(
         "relative flex w-full items-center gap-3 rounded-lg px-2.5 text-left transition-colors",
-        nested ? "h-8 text-small" : "h-9 text-body font-medium",
+        nested ? "h-9 text-body" : "h-10 text-body font-semibold",
         compact
           ? containsActive
             ? "bg-nav-active text-nav-active-ink"
@@ -182,14 +182,14 @@ function NavParentButton({ compact, nested, open, containsActive, label, icon, s
                 "bg-white/10 text-white",
                 nested ? cn(guideMark, "before:bg-accent") : "before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent",
               )
-            : cn("hover:bg-white/8 hover:text-white", containsActive ? cn("text-white", nested && cn(guideMark, "before:bg-white/60")) : nested ? "text-nav-ink/80" : "text-nav-ink/90"),
+            : cn("hover:bg-white/8 hover:text-white", containsActive ? cn("text-white", nested && cn(guideMark, "before:bg-white/60")) : nested ? "text-nav-ink" : "text-nav-ink/90"),
         compact && "justify-center px-0",
       )}
     >
-      <span className="flex size-[18px] shrink-0 items-center justify-center" style={tint && !nested ? { color: tint } : undefined}>
+      <span className="flex size-[18px] shrink-0 items-center justify-center" style={tint ? { color: tint } : undefined}>
         <NavIcon
           name={icon}
-          className={cn(nested ? "size-4" : "size-[18px]", tint && !nested ? null : !compact && (open || containsActive) ? "text-accent" : nested && "opacity-75")}
+          className={cn(nested ? "size-4" : "size-[18px]", tint ? null : !compact && (open || containsActive) ? "text-accent" : null)}
         />
       </span>
       {!compact && (
@@ -453,15 +453,15 @@ export function Sidebar({ navigation, badges = {}, rail, onToggleRail, mobileOpe
                         aria-current={active ? "page" : undefined}
                         className={cn(
                           "relative flex items-center gap-3 rounded-lg px-2.5 transition-colors",
-                          nested ? "h-8 text-small" : "h-9 text-body font-medium",
+                          nested ? "h-9 text-body" : "h-10 text-body font-semibold",
                           active
                             ? cn("bg-nav-active text-nav-active-ink", nested && cn("font-medium", guideMark, "before:bg-accent"))
-                            : cn(nested ? "text-nav-ink/80" : "text-nav-ink/90", "hover:bg-white/8 hover:text-white"),
+                            : cn(nested ? "text-nav-ink" : "text-nav-ink/90", "hover:bg-white/8 hover:text-white"),
                           iconOnly && "justify-center px-0",
                         )}
                       >
-                        <span className="flex size-[18px] shrink-0 items-center justify-center" style={!nested ? { color: tint } : undefined}>
-                          <NavIcon name={item.icon} className={cn(nested ? "size-4" : "size-[18px]", nested && !active && "opacity-75")} />
+                        <span className="flex size-[18px] shrink-0 items-center justify-center" style={{ color: tint }}>
+                          <NavIcon name={item.icon} className={nested ? "size-4" : "size-[18px]"} strokeWidth={2.25} />
                         </span>
                         {!iconOnly && <span className="truncate">{item.label}</span>}
                       </Link>
@@ -485,6 +485,7 @@ export function Sidebar({ navigation, badges = {}, rail, onToggleRail, mobileOpe
                       badge={groupBadge}
                       onClick={() => toggleGroup(item.key)}
                       controlsId={`nav-${item.key}`}
+                      tint={tint}
                     />
                     {!iconOnly && (
                       <div className={cn("grid transition-[grid-template-rows,opacity] duration-200 ease-out", open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} inert={!open}>
@@ -499,9 +500,9 @@ export function Sidebar({ navigation, badges = {}, rail, onToggleRail, mobileOpe
                                     href={child.href}
                                     aria-current={active ? "page" : undefined}
                                     className={cn(
-                                      "relative flex h-8 items-center gap-2 rounded-md px-2.5 text-small transition-colors",
+                                      "relative flex h-9 items-center gap-2 rounded-md px-2.5 text-body transition-colors",
                                       add && "pr-9",
-                                      active ? cn("bg-nav-active font-medium text-nav-active-ink", guideMark, "before:bg-accent") : "text-nav-muted hover:bg-white/8 hover:text-white",
+                                      active ? cn("bg-nav-active font-medium text-nav-active-ink", guideMark, "before:bg-accent") : "text-nav-ink/90 hover:bg-white/8 hover:text-white",
                                     )}
                                   >
                                     <span className="truncate">{child.label}</span>

@@ -218,7 +218,7 @@ export default async function PredictionsPage({ searchParams }) {
                         <span className="text-xs text-ink-muted tabular">{share(b)}%</span>
                       </span>
                       <span className="block text-xl font-bold text-ink tabular">{formatNumber(countOf(b))}</span>
-                      <span className="block truncate text-[11px] text-ink-muted">{hint}</span>
+                      <span className="block truncate text-micro text-ink-muted">{hint}</span>
                     </span>
                   </Link>
                 );

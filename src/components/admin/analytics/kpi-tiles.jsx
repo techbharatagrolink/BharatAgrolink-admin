@@ -32,7 +32,7 @@ export function KpiTiles({ items, cols = 4, className }) {
               )}
             </div>
             <p className="mt-1 truncate text-xl font-bold tracking-tight text-ink tabular sm:text-2xl">{t.value}</p>
-            {t.hint && <p className="mt-0.5 truncate text-[11px] text-ink-muted" title={typeof t.hint === "string" ? t.hint : undefined}>{t.hint}</p>}
+            {t.hint && <p className="mt-0.5 truncate text-micro text-ink-muted" title={typeof t.hint === "string" ? t.hint : undefined}>{t.hint}</p>}
           </>
         );
         const cls = "block min-w-0 rounded-xl border border-line bg-surface p-3 shadow-[var(--shadow-card)] transition-all";

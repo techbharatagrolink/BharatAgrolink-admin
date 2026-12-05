@@ -130,7 +130,7 @@ function Target({ link, className, children, title }) {
 
 function StepChip({ step, dim }) {
   const cls = cn(
-    "inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-opacity sm:max-w-64",
+    "inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-micro font-medium transition-opacity sm:max-w-64",
     CHIP_TONES[step.tone],
     dim && "opacity-35",
   );
@@ -139,7 +139,7 @@ function StepChip({ step, dim }) {
       <EventIcon event={step.event} className="size-3 shrink-0" />
       <span className="truncate">{step.label}</span>
       {step.count > 1 && (
-        <span className="shrink-0 rounded-full bg-black/5 px-1 text-[10px]">
+        <span className="shrink-0 rounded-full bg-black/5 px-1 text-micro">
           ×{step.count}
         </span>
       )}
@@ -168,7 +168,7 @@ function StepChip({ step, dim }) {
 
 function Meta({ icon: Icon, children }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-1.5 py-0.5 text-[11px] text-ink-soft">
+    <span className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-1.5 py-0.5 text-micro text-ink-soft">
       <Icon className="size-3 text-ink-muted" aria-hidden />
       {children}
     </span>
@@ -251,7 +251,7 @@ export function JourneyVisits({ visits, initialOpen }) {
               {f.label}
               <span
                 className={cn(
-                  "rounded-full px-1.5 text-[10px] tabular",
+                  "rounded-full px-1.5 text-micro tabular",
                   filter === f.value ? "bg-white/20" : "bg-surface-muted",
                 )}
               >
@@ -459,7 +459,7 @@ export function JourneyVisits({ visits, initialOpen }) {
                               return next;
                             })
                           }
-                          className="rounded-full border border-dashed border-line-strong px-2 py-0.5 text-[11px] font-medium text-brand-700 hover:bg-brand-50"
+                          className="rounded-full border border-dashed border-line-strong px-2 py-0.5 text-micro font-medium text-brand-700 hover:bg-brand-50"
                         >
                           {showAll
                             ? "Show less"
@@ -467,7 +467,7 @@ export function JourneyVisits({ visits, initialOpen }) {
                         </button>
                       )}
                       {v.steps.length === 0 && (
-                        <span className="text-[11px] text-ink-muted">
+                        <span className="text-micro text-ink-muted">
                           No key steps recorded
                         </span>
                       )}
@@ -490,10 +490,10 @@ export function JourneyVisits({ visits, initialOpen }) {
                             key={e.eventId}
                             className="group/step relative grid grid-cols-[28px_minmax(0,1fr)] gap-x-2 py-1 sm:grid-cols-[72px_28px_minmax(0,1fr)_auto]"
                           >
-                            <span className="hidden pt-1 text-right text-[11px] text-ink-muted tabular sm:block">
+                            <span className="hidden pt-1 text-right text-micro text-ink-muted tabular sm:block">
                               {e.time}
                               {e.gap && (
-                                <span className="block text-[10px] text-ink-muted/80">
+                                <span className="block text-micro text-ink-muted/80">
                                   {e.gap}
                                 </span>
                               )}
@@ -517,7 +517,7 @@ export function JourneyVisits({ visits, initialOpen }) {
                             <span className="min-w-0 rounded-md px-1.5 py-0.5 group-hover/step:bg-surface-muted/70">
                               <span className="block text-sm font-medium text-ink">
                                 {e.label}
-                                <span className="pl-2 text-[11px] font-normal text-ink-muted tabular sm:hidden">
+                                <span className="pl-2 text-micro font-normal text-ink-muted tabular sm:hidden">
                                   {e.time}
                                 </span>
                               </span>

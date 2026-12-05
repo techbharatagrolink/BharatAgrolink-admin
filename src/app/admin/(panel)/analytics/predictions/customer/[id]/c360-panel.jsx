@@ -54,7 +54,7 @@ function Tile({ label, value, hint, tone }) {
     <div className="min-w-0 rounded-xl border border-line bg-surface px-3 py-2.5">
       <p className="truncate text-xs text-ink-muted">{label}</p>
       <p className={cn("mt-0.5 text-lg font-semibold tabular", tone === "danger" ? "text-danger-ink" : tone === "warning" ? "text-warning-ink" : "text-ink")}>{value}</p>
-      {hint && <p className="truncate text-[11px] text-ink-muted" title={typeof hint === "string" ? hint : undefined}>{hint}</p>}
+      {hint && <p className="truncate text-micro text-ink-muted" title={typeof hint === "string" ? hint : undefined}>{hint}</p>}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 import { useProfitabilityAlerts } from "./use-profitability-alerts";
 import { AdminUserProvider } from "./admin-user";
+import { StackTables } from "./stack-tables";
 
 const TABLET_QUERY = "(max-width: 1023px)";
 
@@ -91,6 +92,7 @@ export function AdminShell({ user, navigation, badges, notifications, children }
           <main ref={mainRef} id="admin-main" className="mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-3 py-5 sm:px-5 lg:px-6">
             {children}
           </main>
+          <StackTables />
         </div>
       </div>
     </AdminUserProvider>
