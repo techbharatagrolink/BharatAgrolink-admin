@@ -2,7 +2,8 @@ import Form from "next/form";
 import Link from "next/link";
 import { checkPermission } from "@/lib/auth/session";
 import { getOperationsCenter, getOperationsTeam } from "@/lib/services/admin/insights";
-import { getOpsSla } from "@/lib/services/admin/ops-sla";
+import { getOpsDeliveries, getOpsSla } from "@/lib/services/admin/ops-sla";
+import { DeliveriesDay } from "@/components/admin/ops-sla/deliveries-day";
 import { OpsSlaBoard } from "@/components/admin/ops-sla/ops-sla-board";
 import { formatDateTime, formatINR, formatNumber } from "@/lib/format";
 import { Notice, PageHeader, StatCard, StatGrid } from "@/components/ui/page";
@@ -60,7 +61,8 @@ function filtersFrom(params) {
   const to = YMD.test(one("to") ?? "") ? one("to") : istDate(new Date());
   const days = TREND_PERIODS.some((p) => p.value === one("days")) ? one("days") : "90";
   const person = /^[\w-]{1,40}$/.test(String(one("person") ?? "")) ? String(one("person")) : "";
-  return { from, to, days, person, alert: String(one("alert") ?? "") };
+  const day = YMD.test(one("day") ?? "") ? one("day") : "";
+  return { from, to, days, person, day, alert: String(one("alert") ?? "") };
 }
 
 /** Quick date picks shown as chips above the dashboard (IST dates). */
@@ -136,7 +138,13 @@ export default async function OperationsTeamPage({ searchParams }) {
     return (<>{header}{filterForm()}<Notice tone="warning">From date cannot be greater than To date.</Notice></>);
   }
   const range = { from: filters.from, to: filters.to, days: filters.days };
-  const [d, sla, center] = await Promise.all([getOperationsTeam(user, range), getOpsSla(user, { ...range, person: filters.person }), getOperationsCenter(user).catch(() => null)]);
+  const [d, sla, center, deliveries] = await Promise.all([
+    getOperationsTeam(user, range),
+    getOpsSla(user, { ...range, person: filters.person }),
+    getOperationsCenter(user).catch(() => null),
+    getOpsDeliveries(user, { day: filters.day, person: filters.person }),
+  ]);
+  const boardQuery = { from: filters.from, to: filters.to, days: filters.days, ...(filters.person ? { person: filters.person } : {}) };
   const trendLabel = TREND_PERIODS.find((p) => p.value === filters.days).label;
 
   const live = d.live ?? null;
@@ -158,6 +166,8 @@ export default async function OperationsTeamPage({ searchParams }) {
           Showing only the orders assigned to {sla.data.people?.find((p) => p.id === filters.person)?.name ?? "this person"} (what they see on My Orders). Seller and support KPIs are team-wide and hidden here; the sections below the board stay team-wide.
         </Notice>
       ) : null}
+      <DeliveriesDay className="mb-6" data={deliveries.data} error={deliveries.error} day={filters.day} basePath="/admin/operations/team" query={boardQuery} person={Boolean(filters.person)} />
+
       {sla.data ? (
         <OpsSlaBoard data={sla.data} basePath="/admin/operations/team" query={{ from: filters.from, to: filters.to, days: filters.days, ...(filters.person ? { person: filters.person } : {}) }} activeAlert={filters.alert} owner={filters.person ? sla.data.people?.find((p) => p.id === filters.person)?.name ?? "This person" : ""} />
       ) : (
