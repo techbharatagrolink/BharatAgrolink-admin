@@ -12,13 +12,13 @@ function money(value) {
 }
 
 /** crm_leads.php: daily target card, plus the AiSensy sync the page runs on load. */
-export function LeadSheetBar({ target }) {
+export function LeadSheetBar({ target, canSync = true }) {
   const router = useRouter();
   const { notify } = useToast();
   const started = useRef(false);
 
   useEffect(() => {
-    if (started.current) return;
+    if (started.current || !canSync) return;
     started.current = true;
     syncAisensyAction().then((result) => {
       const changed = (result?.created || 0) + (result?.updated || 0);
@@ -27,7 +27,7 @@ export function LeadSheetBar({ target }) {
         router.refresh();
       }
     }).catch(() => {});
-  }, [notify, router]);
+  }, [notify, router, canSync]);
 
   if (!target) return null;
   const pct = Math.min(100, Number(target.progressPct) || 0);
@@ -42,13 +42,13 @@ export function LeadSheetBar({ target }) {
         <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-2">
           <span className="rounded-lg bg-surface px-3 py-1.5 text-xs font-semibold text-ink max-sm:text-center">Monthly Goal: {money(target.monthlyTarget)}</span>
           <span className="rounded-lg bg-surface px-3 py-1.5 text-xs font-semibold text-ink max-sm:text-center">Weekly Goal: {money(target.weeklyGoal)}</span>
-          <Button size="sm" variant="secondary" className="max-sm:col-span-2 max-sm:h-9" onClick={() => syncAisensyAction().then((result) => {
+          {canSync ? <Button size="sm" variant="secondary" className="max-sm:col-span-2 max-sm:h-9" onClick={() => syncAisensyAction().then((result) => {
             if (!result?.ok) notify({ message: result?.message || "AiSensy sync failed.", tone: "error" });
             else {
               notify({ message: result.allowed === false ? "AiSensy sync runs for admins and managers." : `Synced. ${result.created || 0} new, ${result.updated || 0} updated.`, tone: "success" });
               if ((result.created || 0) + (result.updated || 0) > 0) router.refresh();
             }
-          })}>Sync AiSensy</Button>
+          })}>Sync AiSensy</Button> : null}
         </div>
       </div>
       <div className="space-y-3 p-4">

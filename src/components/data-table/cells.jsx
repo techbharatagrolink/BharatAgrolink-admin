@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { StatusDot } from "./status-dot-select";
 import { formatDate, formatDateTime, formatINR, formatNumber, formatPercent, maskMobile } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { summarizeValue } from "@/lib/format-structured";
 
 function hrefToken(value) {
   const text = String(value ?? "");
@@ -80,7 +81,10 @@ export function formatCellValue(column, row) {
       return list.length > 1 ? `${body} +${list.length - 1}` : body;
     }
     default:
-      return value == null || value === "" ? "—" : String(value);
+      if (value == null || value === "") return "—";
+      // Nested data (a list of items, an object): its names / a short "Label: value" line, not "[object Object]".
+      if (typeof value === "object") return summarizeValue(value) || "—";
+      return String(value);
   }
 }
 

@@ -55,7 +55,7 @@ export default async function AuthorizationsPage({ searchParams }) {
             { key: "documentNumber", label: "Document", render: (a) => <a href={a.evidenceUrl} target="_blank" rel="noreferrer" className="text-brand-700 hover:underline">{a.documentNumber || "Open"}</a> },
             { key: "validUntil", label: "Valid", render: (a) => <span className={a.expired ? "text-danger-ink" : ""}>{a.validFrom ? formatDate(a.validFrom) : "—"} → {a.validUntil ? formatDate(a.validUntil) : "no end"}{a.expired ? " (expired)" : ""}</span> },
             { key: "status", label: "Status", render: (a) => <><Badge tone={TONE[a.status] ?? "neutral"}>{a.statusLabel}</Badge>{a.reviewNote && <span className="block text-xs text-ink-muted">{a.reviewNote}</span>}</> },
-            { key: "id", label: "", align: "right", render: (a) => <DecideAuthorization id={a.id} status={a.status} /> },
+            { key: "id", label: "Actions", align: "right", render: (a) => <DecideAuthorization id={a.id} status={a.status} /> },
           ]}
           rows={result.rows}
           empty="Nothing here."

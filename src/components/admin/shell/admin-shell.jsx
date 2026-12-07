@@ -10,6 +10,7 @@ import { Header } from "./header";
 import { useProfitabilityAlerts } from "./use-profitability-alerts";
 import { AdminUserProvider } from "./admin-user";
 import { StackTables } from "./stack-tables";
+import { trackPath } from "@/lib/nav-history";
 
 const TABLET_QUERY = "(max-width: 1023px)";
 
@@ -48,6 +49,8 @@ function saveRail(value) {
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const noopSubscribe = () => () => {};
+
 export function AdminShell({ user, navigation, badges, notifications, children }) {
   const mainRef = useRef(null);
   useProfitabilityAlerts();
@@ -64,12 +67,19 @@ export function AdminShell({ user, navigation, badges, notifications, children }
     setMobileOpen(false);
     if (isTablet) setTabletRail(true);
   }
+  // Remember the previous page (with its query): a pop-up's "back to the list" link returns to it (route-modal.jsx).
+  useEffect(() => {
+    trackPath(`${window.location.pathname}${window.location.search}`);
+  }, [pathname]);
   // Soft entrance for each new screen. A one-off animation on the existing node — nothing remounts.
   useEffect(() => {
     if (reducedMotion()) return;
     mainRef.current?.animate?.([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
   }, [pathname]);
   const rail = isTablet ? tabletRail : desktopRail;
+  // Shown inside a pop-up (the record link viewer's frame): just the page, without sidebar and top bar.
+  // false on the server and during hydration, so both render alike.
+  const embedded = useSyncExternalStore(noopSubscribe, () => window.self !== window.top, () => false);
   const toggleRail = () => (isTablet ? setTabletRail(!rail) : saveRail(!rail));
 
   return (
@@ -78,10 +88,10 @@ export function AdminShell({ user, navigation, badges, notifications, children }
         <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm">
           Skip to content
         </a>
-        <Sidebar navigation={navigation} badges={badges} rail={rail} onToggleRail={toggleRail} mobileOpen={mobileOpen} onCloseMobile={closeMobile} />
-        <div className={cn("flex min-h-dvh min-w-0 flex-col transition-[padding] duration-200", rail ? "md:pl-16" : "md:pl-[264px]")} inert={mobileOpen || undefined}>
-          <Header user={user} navigation={navigation} notifications={notifications} badges={badges} rail={rail} onToggleRail={toggleRail} onOpenMobile={() => setMobileOpen(true)} />
-          {showGap && (
+        {embedded ? null : <Sidebar navigation={navigation} badges={badges} rail={rail} onToggleRail={toggleRail} mobileOpen={mobileOpen} onCloseMobile={closeMobile} />}
+        <div className={cn("flex min-h-dvh min-w-0 flex-col transition-[padding] duration-200", embedded ? "" : rail ? "md:pl-16" : "md:pl-[264px]")} inert={mobileOpen || undefined}>
+          {embedded ? null : <Header user={user} navigation={navigation} notifications={notifications} badges={badges} rail={rail} onToggleRail={toggleRail} onOpenMobile={() => setMobileOpen(true)} />}
+          {showGap && !embedded && (
             <div className="border-b border-warning-ink/15 bg-warning-bg px-3 py-1.5 text-label text-warning-ink sm:px-5">
               <p className="mx-auto flex max-w-[1600px] items-center gap-2">
                 <Info className="size-3.5 shrink-0" aria-hidden />

@@ -1,13 +1,31 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, createContext, useContext } from "react";
 import { useSafeId } from "@/lib/use-safe-id";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePhone } from "./use-phone";
 
-export function Popover({ id: idProp, trigger, children, align = "right", className, panelClassName, label, sheetOnPhone = false }) {
+/**
+ * Inside a record's quick view (data-table/record/quick-view.jsx) a menu is shown as its options directly, as
+ * buttons, instead of a "Actions ▾" button that opens a list. Everywhere else: unchanged.
+ */
+export const PopoverInlineContext = createContext(false);
+
+export function Popover(props) {
+  const inline = useContext(PopoverInlineContext);
+  if (inline) {
+    return (
+      <div data-inline-menu="" className={props.className}>
+        {typeof props.children === "function" ? props.children({ close: () => {} }) : props.children}
+      </div>
+    );
+  }
+  return <FloatingPopover {...props} />;
+}
+
+function FloatingPopover({ id: idProp, trigger, children, align = "right", className, panelClassName, label, sheetOnPhone = false }) {
   // sheetOnPhone: on phone-width screens the panel opens as a bottom sheet (fits the screen, never overlaps the page).
   const phone = usePhone();
   const asSheet = sheetOnPhone && phone;

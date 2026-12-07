@@ -2,7 +2,7 @@
 
 import { getResource } from "@/lib/content/admin/resources";
 import { assertExport, getCurrentAdmin } from "@/lib/auth/session";
-import { exportResource, runResourceAction, saveResourceRecord } from "@/lib/services/admin/resources";
+import { exportResource, getResourceRecord, runResourceAction, saveResourceRecord } from "@/lib/services/admin/resources";
 
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
 
@@ -43,4 +43,13 @@ export async function resourceSaveAction(key, id, input, reason) {
   if (!resourceKey || !input || typeof input !== "object") return { ok: false, message: "Invalid request." };
   const recordId = typeof id === "string" || typeof id === "number" ? id : null;
   return saveResourceRecord(resourceKey, recordId, input, user, typeof reason === "string" ? reason : "");
+}
+
+/** One record for the detail modal (Universal Table, subtask 4). */
+export async function resourceRecordAction(key, id) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  const resourceKey = cleanKey(key);
+  if (!resourceKey || (typeof id !== "string" && typeof id !== "number")) return { ok: false, message: "Invalid request." };
+  return getResourceRecord(resourceKey, id, user);
 }

@@ -259,7 +259,7 @@ export function GeoTable({ kind, data, options }) {
   const blank = (v) => v == null || String(v).trim() === "";
   const columns = COLUMNS[kind].filter((c) => c.key !== "blockNameLocal" || shown.rows.some((r) => !blank(r.blockNameLocal)));
   return (
-    <DataTable
+    <DataTable keyColumns
       id={`geo-${kind}`}
       columns={columns}
       data={shown}

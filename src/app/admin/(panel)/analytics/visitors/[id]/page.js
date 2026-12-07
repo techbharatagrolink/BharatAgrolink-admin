@@ -261,7 +261,8 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
             </div>
           </div>
         </div>
-        <div className="ba-btn-row flex flex-wrap gap-2 sm:justify-end">
+        {/* Phones: equal buttons, 2 per row (a lone last one fills its row). Larger screens: one row, right-aligned. */}
+        <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end [&>a]:w-full [&>a]:justify-center [&>a]:whitespace-nowrap sm:[&>a]:w-auto max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
           {customer?.appUserId && (
             <ButtonLink href={`/admin/customers/${customer.appUserId}`} variant="outline" size="sm">
               <UserRound className="size-4" aria-hidden />

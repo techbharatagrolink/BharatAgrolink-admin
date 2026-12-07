@@ -1,9 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { AgDataGrid, isColumnSortable } from "./ag-data-grid";
 import { applyColumnFilters } from "./column-filter";
 import { useTableColumns } from "./use-table-columns";
+import dynamic from "next/dynamic";
+import { preloadQuickView } from "./record/record-cache";
+// Loaded on first open only.
+const QuickView = dynamic(() => import("./record/quick-view").then((m) => m.QuickView), { ssr: false });
+/** Clicks on links, buttons, checkboxes or form fields inside a row keep their own behaviour. */
+const interactive = (target) => Boolean(target?.closest?.("a, button, input, select, textarea, label, [role=button], [role=menuitem], [role=checkbox], .ag-header"));
 
 const noop = () => {};
 const none = [];
@@ -43,8 +49,20 @@ export function GridTable({
   selectionBar,
   // false: Choose Columns lasts only until the page is reloaded (column widths, filters and sorting always reset then).
   rememberColumns = true,
+  // Row click opens a quick view (pop-up) of the row, unless the screen has its own row click (onRowClick).
+  quickView = true,
 }) {
   const [selected, setSelected] = useState([]);
+  const [quickIndex, setQuickIndex] = useState(null);
+  // Performance (subtask 8): download the quick view's code while the page is idle, so the first click opens it at once.
+  useEffect(() => {
+    if (!quickView) return undefined;
+    const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500));
+    const cancel = window.cancelIdleCallback ?? clearTimeout;
+    const handle = idle(preloadQuickView);
+    return () => cancel(handle);
+  }, [quickView]);
+
   const [sortField, setSortField] = useState("");
   const [sortDir, setSortDir] = useState("");
   const [colFilters, setColFilters] = useState({});
@@ -186,7 +204,17 @@ export function GridTable({
       onTrigger={noop}
       renderCell={renderCell}
       renderHeader={renderHeader}
-      onRowClicked={onRowClick ? (d) => onRowClick(d.__row, d.__index) : undefined}
+      onRowClicked={
+        onRowClick
+          ? (d) => onRowClick(d.__row, d.__index)
+          : quickView
+            ? (d, event) => {
+                if (interactive(event?.target)) return;
+                const i = data.findIndex((r) => r.__id === d.__id);
+                if (i >= 0) setQuickIndex(i);
+              }
+            : undefined
+      }
       filterRows={columnFilters ? rows : undefined}
       setSort={sortable ? setSort : undefined}
       allColumns={choosable.length > 1 ? choosable : undefined}
@@ -195,7 +223,26 @@ export function GridTable({
       onResetColumns={reset}
     />
   );
-  if (!selectable) return grid;
+  const quick =
+    quickIndex != null && data[quickIndex] ? (
+      <QuickView
+        row={data[quickIndex].__row ?? {}}
+        columns={allMeta}
+        keyKeys={meta.map((c) => c.key)}
+        renderValue={(c) => renderCell(c.key, data[quickIndex])}
+        position={`${quickIndex + 1} of ${data.length}`}
+        onPrev={quickIndex > 0 ? () => setQuickIndex(quickIndex - 1) : undefined}
+        onNext={quickIndex < data.length - 1 ? () => setQuickIndex(quickIndex + 1) : undefined}
+        onClose={() => setQuickIndex(null)}
+      />
+    ) : null;
+  if (!selectable)
+    return (
+      <>
+        {grid}
+        {quick}
+      </>
+    );
   return (
     <>
       {selectedRows.length > 0 && (
@@ -210,6 +257,7 @@ export function GridTable({
         </div>
       )}
       {grid}
+      {quick}
     </>
   );
 }

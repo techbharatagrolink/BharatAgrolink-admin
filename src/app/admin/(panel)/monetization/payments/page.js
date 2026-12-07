@@ -254,7 +254,7 @@ export default async function MonetizationPaymentsPage({ searchParams }) {
                       "—"
                     ),
                 },
-                { key: "check", label: "", render: (r) => (canEdit && ["CREATED", "FAILED"].includes(r.status) ? <ReconcilePayment orderId={r.orderId} /> : null) },
+                { key: "check", label: "Actions", render: (r) => (canEdit && ["CREATED", "FAILED"].includes(r.status) ? <ReconcilePayment orderId={r.orderId} /> : null) },
               ]}
               rows={result.data}
             />

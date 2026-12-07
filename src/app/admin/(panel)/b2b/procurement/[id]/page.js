@@ -172,7 +172,7 @@ export default async function SupplierRfqPage({ params }) {
                 { key: "status", label: "Status" },
                 { key: "invitedAt", label: "Invited", render: (v) => formatDateTime(v.invitedAt) },
                 { key: "respondedAt", label: "Last response", render: (v) => (v.respondedAt ? formatDateTime(v.respondedAt) : "—") },
-                ...(a.recordResponse ? [{ key: "sellerId", label: "", align: "right", render: (v) => <ButtonLink href={`/admin/b2b/procurement/${rfq.id}/response?seller=${v.sellerId}`} size="xs">Record response</ButtonLink> }] : []),
+                ...(a.recordResponse ? [{ key: "sellerId", label: "Actions", align: "right", render: (v) => <ButtonLink href={`/admin/b2b/procurement/${rfq.id}/response?seller=${v.sellerId}`} size="xs">Record response</ButtonLink> }] : []),
               ]}
               rows={rfq.invites.map((v) => ({ ...v, id: v.sellerId }))}
               empty="No supplier invited yet."

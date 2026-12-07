@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/form";
 import { Cell, formatCellValue, resolveHref } from "./cells";
 import { ColumnFilter, columnFilterable, columnValueOptions } from "./column-filter";
 import { ColumnMenu } from "./column-menu";
+import { usePhone } from "@/components/ui/use-phone";
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
@@ -95,7 +96,7 @@ function DataHeader({ col, api, column }) {
   const g = useGrid();
   // GridTable columns may draw their own header (e.g. a screen's own "select all" checkbox).
   const custom = g.renderHeader?.(col.key);
-  if (custom !== undefined && custom !== null) return <span className={cn("flex w-full min-w-0 items-center", isRight(col) && "justify-end")}>{custom}</span>;
+  if (custom !== undefined && custom !== null) return <span className={cn("flex w-full min-w-0 items-center", isRight(col) && "justify-end", col.align === "center" && "justify-center")}>{custom}</span>;
   return <DataHeaderInner col={col} api={api} column={column} />;
 }
 
@@ -189,7 +190,11 @@ const SerialHeader = () => <span className="w-full text-center text-label font-m
 
 /** S.No. column width for the grid's width: slim on tablets, a little roomier on desktop. Draggable wider. */
 const serialWidth = (gridWidth) => (gridWidth < 1024 ? 44 : gridWidth < 1280 ? 48 : 52);
-const ActionsHeader = () => <span className="sr-only">Actions</span>;
+// The row menu column is labelled on every table ("Actions"), centred over the ⋯ buttons.
+/** Column keys / labels that are a table's own action buttons ("Action", "Actions", "Manage"). */
+const ACTIONS_COLUMN = /^(actions?|manage)$/i;
+
+const ActionsHeader = () => <span className="flex w-full justify-center font-semibold whitespace-nowrap">Actions</span>;
 
 /* ---------- cells ---------- */
 
@@ -214,7 +219,7 @@ function DataCell({ data, col, lead }) {
   const view = g.viewOf(data);
   const href = lead ? resolveHref(g.rowHref, data) : null;
   return (
-    <div className={cn("w-full min-w-0", g.dense ? "py-3 xl:py-4" : "py-4 xl:py-5", isRight(col) && "text-right tabular")}>
+    <div className={cn("w-full min-w-0", g.dense ? "py-3 xl:py-4" : "py-4 xl:py-5", isRight(col) && "text-right tabular", col.align === "center" && "flex justify-center text-center")}>
       {g.renderCell ? (
         // GridTable: the screen's own cell markup, looked up on every render so it follows live state.
         <div className={cn("min-w-0", !col.wrap && "truncate")}>{g.renderCell(col.key, data)}</div>
@@ -278,7 +283,7 @@ function ActionsCell({ data }) {
   const menuId = `row-actions-${String(key).replace(/[^\w-]/g, "_")}`;
 
   return (
-    <span className={cn("flex w-full justify-end", g.dense ? "pt-2 xl:pt-3" : "pt-3 xl:pt-4")}>
+    <span className={cn("flex w-full justify-center", g.dense ? "pt-2 xl:pt-3" : "pt-3 xl:pt-4")}>
       <Button ref={btnRef} variant="ghost" size="icon-sm" onClick={toggle} aria-label={`Actions for ${key}`} aria-haspopup="true" aria-expanded={Boolean(box)} aria-controls={box ? menuId : undefined}>
         <MoreHorizontal className="size-4" />
       </Button>
@@ -366,6 +371,8 @@ export function AgDataGrid({
   const fittedWidth = useRef(0);
 
   const leadKey = columns[0]?.key;
+  // Phone width (false on the server and during hydration, so both render alike).
+  const phone = usePhone();
   const columnDefs = useMemo(() => {
     const defs = [];
     if (showSelection)
@@ -377,6 +384,29 @@ export function AgDataGrid({
       const lead = col.key === leadKey;
       const minW = Math.max(estimateHeaderWidth(col), col.minWidth || 100);
       const explicitWidth = col.width ? Math.max(col.width, minW) : undefined;
+      // A table's own "Action(s)" column (buttons such as Book / Print / Cancel): always visible, pinned to the
+      // right edge at a fixed width that refits never squeeze, and labelled "Actions" on every table.
+      if (ACTIONS_COLUMN.test(String(col.key)) || ACTIONS_COLUMN.test(typeof col.label === "string" ? col.label : "")) {
+        const actionsCol = { ...col, label: "Actions", align: "center" };
+        defs.push({
+          colId: col.key,
+          headerComponent: DataHeader,
+          headerComponentParams: { col: actionsCol },
+          cellRenderer: DataCell,
+          cellRendererParams: { col: actionsCol, lead: false },
+          pinned: "right",
+          lockPinned: true,
+          autoHeight: true,
+          // Wide enough for a labelled button such as "View Journey" or "Actions ▾" (never clipped).
+          // Phones keep more room for the data (the grid is shown there on hand-built tables).
+          width: Math.max(col.width ?? 0, phone ? 112 : 156),
+          minWidth: 96,
+          suppressAutoSize: true,
+          suppressSizeToFit: true,
+          cellClass: "ba-cell ba-actions-cell",
+        });
+        return;
+      }
       defs.push({
         colId: col.key,
         headerComponent: DataHeader,
@@ -394,9 +424,9 @@ export function AgDataGrid({
       });
     });
     if (hasRowActions)
-      defs.push({ colId: "__actions", headerComponent: ActionsHeader, cellRenderer: ActionsCell, width: 56, pinned: "right", resizable: false, suppressSizeToFit: true, suppressAutoSize: true, lockPosition: "right", lockPinned: true, suppressMovable: true });
+      defs.push({ colId: "__actions", headerComponent: ActionsHeader, cellRenderer: ActionsCell, width: 92, pinned: "right", resizable: false, suppressSizeToFit: true, suppressAutoSize: true, lockPosition: "right", lockPinned: true, suppressMovable: true });
     return defs;
-  }, [columns, leadKey, showSelection, showSerial, hasRowActions]);
+  }, [columns, leadKey, showSelection, showSerial, hasRowActions, phone]);
 
   const stretch = useCallback(() => {
     const api = apiRef.current;
@@ -579,7 +609,7 @@ export function AgDataGrid({
           onGridColumnsChanged={fitSoon}
           onColumnResized={onColumnResized}
           onGridSizeChanged={onGridSizeChanged}
-          onRowClicked={onRowClicked ? (e) => e.data && onRowClicked(e.data) : undefined}
+          onRowClicked={onRowClicked ? (e) => e.data && onRowClicked(e.data, e.event) : undefined}
           rowClass={onRowClicked ? "cursor-pointer" : undefined}
           maintainColumnOrder
           suppressCellFocus

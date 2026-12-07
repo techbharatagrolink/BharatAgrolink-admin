@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { startRouteProgress } from "@/components/admin/shell/route-progress";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, useCallback, useEffect } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Columns3, Copy, Download, FileSpreadsheet, FileText, LayoutGrid, LayoutList, Loader2, MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/format";
@@ -21,6 +21,13 @@ import { applyColumnFilters, columnFilterActive } from "./column-filter";
 import { useQueryState } from "./use-query-state";
 import { useTableColumns } from "./use-table-columns";
 import { AgDataGrid, isColumnSortable } from "./ag-data-grid";
+import { withKeyColumns } from "@/lib/table/key-columns";
+import dynamic from "next/dynamic";
+import { cachedRecord, clearRecordCache, preloadQuickView } from "./record/record-cache";
+// Loaded on first open only, so lists stay as light as before.
+const QuickView = dynamic(() => import("./record/quick-view").then((m) => m.QuickView), { ssr: false });
+/** Clicks on links, buttons, checkboxes or form fields inside a row keep their own behaviour. */
+const interactive = (target) => Boolean(target?.closest?.("a, button, input, select, textarea, label, [role=button], [role=menuitem], [role=checkbox], .ag-header"));
 
 const PAGE_SIZES = [10, 25, 50, 100];
 
@@ -83,7 +90,7 @@ export function download(filename, text) {
  */
 export function DataTable({
   id = "table",
-  columns,
+  columns: columnsProp,
   data,
   rowKey = "id",
   search,
@@ -110,7 +117,47 @@ export function DataTable({
   selectable = true,
   // Resource lists: also offer the safe row actions in bulk (see `promoted` below).
   promoteRowActions = false,
+  // Essential key information per row (subtask 2): true = pick the key columns automatically, an array = these
+  // column keys. Other columns start hidden (still under Columns and in exports). Off by default.
+  keyColumns = false,
+  // Row click opens a quick view of the record (subtask 3). Pass false to keep rows click-free.
+  quickView = true,
+  // Detail modal (subtask 4): loadRecord(row) => Promise<{ ok, record, message }> fills its "Full record" tab;
+  // recordLabels names that record's fields. Without loadRecord the modal shows the row's own fields.
+  loadRecord,
+  recordLabels,
+  // Deep view (subtask 5): the record's dedicated page for "Open full page" when rows have no rowHref
+  // (e.g. "/admin/records/cms.blogs/{id}"). Rows themselves are unchanged.
+  deepHref,
 }) {
+  const columns = useMemo(
+    () => (keyColumns ? withKeyColumns(columnsProp, { keys: Array.isArray(keyColumns) ? keyColumns : undefined }) : columnsProp),
+    [columnsProp, keyColumns],
+  );
+  // Quick view / detail modal. A shared link with ?view=<id> opens that record's details at once.
+  const viewParam = useSearchParams()?.get("view") ?? null;
+  const [quickIndex, setQuickIndex] = useState(() => {
+    if (!viewParam || !quickView) return null;
+    const i = (data?.rows ?? []).findIndex((r) => String(r[rowKey]) === viewParam);
+    return i >= 0 ? i : null;
+  });
+  const [expanded, setExpanded] = useState(() => quickIndex != null);
+  /** ?view=<id> in the address while the detail modal is open (Back closes it); removed when it closes. */
+  const setViewParam = useCallback((id, push) => {
+    const url = new URL(window.location.href);
+    if (id == null) url.searchParams.delete("view");
+    else url.searchParams.set("view", String(id));
+    window.history[push ? "pushState" : "replaceState"](window.history.state, "", url);
+  }, []);
+
+  useEffect(() => {
+    // Browser Back from the detail modal: back to the quick view of the same record.
+    const onPop = () => {
+      if (!new URL(window.location.href).searchParams.get("view")) setExpanded(false);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const router = useRouter();
   const { notify } = useToast();
   // Export and "Export selected" are for super admins only (the export actions re-check on the server).
@@ -133,6 +180,25 @@ export function DataTable({
   const visible = useMemo(() => columns.filter((c) => !hidden.includes(c.key)), [columns, hidden]);
   // Header filters match the loaded rows in the browser, so typing never reloads the page.
   const rows = useMemo(() => (isColFiltersEnabled ? applyColumnFilters(data.rows, columns, colFilters) : data.rows), [isColFiltersEnabled, data.rows, columns, colFilters]);
+  // The open record's full data, cached (subtask 8): one stable loader per open record.
+  const openRow = quickIndex != null ? rows[quickIndex] : null;
+  const openKey = openRow ? openRow[rowKey] : null;
+  const loadOpenRecord = useMemo(
+    () => (loadRecord && openRow ? () => cachedRecord(`${id}:${openKey}`, () => loadRecord(openRow)) : undefined),
+    // openRow is looked up again only when the record (its key) changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [loadRecord, id, openKey],
+  );
+  // New data from the server (after an action, a filter, a refresh): records may have changed.
+  useEffect(() => clearRecordCache(), [data]);
+  // Performance (subtask 8): download the quick view's code while the page is idle, so the first click opens it at once.
+  useEffect(() => {
+    if (!quickView) return undefined;
+    const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500));
+    const cancel = window.cancelIdleCallback ?? clearTimeout;
+    const handle = idle(preloadQuickView);
+    return () => cancel(handle);
+  }, [quickView]);
   const filteredCount = isColFiltersEnabled && columns.some((c) => columnFilterActive(colFilters[c.key])) ? rows.length : null;
   const setColFilter = (key, value) => setColFilters((current) => ({ ...current, [key]: value }));
   const pageIds = rows.map((r) => r[rowKey]);
@@ -551,6 +617,15 @@ export function DataTable({
             hiddenKeys={hidden}
             onToggleColumn={toggleColumn}
             onResetColumns={resetColumns}
+            onRowClicked={
+              quickView
+                ? (row, event) => {
+                    if (interactive(event?.target)) return;
+                    const i = rows.findIndex((r) => r[rowKey] === row[rowKey]);
+                    if (i >= 0) setQuickIndex(i);
+                  }
+                : undefined
+            }
           />
         </div>
 
@@ -594,7 +669,11 @@ export function DataTable({
               const tiles = shortOnes.length > 1 ? shortOnes : [];
               const lines = rest.filter((column) => !tiles.includes(column));
               return (
-                <li key={key} className={cn("px-3 py-3 transition-colors sm:px-4", selected.includes(key) && "bg-brand-50/60")}>
+                <li
+                  key={key}
+                  onClick={quickView ? (e) => !interactive(e.target) && setQuickIndex(index) : undefined}
+                  className={cn("px-3 py-3 transition-colors sm:px-4", quickView && "cursor-pointer hover:bg-surface-muted/60", selected.includes(key) && "bg-brand-50/60")}
+                >
                   <div className="flex items-start gap-2.5">
                     {showSelection && (
                       <Checkbox className="mt-0.5" aria-label={`Select ${key}`} checked={selected.includes(key)} onChange={(e) => setSelected((s) => (e.target.checked ? [...s, key] : s.filter((x) => x !== key)))} />
@@ -711,6 +790,41 @@ export function DataTable({
         reasonOptions={confirm?.action.confirm?.reasonOptions}
         loading={running}
       />
+
+      {quickIndex != null && rows[quickIndex] ? (
+        <QuickView
+          row={viewOf(rows[quickIndex])}
+          columns={columns}
+          keyKeys={visible.map((c) => c.key)}
+          actions={rowActions.filter((a) => matchesWhen(a, rows[quickIndex]))}
+          href={rowHref || deepHref}
+          position={`${quickIndex + 1} of ${rows.length}`}
+          onPrev={quickIndex > 0 ? () => (setQuickIndex(quickIndex - 1), expanded && setViewParam(rows[quickIndex - 1][rowKey], false)) : undefined}
+          onNext={quickIndex < rows.length - 1 ? () => (setQuickIndex(quickIndex + 1), expanded && setViewParam(rows[quickIndex + 1][rowKey], false)) : undefined}
+          onAction={(action) => {
+            clearRecordCache();
+            if (expanded) setViewParam(null, false);
+            setExpanded(false);
+            const id = rows[quickIndex][rowKey];
+            setQuickIndex(null);
+            trigger(action, [id]);
+          }}
+          expanded={expanded}
+          onExpandedChange={(open) => {
+            setExpanded(open);
+            setViewParam(open ? rows[quickIndex][rowKey] : null, open);
+          }}
+          loadRecord={loadOpenRecord}
+          // "Open full page": note the record in this page's address first, so Back lands on it again.
+          onLeave={() => setViewParam(rows[quickIndex][rowKey], false)}
+          recordLabels={recordLabels}
+          onClose={() => {
+            if (expanded) setViewParam(null, false);
+            setExpanded(false);
+            setQuickIndex(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

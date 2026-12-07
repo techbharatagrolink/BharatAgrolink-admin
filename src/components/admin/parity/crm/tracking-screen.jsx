@@ -301,7 +301,7 @@ export function TrackingScreen({ view, data, sources }) {
         </div>
       </Card>
 
-      <DataTable
+      <DataTable keyColumns
         id={`crm-tracking-${view}`}
         key={view}
         rowKey="key"

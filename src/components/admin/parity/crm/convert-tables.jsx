@@ -45,7 +45,7 @@ export function EngagementTable({ data, canConvert }) {
       }),
     );
   return (
-    <DataTable
+    <DataTable keyColumns
       id="crm-engagement"
       rowKey="key"
       columns={ENGAGEMENT_COLUMNS}
@@ -86,7 +86,7 @@ export function BulkInquiryTable({ data, agents, canConvert }) {
 
   return (
     <>
-      <DataTable
+      <DataTable keyColumns
         id="crm-bulk-inquiry"
         columns={BULK_COLUMNS}
         data={data}

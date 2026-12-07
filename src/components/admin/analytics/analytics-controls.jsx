@@ -96,13 +96,13 @@ export function AnalyticsRange({ range }) {
 
   return (
     <div className={cn("flex flex-col items-stretch gap-2 transition-opacity sm:items-end print:hidden", pending && "opacity-60")}>
-      <div className="ba-btn-row flex flex-wrap items-center justify-end gap-2">
+      <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3 sm:flex sm:flex-wrap sm:items-center sm:justify-end [&>button]:w-full [&>button]:whitespace-nowrap sm:[&>button]:w-auto">
         {PRESETS.map((p) => (
           <Button key={p.days} size="sm" variant={matched === p.days ? "primary" : "outline"} onClick={() => preset(p.days)} aria-pressed={matched === p.days}>
             {p.label}
           </Button>
         ))}
-        <Button size="sm" variant={customOn ? "primary" : "outline"} onClick={openCustom} aria-pressed={customOn} aria-expanded={custom}>
+        <Button size="sm" variant={customOn ? "primary" : "outline"} onClick={openCustom} aria-pressed={customOn} aria-expanded={custom} className={cn(customOn && !custom && urlFrom && urlTo && "col-span-2 min-[420px]:col-span-1")}>
           <CalendarDays className="size-4" aria-hidden />
           {customOn && !custom && urlFrom && urlTo ? `${fmt(urlFrom)} – ${fmt(urlTo)}` : "Custom"}
         </Button>
@@ -114,20 +114,20 @@ export function AnalyticsRange({ range }) {
         )}
       </div>
       {custom && (
-        <form onSubmit={apply} className="flex flex-wrap items-center justify-end gap-2 rounded-lg border border-line bg-surface p-2 shadow-[var(--shadow-card)]">
-          <label className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs font-medium text-ink-muted sm:flex-none">
+        <form onSubmit={apply} className="grid grid-cols-2 items-end gap-2 rounded-lg border border-line bg-surface p-2 shadow-[var(--shadow-card)] sm:flex sm:flex-wrap sm:justify-end">
+          <label className="flex min-w-0 flex-col gap-0.5 text-xs font-medium text-ink-muted">
             From
             <Input type="date" value={value.from} max={value.to || today} onChange={(e) => setValue((v) => ({ ...v, from: e.target.value }))} className="h-9 w-full sm:w-40" required />
           </label>
-          <label className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs font-medium text-ink-muted sm:flex-none">
+          <label className="flex min-w-0 flex-col gap-0.5 text-xs font-medium text-ink-muted">
             To
             <Input type="date" value={value.to} min={value.from || undefined} max={today} onChange={(e) => setValue((v) => ({ ...v, to: e.target.value }))} className="h-9 w-full sm:w-40" required />
           </label>
-          <div className="flex w-full gap-2 self-end sm:w-auto">
-            <Button type="button" size="sm" variant="outline" className="flex-1 sm:flex-none" onClick={() => setCustom(false)}>
+          <div className="col-span-2 grid grid-cols-2 gap-2 sm:flex">
+            <Button type="button" size="sm" variant="outline" className="h-9 w-full whitespace-nowrap sm:w-auto" onClick={() => setCustom(false)}>
               Cancel
             </Button>
-            <Button type="submit" size="sm" variant="primary" className="flex-1 sm:flex-none" disabled={!value.from || !value.to}>
+            <Button type="submit" size="sm" variant="primary" className="h-9 w-full whitespace-nowrap sm:w-auto" disabled={!value.from || !value.to}>
               Apply
             </Button>
           </div>

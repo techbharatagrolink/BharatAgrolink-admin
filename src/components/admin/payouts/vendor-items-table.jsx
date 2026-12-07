@@ -78,7 +78,7 @@ export function VendorItemsTable({ data, cycles, exportColumns }) {
         </Notice>
       )}
       {data.cycle && <Notice title={`Cycle: ${cycleText}`}>Only the items in this payout cycle are listed.</Notice>}
-      <DataTable
+      <DataTable keyColumns
         id="vendor-payout-items"
         columns={COLUMNS}
         data={data}

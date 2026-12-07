@@ -194,6 +194,25 @@ export async function listResource(key, searchParams, user) {
 }
 
 /**
+ * One record of a resource, as the API's resource engine returns it (GET <path>/:id), for the detail modal.
+ * Checks the role's "view" permission here too (the API checks it again).
+ */
+export async function getResourceRecord(key, id, user) {
+  const resource = getResource(key);
+  if (!resource) return { ok: false, message: "Unknown list." };
+  if (!can(user, resource.permission, "view")) return { ok: false, message: "You do not have permission to view this record." };
+  const spec = liveSpec(key);
+  if (!spec || key === "cms.pages") return { ok: false, message: "Full details are not available for this list." };
+  if (!user?.token) return { ok: false, message: "Your session has expired. Please log in again." };
+  try {
+    const { data } = await api(`admin${spec.path}/${encodeURIComponent(String(id))}`, { token: user.token });
+    return { ok: true, record: data ?? null };
+  } catch (error) {
+    return { ok: false, message: error instanceof ApiError ? error.message : "Could not load this record." };
+  }
+}
+
+/**
  * Every row matching the list's filters (the API's resource engine returns up to EXPORT_MAX_ROWS and
  * writes an "Exported" audit entry). Super admins only.
  */

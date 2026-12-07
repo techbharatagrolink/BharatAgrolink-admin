@@ -101,7 +101,7 @@ export function SellerAgreementsTable({ data }) {
 
   return (
     <>
-      <DataTable
+      <DataTable keyColumns
         id="seller-agreements"
         columns={columns}
         data={data}
