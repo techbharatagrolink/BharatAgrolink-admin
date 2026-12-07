@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useId, useState } from "react";
+import { useCallback, useState } from "react";
+import { useSafeId } from "@/lib/use-safe-id";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -149,7 +150,7 @@ function CopyButton({ value, label, className, children }) {
  */
 function Panel({ id, icon: Icon, title, meta, actions, collapsible = false, className, children }) {
   const [open, setOpen] = useState(true);
-  const bodyId = useId();
+  const bodyId = useSafeId();
   const heading = (
     <>
       <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">

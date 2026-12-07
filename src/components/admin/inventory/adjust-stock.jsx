@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useSafeId } from "@/lib/use-safe-id";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -21,7 +22,7 @@ const newKey = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${D
 export function AdjustStock({ item, initialAction = "ADD", label = "Adjust", size = "sm", variant = "secondary" }) {
   const router = useRouter();
   const { notify } = useToast();
-  const ids = useId();
+  const ids = useSafeId("adjust-stock");
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [action, setAction] = useState(initialAction);

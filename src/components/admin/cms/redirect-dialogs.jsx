@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useSafeId } from "@/lib/use-safe-id";
 import { Download, ExternalLink, Play, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -67,7 +68,7 @@ function initialForm(rule) {
 /** Mount with a fresh `key` each time it opens; `rule` is null for a new redirect. */
 export function RedirectFormDialog({ rule, onClose, onSaved }) {
   const { notify } = useToast();
-  const formId = useId();
+  const formId = useSafeId();
   const [form, setForm] = useState(() => initialForm(rule));
   const [check, setCheck] = useState(null);
   const [error, setError] = useState(null);

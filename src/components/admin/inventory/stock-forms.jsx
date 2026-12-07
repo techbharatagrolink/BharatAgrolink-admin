@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useSafeId } from "@/lib/use-safe-id";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
@@ -14,7 +15,7 @@ const digits = (v) => v.replace(/[^\d]/g, "");
 export function StockSettings({ item, disabled }) {
   const router = useRouter();
   const { notify } = useToast();
-  const ids = useId();
+  const ids = useSafeId("stock-form");
   const [pending, startTransition] = useTransition();
   const [values, setValues] = useState({
     lowStockThreshold: String(item.lowStockThreshold ?? ""),

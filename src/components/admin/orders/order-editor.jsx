@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useSafeId } from "@/lib/use-safe-id";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, CreditCard, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ function useSave() {
 /** edit_order.php delivery address, edited in a dialog from the order page's Edit Address. */
 export function OrderAddressDialog({ orderId, address, open, onClose }) {
   const { pending, save } = useSave();
-  const formId = useId();
+  const formId = useSafeId();
   return (
     <Dialog
       open={open}
@@ -99,7 +100,7 @@ const paymentInput = (payment) => {
 /** edit_order.php payment correction, edited in a dialog from the order page's Update Payment. */
 export function OrderPaymentDialog({ orderId, payment, open, onClose }) {
   const { pending, save } = useSave();
-  const formId = useId();
+  const formId = useSafeId();
   return (
     <Dialog
       open={open}
@@ -344,7 +345,7 @@ function PaymentForm({ id: formId, initial, className, onSubmit }) {
 /** edit_order.php: payment correction, AWB and per-line shipping. The delivery address is OrderAddressDialog. */
 export function OrderEditor({ orderId, editor, lines, focus = "" }) {
   const { pending, save } = useSave();
-  const paymentFormId = useId();
+  const paymentFormId = useSafeId();
   const [awb, setAwb] = useState("");
 
   return (

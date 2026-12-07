@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSafeId } from "@/lib/use-safe-id";
 import { createPortal } from "react-dom";
 import { AlertTriangle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,7 @@ function Portal({ children }) {
 
 export function Dialog({ open, onClose, title, description, children, footer, size = "md" }) {
   const panelRef = useRef(null);
-  const titleId = useId();
+  const titleId = useSafeId();
   useModalBehaviour(open, onClose, panelRef);
   if (!open) return null;
   const widths = { sm: "max-w-md", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl", "2xl": "max-w-6xl", wide: "max-w-[92vw]" };
@@ -91,7 +92,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
 
 export function Drawer({ open, onClose, title, description, children, footer, width = "max-w-xl" }) {
   const panelRef = useRef(null);
-  const titleId = useId();
+  const titleId = useSafeId();
   useModalBehaviour(open, onClose, panelRef);
   if (!open) return null;
   return (

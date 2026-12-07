@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSafeId } from "@/lib/use-safe-id";
 import { FileImage, FileSpreadsheet, FileText, File as FileIcon, UploadCloud, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -74,7 +75,7 @@ const iconFor = (file) => {
 };
 
 export function FileInput({ id: idProp, ref: refProp, accept, multiple = false, disabled = false, hint, maxBytes, preview = true, className, "aria-invalid": ariaInvalid, ...inputProps }) {
-  const autoId = useId();
+  const autoId = useSafeId();
   const id = idProp ?? autoId;
   const inputRef = useRef(null);
   const [files, setFiles] = useState([]);
