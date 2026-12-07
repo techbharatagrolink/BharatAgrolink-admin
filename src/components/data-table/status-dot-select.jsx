@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useSafeId } from "@/lib/use-safe-id";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 import { orderStatusColor } from "@/lib/content/admin/order-status-color";
@@ -49,7 +50,7 @@ export function StatusDotSelect({ value, options = [], onChange, "aria-label": a
   const [open, setOpen] = useState(false);
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
-  const listId = useId();
+  const listId = useSafeId();
   const current = String(value ?? "");
   const items = options.map((option) => ({ value: String(optionValue(option) ?? ""), label: String(optionLabel(option) ?? "") }));
   const selected = items.find((item) => item.value === current);

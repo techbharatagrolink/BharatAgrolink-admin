@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSafeId } from "@/lib/use-safe-id";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,7 @@ export function Popover({ id: idProp, trigger, children, align = "right", classN
   const [floating, setFloating] = useState(null);
   const ref = useRef(null);
   const panelRef = useRef(null);
-  const autoId = useId();
+  const autoId = useSafeId();
   const id = idProp ?? autoId;
   const isFloating = floating != null;
 

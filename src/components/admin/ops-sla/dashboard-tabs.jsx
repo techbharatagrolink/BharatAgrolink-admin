@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BellRing, Gauge, LayoutDashboard, LineChart, ListTodo, ShieldAlert, Users, Waypoints } from "lucide-react";
+import { BellRing, Gauge, LayoutDashboard, LineChart, ListTodo, MapPin, MousePointerClick, Route, ShieldAlert, ShoppingCart, UserRound, Users, Waypoints } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /*
@@ -30,9 +30,14 @@ const COLOR = {
   rto: { icon: "text-orange-600", on: "border-orange-600 bg-orange-50 text-orange-800" },
   team: { icon: "text-teal-600", on: "border-teal-600 bg-teal-50 text-teal-800" },
   trend: { icon: "text-indigo-600", on: "border-indigo-600 bg-indigo-50 text-indigo-800" },
+  journey: { icon: "text-brand-600", on: "border-brand-600 bg-brand-50 text-brand-700" },
+  visits: { icon: "text-sky-600", on: "border-sky-600 bg-sky-50 text-sky-800" },
+  orders: { icon: "text-amber-600", on: "border-amber-600 bg-amber-50 text-amber-800" },
+  profile: { icon: "text-violet-600", on: "border-violet-600 bg-violet-50 text-violet-800" },
+  location: { icon: "text-rose-600", on: "border-rose-600 bg-rose-50 text-rose-800" },
 };
 
-const ICONS = { overview: LayoutDashboard, todo: ListTodo, alerts: BellRing, performance: Gauge, bottlenecks: Waypoints, rto: ShieldAlert, team: Users, trend: LineChart };
+const ICONS = { overview: LayoutDashboard, todo: ListTodo, alerts: BellRing, performance: Gauge, bottlenecks: Waypoints, rto: ShieldAlert, team: Users, trend: LineChart, journey: Route, visits: MousePointerClick, orders: ShoppingCart, profile: UserRound, location: MapPin };
 
 export function DashboardTabs({ tabs }) {
   const ids = tabs.map((t) => t.id);
@@ -87,9 +92,13 @@ export function DashboardTabs({ tabs }) {
 
   // Same-page "#anchor" links inside the dashboard: open the right tab, then scroll.
   const onClick = (e) => {
-    const a = e.target.closest?.("a[href^='#']");
-    if (!a || e.metaKey || e.ctrlKey) return;
-    const anchor = decodeURIComponent(a.getAttribute("href").slice(1));
+    const a = e.target.closest?.("a[href]");
+    if (!a || e.metaKey || e.ctrlKey || a.target === "_blank") return;
+    // "#anchor", or this same page (same query) + "#anchor": open the tab holding it instead of navigating.
+    const url = new URL(a.getAttribute("href"), window.location.href);
+    const here = url.origin === window.location.origin && url.pathname === window.location.pathname && url.search === window.location.search;
+    if (!url.hash || !here) return;
+    const anchor = decodeURIComponent(url.hash.slice(1));
     const tab = anchor && tabOf(anchor);
     if (!tab) return;
     e.preventDefault();

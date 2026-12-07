@@ -12,6 +12,7 @@ import { Notice, StatCard, StatGrid } from "@/components/ui/page";
 import { ExportBar } from "@/components/data-table/export-button";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { JourneyVisits } from "./journey-visits";
+import { DashboardTabs } from "@/components/admin/ops-sla/dashboard-tabs";
 import { AnalyticsLoadState, DEVICE_LABELS, EVENT_LABELS, PAGE_LABELS, Tip, analyticsPage, locationText, sourceLabel } from "@/components/admin/analytics/analytics-parts";
 
 
@@ -225,63 +226,73 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
   const exportHeaders = ["Date & Time", "Visit", "Action", "Details", "Page", "Visitor ID"];
   const exportRows = timeline.map((e) => [formatDateTime(e.at), e.sessionId, EVENT_LABELS[e.event] ?? e.event, detailText(e), e.page ?? "", e.visitorId]);
 
-  return (
-    <>
-      {page.header(null)}
-      {back}
-
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h2 className="text-lg font-semibold text-ink">{title}</h2>
-        {/* Customer type (same rules as the Visitor Journey list): Guest when no account is linked. */}
-        {customer?.customerType ? (
-          <Badge tone={{ registered: "info", first_time: "info", repeat: "brand", loyal: "success" }[customer.customerType.key] ?? "neutral"}>{customer.customerType.label}</Badge>
-        ) : (
-          <Badge tone={customer ? "success" : "neutral"}>{customer ? "Customer" : "Guest"}</Badge>
-        )}
-        {customer?.rtoFlag && <Badge tone="danger">RTO risk (2+ RTO orders)</Badge>}
-        {customer?.customerId && (
-          <Link href={`/admin/analytics/predictions/customer/${encodeURIComponent(customer.customerId)}`} className="text-xs font-medium text-brand-700 hover:underline">
-            AI profile & score
-          </Link>
-        )}
-        {customer?.segment && <Badge tone={SEGMENT_TONES[customer.segment]}>{SEGMENT_LABELS[customer.segment] ?? customer.segment}</Badge>}
-        <span className="text-xs text-ink-muted">{mode === "customer" ? `All devices of this customer (${devices.length || 1})` : `Visitor ID ${result.data.id}`}</span>
-      </div>
-      <div className="-mt-2 mb-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-ink-soft">
-        {customer?.mobile && (
-          <span className="inline-flex items-center gap-1.5">
-            <Phone className="size-4 text-ink-muted" aria-hidden />
-            <span className="tabular font-medium text-ink">{customer.mobile}</span>
-            {customer.mobileMasked && <span className="text-xs text-ink-muted">(full number visible to super admins)</span>}
+  const initials = (customer?.name || (customer ? "C" : "V")).trim().slice(0, 1).toUpperCase();
+  const profile = (
+    <div className="mb-4 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-bold", customer ? "bg-brand-50 text-brand-700" : "bg-neutral-bg text-ink-soft")} aria-hidden>
+            {initials}
           </span>
-        )}
-        <span className="inline-flex items-center gap-1.5">
-          <MapPin className="size-4 text-ink-muted" aria-hidden />
-          {locationText(location) ? (
-            <>
-              <span className="font-medium text-ink">{locationText(location)}</span>
-              <span className="text-xs text-ink-muted">· {location.source}</span>
-            </>
-          ) : (
-            <span className="text-ink-muted">Location not available</span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="truncate text-xl font-semibold text-ink">{title}</h2>
+              {/* Customer type (same rules as the Visitor Journey list): Guest when no account is linked. */}
+              {customer?.customerType ? (
+                <Badge tone={{ registered: "info", first_time: "info", repeat: "brand", loyal: "success" }[customer.customerType.key] ?? "neutral"}>{customer.customerType.label}</Badge>
+              ) : (
+                <Badge tone={customer ? "success" : "neutral"}>{customer ? "Customer" : "Guest"}</Badge>
+              )}
+              {customer?.segment && <Badge tone={SEGMENT_TONES[customer.segment]}>{SEGMENT_LABELS[customer.segment] ?? customer.segment}</Badge>}
+              {customer?.rtoFlag && <Badge tone="danger">RTO risk (2+ RTO orders)</Badge>}
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
+              {customer?.mobile && (
+                <span className="inline-flex items-center gap-1.5" title={customer.mobileMasked ? "Full number visible to super admins" : undefined}>
+                  <Phone className="size-4 text-sky-600" aria-hidden />
+                  <span className="tabular font-medium text-ink">{customer.mobile}</span>
+                </span>
+              )}
+              <span className="inline-flex min-w-0 items-center gap-1.5" title={location?.source}>
+                <MapPin className="size-4 shrink-0 text-rose-600" aria-hidden />
+                {locationText(location) ? <span className="truncate font-medium text-ink">{locationText(location)}</span> : <span className="text-ink-muted">Location not available</span>}
+              </span>
+              <span className="text-xs text-ink-muted">{mode === "customer" ? `All devices (${devices.length || 1})` : `Visitor ID ${result.data.id}`}</span>
+            </div>
+          </div>
+        </div>
+        <div className="ba-btn-row flex flex-wrap gap-2 sm:justify-end">
+          {customer?.appUserId && (
+            <ButtonLink href={`/admin/customers/${customer.appUserId}`} variant="outline" size="sm">
+              <UserRound className="size-4" aria-hidden />
+              View Customer
+            </ButtonLink>
           )}
-        </span>
+          {customer?.customerId && (
+            <ButtonLink href={`/admin/analytics/predictions/customer/${encodeURIComponent(customer.customerId)}`} variant="outline" size="sm">
+              AI profile & score
+            </ButtonLink>
+          )}
+          {customer && mode === "visitor" && (
+            <ButtonLink href={`/admin/analytics/visitors/${encodeURIComponent(customer.customerId)}`} variant="primary" size="sm">
+              <Route className="size-4" aria-hidden />
+              Full Journey
+            </ButtonLink>
+          )}
+        </div>
       </div>
+    </div>
+  );
 
-      {/* Each card is clickable: dates open that visit, Visits jumps to the visits table, the rest list those actions. */}
-      <div id="summary" className="scroll-mt-24" />
-      <StatGrid className="xl:grid-cols-6">
-        {/* The date as the value and the time under it, so the date fits a phone's half-width card. */}
-        <StatCard label="First Visit" value={formatDate(summary.firstSeen)} icon={CalendarClock} tone="neutral" hint={`${timeOfDay(summary.firstSeen)}Open first visit`} href={visitHref(sessions[sessions.length - 1]?.sessionId)} />
-        <StatCard label="Last Activity" value={formatDate(summary.lastSeen)} icon={CalendarClock} tone="neutral" hint={`${timeOfDay(summary.lastSeen)}Open latest visit`} href={visitHref(sessions[0]?.sessionId)} />
-        <StatCard label="Visits" value={formatNumber(summary.sessions)} icon={MousePointerClick} tone="info" hint={`${formatNumber(summary.actions)} actions · View visits`} href={sessions.length ? `${selfHref}#visits` : undefined} />
-        <StatCard label="Products Viewed" value={formatNumber(summary.productViews)} icon={Eye} tone="info" hint={show === "products" ? "Showing below · click to hide" : "View products"} href={summary.productViews ? showHref("products") : undefined} className={cn(show === "products" && "border-brand-600 ring-1 ring-brand-600")} />
-        <StatCard label="Searches" value={formatNumber(summary.searches)} icon={Search} tone="info" hint={show === "searches" ? "Showing below · click to hide" : "View searches"} href={summary.searches ? showHref("searches") : undefined} className={cn(show === "searches" && "border-brand-600 ring-1 ring-brand-600")} />
-        <StatCard label="Cart Adds / Orders" value={`${formatNumber(summary.cartAdds)} / ${formatNumber(summary.orders)}`} icon={ShoppingCart} hint={show === "cart" ? "Showing below · click to hide" : "View cart & orders"} href={summary.cartAdds || summary.orders ? showHref("cart") : undefined} className={cn(show === "cart" && "border-brand-600 ring-1 ring-brand-600")} />
-      </StatGrid>
-
+  const tabs = [
+    {
+      id: "journey",
+      label: "Journey",
+      icon: "journey",
+      content: (
+        <>
       {show && (
-        <Card className="mt-4 scroll-mt-24" id="actions">
+        <Card className="scroll-mt-32" id="actions">
           <CardHeader
             title={`${SHOW[show].title} (${formatNumber(shownEvents.length)})`}
             description={SHOW[show].description}
@@ -332,86 +343,33 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
           />
         </Card>
       )}
-
-      {(customer || devices.length > 0) && (
-        <div className="mt-4 grid gap-4 xl:grid-cols-2">
-          {customer && (
-            <Card>
-              <CardHeader
-                title="Customer"
-                actions={
-                  <div className="ba-btn-row flex flex-wrap gap-1">
-                    {customer.appUserId && (
-                      <ButtonLink href={`/admin/customers/${customer.appUserId}`} variant="outline" size="xs">
-                        <UserRound className="size-3.5" aria-hidden />
-                        View Customer
-                      </ButtonLink>
-                    )}
-                    {mode === "visitor" && (
-                      <ButtonLink href={`/admin/analytics/visitors/${encodeURIComponent(customer.customerId)}`} variant="primary" size="xs">
-                        <Route className="size-3.5" aria-hidden />
-                        Full Journey (All Devices)
-                      </ButtonLink>
-                    )}
-                  </div>
-                }
-              />
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-2 px-4 py-3 text-sm sm:grid-cols-3">
-                {[
-                  ["Customer ID", customer.customerId],
-                  ["Mobile", customer.mobile ?? "—"],
-                  ["Delivery Location", locationText(customer.deliveryLocation) ?? "—"],
-                  ["Segment", customer.segment ? SEGMENT_LABELS[customer.segment] : "—"],
-                  ["Engagement Score", customer.score ?? "—"],
-                  ["RFM Score", customer.rfm ?? "—"],
-                  ["Total Orders", customer.totalOrders ?? "—"],
-                  ["Total Spend", customer.totalSpend != null ? formatINR(customer.totalSpend) : "—"],
-                  ["Last Order", customer.lastOrderAt ? formatDateTime(customer.lastOrderAt) : "—"],
-                  ["RTO Orders", customer.rtoOrders != null ? `${customer.rtoOrders}${customer.rtoRisk ? " · High risk" : ""}` : "—"],
-                ].map(([k, v]) => (
-                  <div key={k} className="min-w-0">
-                    <dt className="text-xs text-ink-muted">{k}</dt>
-                    <dd className={cn("truncate font-medium text-ink", k === "RTO Orders" && customer.rtoRisk && "text-danger-ink")}>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </Card>
-          )}
-          {devices.length > 0 && (
-            <Card>
-              <CardHeader title="Devices Used" description="Browsers / phones this customer has logged in from." />
-              <MiniTable selectable remember={false} columnsButton
-                columns={[
-                  { key: "visitorId", label: "Visitor ID", render: (r) => (r.visitorId === result.data.id ? <span className="font-mono text-xs font-semibold">{r.visitorId} (this one)</span> : <Link href={`/admin/analytics/visitors/${encodeURIComponent(r.visitorId)}`} className="font-mono text-xs text-brand-700 hover:underline">{r.visitorId}</Link>), exportValue: (r) => r.visitorId },
-                  { key: "device", label: "Device", render: (r) => DEVICE_LABELS[r.device] ?? r.device ?? "—" },
-                  { key: "logins", label: "Logins", render: (r) => formatNumber(r.logins) },
-                  { key: "lastSeen", label: "Last Login", render: (r) => formatDateTime(r.lastSeen), exportValue: (r) => r.lastSeen },
-                ]}
-                rows={devices.map((d) => ({ id: d.visitorId, ...d }))}
-              />
-            </Card>
-          )}
-        </div>
-      )}
-
-      <Card className="mt-4">
-        <CardHeader title="Location" description="Every location signal we have for this visitor, most reliable first." />
-        <MiniTable selectable remember={false} columnsButton
-          columns={[
-            { key: "source", label: "Source", render: (r) => <span className="font-medium">{r.source}</span> },
-            { key: "place", label: "Location", wrap: true, render: (r) => locationText(r.location) ?? <span className="text-ink-muted">Not available</span>, exportValue: (r) => locationText(r.location) ?? "" },
-            { key: "accuracy", label: "Accuracy", render: (r) => r.accuracy },
-            { key: "note", label: "How It Is Known", wrap: true, render: (r) => r.note },
-          ]}
-          rows={[
-            customer && { id: "delivery", source: "Delivery / saved address", location: customer.deliveryLocation, accuracy: "Exact", note: customer.deliveryLocation?.source ?? "No order or saved address yet" },
-            { id: "pincode", source: "Pincode checked on website", location: locationSignals?.pincode, accuracy: "Area (pincode)", note: locationSignals?.pincode ? "Typed in the delivery check on a product page or at checkout" : "No pincode checked yet" },
-            { id: "network", source: "Internet connection", location: locationSignals?.network, accuracy: "Approximate (city)", note: locationSignals?.network ? "From the visitor's network; on mobile data it may show the operator's city" : "Not available (needs the live server behind Cloudflare)" },
-          ].filter(Boolean)}
+      <Card>
+        <CardHeader
+          title="Visitor Journey"
+          description={`Open a visit to see every step; filter by action type or search; click any step to open the product, order, search or page.${summary.truncated ? " Showing the latest 3,000 actions." : ""}`}
         />
+        {page.exportable && timeline.length > 0 && <ExportBar name="visitor-timeline" headers={exportHeaders} matrix={exportRows} />}
+        {timeline.length === 0 ? (
+          <p className="px-4 py-6 text-center text-sm text-ink-muted">No website activity tracked.</p>
+        ) : (
+          <JourneyVisits key={openVisit ?? "latest"} visits={journeyVisits} initialOpen={openVisit} />
+        )}
+        <Tip>
+          Green = orders and logins, amber = cart / checkout / payment steps, blue = searches, red = problems (failed payment, no search results,
+          out of stock). The last step of a visit shows where the customer stopped.
+        </Tip>
       </Card>
-
-      <Card className="mt-4 scroll-mt-24" id="visits">
+        </>
+      ),
+    },
+    {
+      id: "visits",
+      label: "Visits",
+      icon: "visits",
+      count: sessions.length,
+      tone: "neutral",
+      content: (
+      <Card className="scroll-mt-32" id="visits">
         <CardHeader title="Visits" description="Each visit (session), newest first. Click a visit to jump to its actions." />
         <MiniTable selectable remember={false} columnsButton
           columns={[
@@ -449,26 +407,18 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
           exportName={page.exportable ? "visitor-visits" : undefined}
         />
       </Card>
-
-      <Card className="mt-4">
-        <CardHeader
-          title="Visitor Journey"
-          description={`Open a visit to see every step; filter by action type or search; click any step to open the product, order, search or page.${summary.truncated ? " Showing the latest 3,000 actions." : ""}`}
-        />
-        {page.exportable && timeline.length > 0 && <ExportBar name="visitor-timeline" headers={exportHeaders} matrix={exportRows} />}
-        {timeline.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-ink-muted">No website activity tracked.</p>
-        ) : (
-          <JourneyVisits key={openVisit ?? "latest"} visits={journeyVisits} initialOpen={openVisit} />
-        )}
-        <Tip>
-          Green = orders and logins, amber = cart / checkout / payment steps, blue = searches, red = problems (failed payment, no search results,
-          out of stock). The last step of a visit shows where the customer stopped.
-        </Tip>
-      </Card>
-
-      {customer && (
-        <Card className="mt-4">
+      ),
+    },
+    ...(customer
+      ? [
+          {
+            id: "orders",
+            label: "Orders",
+            icon: "orders",
+            count: orders.length,
+            tone: "neutral",
+            content: (
+        <Card>
           <CardHeader title="Orders" description="All orders of this customer, with every status they reached." />
           <MiniTable selectable remember={false} columnsButton
             columns={[
@@ -485,7 +435,107 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
             exportName={page.exportable ? "customer-orders" : undefined}
           />
         </Card>
-      )}
+            ),
+          },
+        ]
+      : []),
+    ...(customer || devices.length
+      ? [
+          {
+            id: "profile",
+            label: customer ? "Customer & devices" : "Devices",
+            icon: "profile",
+            content: (
+        <div className="grid gap-4 xl:grid-cols-2">
+          {customer && (
+            <Card>
+              <CardHeader title="Customer" />
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-2 px-4 py-3 text-sm sm:grid-cols-3">
+                {[
+                  ["Customer ID", customer.customerId],
+                  ["Mobile", customer.mobile ?? "—"],
+                  ["Delivery Location", locationText(customer.deliveryLocation) ?? "—"],
+                  ["Segment", customer.segment ? SEGMENT_LABELS[customer.segment] : "—"],
+                  ["Engagement Score", customer.score ?? "—"],
+                  ["RFM Score", customer.rfm ?? "—"],
+                  ["Total Orders", customer.totalOrders ?? "—"],
+                  ["Total Spend", customer.totalSpend != null ? formatINR(customer.totalSpend) : "—"],
+                  ["Last Order", customer.lastOrderAt ? formatDateTime(customer.lastOrderAt) : "—"],
+                  ["RTO Orders", customer.rtoOrders != null ? `${customer.rtoOrders}${customer.rtoRisk ? " · High risk" : ""}` : "—"],
+                ].map(([k, v]) => (
+                  <div key={k} className="min-w-0">
+                    <dt className="text-xs text-ink-muted">{k}</dt>
+                    <dd className={cn("truncate font-medium text-ink", k === "RTO Orders" && customer.rtoRisk && "text-danger-ink")}>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+          )}
+          {devices.length > 0 && (
+            <Card>
+              <CardHeader title="Devices Used" description="Browsers / phones this customer has logged in from." />
+              <MiniTable selectable remember={false} columnsButton
+                columns={[
+                  { key: "visitorId", label: "Visitor ID", render: (r) => (r.visitorId === result.data.id ? <span className="font-mono text-xs font-semibold">{r.visitorId} (this one)</span> : <Link href={`/admin/analytics/visitors/${encodeURIComponent(r.visitorId)}`} className="font-mono text-xs text-brand-700 hover:underline">{r.visitorId}</Link>), exportValue: (r) => r.visitorId },
+                  { key: "device", label: "Device", render: (r) => DEVICE_LABELS[r.device] ?? r.device ?? "—" },
+                  { key: "logins", label: "Logins", render: (r) => formatNumber(r.logins) },
+                  { key: "lastSeen", label: "Last Login", render: (r) => formatDateTime(r.lastSeen), exportValue: (r) => r.lastSeen },
+                ]}
+                rows={devices.map((d) => ({ id: d.visitorId, ...d }))}
+              />
+            </Card>
+          )}
+        </div>
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "location",
+      label: "Location",
+      icon: "location",
+      content: (
+      <Card>
+        <CardHeader title="Location" description="Every location signal we have for this visitor, most reliable first." />
+        <MiniTable selectable remember={false} columnsButton
+          columns={[
+            { key: "source", label: "Source", render: (r) => <span className="font-medium">{r.source}</span> },
+            { key: "place", label: "Location", wrap: true, render: (r) => locationText(r.location) ?? <span className="text-ink-muted">Not available</span>, exportValue: (r) => locationText(r.location) ?? "" },
+            { key: "accuracy", label: "Accuracy", render: (r) => r.accuracy },
+            { key: "note", label: "How It Is Known", wrap: true, render: (r) => r.note },
+          ]}
+          rows={[
+            customer && { id: "delivery", source: "Delivery / saved address", location: customer.deliveryLocation, accuracy: "Exact", note: customer.deliveryLocation?.source ?? "No order or saved address yet" },
+            { id: "pincode", source: "Pincode checked on website", location: locationSignals?.pincode, accuracy: "Area (pincode)", note: locationSignals?.pincode ? "Typed in the delivery check on a product page or at checkout" : "No pincode checked yet" },
+            { id: "network", source: "Internet connection", location: locationSignals?.network, accuracy: "Approximate (city)", note: locationSignals?.network ? "From the visitor's network; on mobile data it may show the operator's city" : "Not available (needs the live server behind Cloudflare)" },
+          ].filter(Boolean)}
+        />
+      </Card>
+      ),
+    },
+  ];
+
+  return (
+    <>
+      {page.header(null)}
+      {back}
+      {profile}
+
+      {/* Each card is clickable: dates open that visit, Visits opens the visits tab, the rest list those actions. */}
+      <div id="summary" className="scroll-mt-24" />
+      <StatGrid className="xl:grid-cols-6">
+        {/* The date as the value and the time under it, so the date fits a phone's half-width card. */}
+        <StatCard label="First Visit" value={formatDate(summary.firstSeen)} icon={CalendarClock} tone="neutral" hint={`${timeOfDay(summary.firstSeen)}Open first visit`} href={visitHref(sessions[sessions.length - 1]?.sessionId)} />
+        <StatCard label="Last Activity" value={formatDate(summary.lastSeen)} icon={CalendarClock} tone="neutral" hint={`${timeOfDay(summary.lastSeen)}Open latest visit`} href={visitHref(sessions[0]?.sessionId)} />
+        <StatCard label="Visits" value={formatNumber(summary.sessions)} icon={MousePointerClick} tone="info" hint={`${formatNumber(summary.actions)} actions · View visits`} href={sessions.length ? `${selfHref}#visits` : undefined} />
+        <StatCard label="Products Viewed" value={formatNumber(summary.productViews)} icon={Eye} tone="info" hint={show === "products" ? "Showing below · click to hide" : "View products"} href={summary.productViews ? showHref("products") : undefined} className={cn(show === "products" && "border-brand-600 ring-1 ring-brand-600")} />
+        <StatCard label="Searches" value={formatNumber(summary.searches)} icon={Search} tone="info" hint={show === "searches" ? "Showing below · click to hide" : "View searches"} href={summary.searches ? showHref("searches") : undefined} className={cn(show === "searches" && "border-brand-600 ring-1 ring-brand-600")} />
+        <StatCard label="Cart Adds / Orders" value={`${formatNumber(summary.cartAdds)} / ${formatNumber(summary.orders)}`} icon={ShoppingCart} hint={show === "cart" ? "Showing below · click to hide" : "View cart & orders"} href={summary.cartAdds || summary.orders ? showHref("cart") : undefined} className={cn(show === "cart" && "border-brand-600 ring-1 ring-brand-600")} />
+      </StatGrid>
+
+      <div className="mt-5">
+        <DashboardTabs tabs={tabs} />
+      </div>
     </>
   );
 }

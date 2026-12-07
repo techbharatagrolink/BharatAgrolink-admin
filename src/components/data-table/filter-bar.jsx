@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSafeId } from "@/lib/use-safe-id";
 import { Check, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Select } from "@/components/ui/form";
@@ -279,7 +280,7 @@ export function FilterBar({ search, filters = [], dateRange, children, className
   // Only worth folding when there is a search box to sit beside, or more than two filters.
   const collapsible = Boolean(search) || filters.length + (dateRange ? 1 : 0) > 2;
   const open = !collapsible || (toggled ?? activeCount > 0);
-  const panelId = useId();
+  const panelId = useSafeId();
   return (
     <div className={cn("flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center", className)}>
       {(search || (hasFilters && collapsible)) && (

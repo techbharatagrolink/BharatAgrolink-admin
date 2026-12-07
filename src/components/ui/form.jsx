@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSafeId } from "@/lib/use-safe-id";
 import { usePhone } from "./use-phone";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "lucide-react";
@@ -39,7 +40,9 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
   const selected = items.find((item) => item.value === current);
   const needle = query.trim().toLowerCase();
   const shown = needle ? items.filter((item) => item.label.toLowerCase().includes(needle)) : items;
-  const listId = `${useId()}-list`;
+  // A fixed id (from the Field) keeps server and browser HTML identical; useId only as the fallback.
+  const autoListId = useSafeId();
+  const listId = `${id || autoListId}-list`;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -226,7 +229,7 @@ export function Select({ className, options = [], placeholder, children, ...prop
 }
 
 export function Field({ label, hint, error, required, children, className, htmlFor }) {
-  const autoId = useId();
+  const autoId = useSafeId();
   const id = htmlFor || autoId;
   return (
     <div className={cn("min-w-0 space-y-1.5", className)}>
@@ -268,7 +271,7 @@ export function Checkbox({ className, label, ...props }) {
 }
 
 export function Switch({ checked, onChange, label, disabled, id, description }) {
-  const autoId = useId();
+  const autoId = useSafeId();
   const switchId = id || autoId;
   return (
     <div className="flex items-start justify-between gap-4">

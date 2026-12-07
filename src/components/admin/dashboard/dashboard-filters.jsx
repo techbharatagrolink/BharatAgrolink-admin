@@ -59,7 +59,7 @@ export function DashboardFilters({ values, options, label, variant }) {
       aria-label="Dashboard filters"
     >
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.7fr)_repeat(4,minmax(0,1fr))]">
-        <Field label="Seller" className="col-span-2 md:col-span-1">
+        <Field htmlFor="dash-filter-seller" label="Seller" className="col-span-2 md:col-span-1">
           {({ id }) => <Select id={id} value={draft.vendor} onChange={(e) => set("vendor", e.target.value)} options={options.vendors} placeholder="All sellers" />}
         </Field>
         <fieldset className="col-span-2 min-w-0 md:col-span-2 xl:col-span-1">
@@ -69,16 +69,16 @@ export function DashboardFilters({ values, options, label, variant }) {
           {dateError && <p className="mt-1 text-xs text-danger-ink" role="alert">{dateError}</p>}
         </fieldset>
         <div className={cn("col-span-2 grid grid-cols-2 gap-3 md:col-span-3 md:grid-cols-4 xl:col-span-4", !expanded && "hidden md:grid")}>
-          <Field label="Financial year">
+          <Field htmlFor="dash-filter-fy" label="Financial year">
             {({ id }) => <Select id={id} value={draft.fy} onChange={(e) => set("fy", e.target.value)} options={options.financialYears} placeholder="Any year" />}
           </Field>
-          <Field label="Season">
+          <Field htmlFor="dash-filter-season" label="Season">
             {({ id }) => <Select id={id} value={draft.season} onChange={(e) => set("season", e.target.value)} options={options.seasons} placeholder="All seasons" />}
           </Field>
-          <Field label="Payout cycle">
+          <Field htmlFor="dash-filter-cycle" label="Payout cycle">
             {({ id }) => <Select id={id} value={draft.cycle} onChange={(e) => set("cycle", e.target.value)} options={options.cycles} placeholder="Any cycle" />}
           </Field>
-          <Field label="Order type">
+          <Field htmlFor="dash-filter-type" label="Order type">
             {({ id }) => <Select id={id} value={draft.type} onChange={(e) => set("type", e.target.value)} options={options.orderTypes} />}
           </Field>
         </div>
