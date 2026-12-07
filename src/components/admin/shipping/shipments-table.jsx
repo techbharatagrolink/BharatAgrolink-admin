@@ -18,6 +18,7 @@ import { TrackingCell } from "./tracking-cell";
 import { useCanExport } from "@/components/admin/shell/admin-user";
 import { ExportButton } from "@/components/data-table/export-button";
 import { PARCEL_COLUMNS } from "./shipments-export";
+import { CardsQuickView } from "@/components/data-table/record/cards-quick-view";
 
 const keyOf = (r) => `${r.orderId}|${r.vendorId}`;
 
@@ -60,71 +61,8 @@ export function ShipmentsTable({ rows, canAdd, canEdit }) {
 
   if (!rows.length) return <EmptyState title="No shipments here" description="Try another tab, date range or search." />;
 
-  return (
-    <>
-      {selected.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-muted px-4 py-2 text-sm">
-          <span className="mr-2 text-ink-soft">{selected.length} selected</span>
-          {canAdd && <Button size="xs" variant="primary" disabled={!toCreate.length} onClick={() => setBulkOpen(true)}>Create shipments ({toCreate.length})</Button>}
-          {canEdit && (
-            <Button size="xs" disabled={!syncIds.length} loading={running && !confirm} onClick={() => run(() => syncStatusAction(syncIds), syncSummary)}>
-              Sync status ({syncIds.length})
-            </Button>
-          )}
-          {canEdit && <Button size="xs" variant="danger-outline" disabled={!cancellable.length} onClick={() => setConfirm("cancel")}>Cancel ({cancellable.length})</Button>}
-          {canEdit && <Button size="xs" variant="danger-outline" disabled={!withAwb.length} onClick={() => setConfirm("mark")}>Mark cancelled ({withAwb.length})</Button>}
-          {canExport && (
-            <ExportButton
-              name="shipments-selected"
-              label="Export selected"
-              columns={PARCEL_COLUMNS}
-              rows={picked}
-              size="xs"
-              variant="secondary"
-            />
-          )}
-          <Button size="xs" variant="ghost" onClick={() => setSelected([])}>Clear</Button>
-        </div>
-      )}
-      <div className="space-y-3 p-3 md:hidden">
-        {rows.map((r) => (
-          <div key={keyOf(r)} className="rounded-lg border border-line p-3 text-sm">
-            <div className="flex items-start gap-2.5">
-              <Checkbox aria-label={`Select ${r.orderId} ${r.vendorName}`} checked={selected.includes(keyOf(r))} onChange={(e) => toggle(keyOf(r), e.target.checked)} className="mt-0.5 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <Link href={`/admin/orders/${encodeURIComponent(r.orderId)}`} className="font-mono text-xs text-brand-700 hover:underline">{r.orderId}</Link>
-                    <p className="text-xs text-ink-muted">{r.vendorName} · {formatDate(r.orderDate)}</p>
-                    {r.invoiceNumber && <p className="font-mono text-micro text-ink-muted">{r.invoiceNumber}</p>}
-                  </div>
-                  <StatusBadge status={r.status} />
-                </div>
-                {r.statuses?.length > 1 && <p className="mt-1 text-micro text-ink-muted">{r.statuses.join(", ")}</p>}
-                <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3">
-                  <CardField label="Customer" value={r.customer} />
-                  <CardField label="Destination" value={r.destination} />
-                  <CardField label="Payment" value={r.paymentMode} />
-                  <CardField label="Amount" value={formatINR(r.amount)} />
-                  <CardField label="Lines / qty" value={`${r.lines} line${r.lines === 1 ? "" : "s"} · qty ${r.qty}`} />
-                </dl>
-                <div className="mt-2.5">
-                  <TrackingCell awb={r.awb} courier={r.courier} carrier={r.carrier} trackingUrl={r.trackingUrl} labelUrl={r.labelUrl} manifestUrl={r.manifestUrl} />
-                </div>
-                <div className="mt-2.5 flex justify-end border-t border-line pt-2.5">
-                  <ShipmentActions row={r} canAdd={canAdd} canEdit={canEdit} />
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="hidden md:block">
-        <GridTable
-          rows={rows}
-          rowKey={(r) => keyOf(r)}
-          columns={[
+  // One set of columns: the grid (tablet / desktop) and the quick view of the phone cards.
+  const columns = [
             {
               key: "select",
               label: "Select",
@@ -177,7 +115,73 @@ export function ShipmentsTable({ rows, canAdd, canEdit }) {
               ),
             },
             { key: "actions", label: "Actions", align: "right", render: (r) => <ShipmentActions row={r} canAdd={canAdd} canEdit={canEdit} /> },
-          ]}
+  ];
+
+  return (
+    <>
+      {selected.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-muted px-4 py-2 text-sm">
+          <span className="mr-2 text-ink-soft">{selected.length} selected</span>
+          {canAdd && <Button size="xs" variant="primary" disabled={!toCreate.length} onClick={() => setBulkOpen(true)}>Create shipments ({toCreate.length})</Button>}
+          {canEdit && (
+            <Button size="xs" disabled={!syncIds.length} loading={running && !confirm} onClick={() => run(() => syncStatusAction(syncIds), syncSummary)}>
+              Sync status ({syncIds.length})
+            </Button>
+          )}
+          {canEdit && <Button size="xs" variant="danger-outline" disabled={!cancellable.length} onClick={() => setConfirm("cancel")}>Cancel ({cancellable.length})</Button>}
+          {canEdit && <Button size="xs" variant="danger-outline" disabled={!withAwb.length} onClick={() => setConfirm("mark")}>Mark cancelled ({withAwb.length})</Button>}
+          {canExport && (
+            <ExportButton
+              name="shipments-selected"
+              label="Export selected"
+              columns={PARCEL_COLUMNS}
+              rows={picked}
+              size="xs"
+              variant="secondary"
+            />
+          )}
+          <Button size="xs" variant="ghost" onClick={() => setSelected([])}>Clear</Button>
+        </div>
+      )}
+      <CardsQuickView columns={columns} rows={rows} className="space-y-3 p-3 md:hidden">
+        {rows.map((r, i) => (
+          <div key={keyOf(r)} data-qv-index={i} className="cursor-pointer rounded-lg border border-line p-3 text-sm transition-colors active:bg-surface-muted">
+            <div className="flex items-start gap-2.5">
+              <Checkbox aria-label={`Select ${r.orderId} ${r.vendorName}`} checked={selected.includes(keyOf(r))} onChange={(e) => toggle(keyOf(r), e.target.checked)} className="mt-0.5 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link href={`/admin/orders/${encodeURIComponent(r.orderId)}`} className="font-mono text-xs text-brand-700 hover:underline">{r.orderId}</Link>
+                    <p className="text-xs text-ink-muted">{r.vendorName} · {formatDate(r.orderDate)}</p>
+                    {r.invoiceNumber && <p className="font-mono text-micro text-ink-muted">{r.invoiceNumber}</p>}
+                  </div>
+                  <StatusBadge status={r.status} />
+                </div>
+                {r.statuses?.length > 1 && <p className="mt-1 text-micro text-ink-muted">{r.statuses.join(", ")}</p>}
+                <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3">
+                  <CardField label="Customer" value={r.customer} />
+                  <CardField label="Destination" value={r.destination} />
+                  <CardField label="Payment" value={r.paymentMode} />
+                  <CardField label="Amount" value={formatINR(r.amount)} />
+                  <CardField label="Lines / qty" value={`${r.lines} line${r.lines === 1 ? "" : "s"} · qty ${r.qty}`} />
+                </dl>
+                <div className="mt-2.5">
+                  <TrackingCell awb={r.awb} courier={r.courier} carrier={r.carrier} trackingUrl={r.trackingUrl} labelUrl={r.labelUrl} manifestUrl={r.manifestUrl} />
+                </div>
+                <div className="mt-2.5 flex justify-end border-t border-line pt-2.5">
+                  <ShipmentActions row={r} canAdd={canAdd} canEdit={canEdit} />
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </CardsQuickView>
+
+      <div className="hidden md:block">
+        <GridTable
+          rows={rows}
+          rowKey={(r) => keyOf(r)}
+          columns={columns}
         />
       </div>
       {bulkOpen && <BulkCreateDialog orderIds={toCreate} open={bulkOpen} onClose={() => setBulkOpen(false)} onDone={() => setSelected([])} />}

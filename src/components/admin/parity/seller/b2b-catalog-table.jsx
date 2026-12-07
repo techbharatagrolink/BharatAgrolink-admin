@@ -206,7 +206,7 @@ export function B2bCatalogTable({ data, options, canEdit, canDelete }) {
 
   return (
     <>
-      <DataTable
+      <DataTable keyColumns
         id="b2b-catalog"
         columns={COLUMNS}
         data={{ ...data, rows }}

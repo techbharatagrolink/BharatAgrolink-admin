@@ -68,7 +68,7 @@ export default async function SalesWorkspacePage({ searchParams }) {
               },
               { key: "value", label: "Value", align: "right", render: (r) => (r.value ? formatINR(r.value, { compact: true }) : "—") },
               ...(w.scope === "team" ? [{ key: "owner", label: "Owner" }] : []),
-              { key: "id", label: "", align: "right", render: (r) => <FollowupDone taskId={r.id} buyerId={r.buyerId} /> },
+              { key: "id", label: "Actions", align: "right", render: (r) => <FollowupDone taskId={r.id} buyerId={r.buyerId} /> },
             ]}
             rows={w.followups}
             empty="No follow-ups due. Schedule one from a buyer's page."

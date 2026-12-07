@@ -4,6 +4,7 @@ import { StaticGrid } from "@/components/data-table/static-grid";
 import { ExportBar, ExportButton } from "@/components/data-table/export-button";
 import { ColumnsButton } from "@/components/data-table/columns-button";
 import { exportMatrix, plainValue, textOf } from "@/lib/csv";
+import { CardsQuickView } from "@/components/data-table/record/cards-quick-view";
 
 export function RangeSwitch({ pathname, ranges, active }) {
   return (
@@ -77,6 +78,7 @@ export function MiniTable({ columns, rows, empty = "No records.", exportName, ex
   const statusCol = others.find((c) => c.key === "status" || (typeof c.label === "string" && c.label.toLowerCase() === "status"));
   const rest = others.filter((c) => c !== statusCol);
   const cell = (c, row) => (c.render ? c.render(row) : (row[c.key] ?? "—"));
+
   return (
     <>
       {columnsButton ? (
@@ -91,8 +93,14 @@ export function MiniTable({ columns, rows, empty = "No records.", exportName, ex
         sheet && exportName && <ExportBar name={exportName} headers={sheet.headers} matrix={sheet.rows} />
       )}
       <ul className="divide-y divide-line md:hidden">
+        {/* Phone cards open the same quick view as the desktop rows (cells drawn here). */}
+        <CardsQuickView
+          anchor="li"
+          columns={columns.map(({ key, label }) => ({ key, label: typeof label === "string" ? label : "" }))}
+          rows={rows.map((row) => ({ cells: Object.fromEntries(columns.map((c) => [c.key, cell(c, row)])) }))}
+        />
         {rows.map((row, i) => (
-          <li key={`${row.id ?? "row"}-${i}`} className="px-3 py-3 sm:px-4">
+          <li key={`${row.id ?? "row"}-${i}`} data-qv-index={i} className="cursor-pointer px-3 py-3 active:bg-surface-muted sm:px-4">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 font-medium break-words text-ink">{cell(lead, row)}</div>
               {statusCol && <div className="shrink-0 text-right">{cell(statusCol, row)}</div>}
@@ -107,7 +115,7 @@ export function MiniTable({ columns, rows, empty = "No records.", exportName, ex
                     </div>
                   ) : (
                     <div key={c.key} className="flex min-w-0 items-start justify-between gap-3 border-b border-line/60 py-1.5 last:border-0">
-                      <dt className="max-w-[40%] shrink-0 pt-px text-small leading-snug text-ink-muted">{c.label}</dt>
+                      <dt className="max-w-[40%] shrink-0 pt-px text-small leading-snug font-semibold text-ink-soft">{c.label}</dt>
                       <dd className="flex min-w-0 flex-1 flex-col items-end text-right leading-snug break-words text-ink [&_.truncate]:whitespace-normal">{cell(c, row)}</dd>
                     </div>
                   ),

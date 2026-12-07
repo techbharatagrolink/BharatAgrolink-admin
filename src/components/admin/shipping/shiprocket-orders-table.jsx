@@ -17,6 +17,7 @@ import { ShiprocketBulkTrackingDialog, ShiprocketOrderDialog, ShiprocketTracking
 import { useCanExport } from "@/components/admin/shell/admin-user";
 import { ExportButton } from "@/components/data-table/export-button";
 import { SHIPROCKET_COLUMNS } from "./shipments-export";
+import { CardsQuickView } from "@/components/data-table/record/cards-quick-view";
 
 const unique = (list) => [...new Set(list.filter(Boolean))];
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -137,6 +138,25 @@ export function ShiprocketOrdersTable({ rows, canEdit }) {
 
   if (!rows.length) return <EmptyState title="No orders found." description="Try another search, status, pickup location or date range." />;
 
+  // The table's columns: the grid (tablet / desktop) and the quick view of the phone cards.
+  const qvColumns = [
+            {
+              key: "select",
+              label: "Select",
+              width: 52,
+              header: () => <Checkbox aria-label="Select all" checked={allChecked} onChange={(e) => setSelected(e.target.checked ? rows.map((r) => r.key) : [])} />,
+              render: (r) => <Checkbox aria-label={`Select ${r.channelOrderId || r.srOrderId}`} checked={selected.includes(r.key)} onChange={(e) => toggle(r.key, e.target.checked)} />,
+            },
+            { key: "channel", label: "Channel order ID", render: (r) => <span className="font-mono text-xs font-medium text-ink">{r.channelOrderId || "N/A"}</span> },
+            { key: "shipment", label: "Shipment ID", render: (r) => <span className="font-mono text-xs text-ink-soft">{r.shipmentId || "-"}</span> },
+            { key: "awb", label: "AWB code", render: (r) => <span className="font-mono text-xs text-ink-soft">{r.awb || "-"}</span> },
+            { key: "status", label: "Status", render: (r) => <Badge tone={listTone(r.status)} dot>{r.status || "N/A"}</Badge> },
+            { key: "courier", label: "Courier", render: (r) => <span className="text-xs text-ink-soft">{r.courier || "-"}</span> },
+            { key: "freight", label: "Freight charges", align: "right", render: (r) => formatINR(r.freight) },
+            { key: "created", label: "Created at", render: (r) => <span className="text-xs text-ink-soft">{r.createdAt || "-"}</span> },
+            { key: "actions", label: "Actions", align: "right", render: (r) => <RowActions row={r} onTrack={() => setTracking(r.shipmentId)} onDetails={() => setDetails(r.srOrderId)} /> },
+          ];
+
   return (
     <>
       {selected.length > 0 && (
@@ -161,9 +181,10 @@ export function ShiprocketOrdersTable({ rows, canEdit }) {
           <Button size="xs" variant="ghost" onClick={() => setSelected([])}>Clear</Button>
         </div>
       )}
-      <div className="space-y-3 p-3 md:hidden">
-        {rows.map((r) => (
-          <div key={r.key} className="rounded-lg border border-line p-3 text-sm">
+      <div className="space-y-3 p-3 md:hidden" data-qv-list="shiprocket-orders">
+          <CardsQuickView listId="shiprocket-orders" columns={qvColumns} rows={rows} />
+        {rows.map((r, qvI) => (
+          <div data-qv-index={qvI} key={r.key} className="cursor-pointer active:bg-surface-muted rounded-lg border border-line p-3 text-sm">
             <div className="flex items-start gap-2.5">
               <Checkbox aria-label={`Select ${r.channelOrderId || r.srOrderId}`} checked={selected.includes(r.key)} onChange={(e) => toggle(r.key, e.target.checked)} className="mt-0.5 shrink-0" />
               <div className="min-w-0 flex-1">
@@ -191,23 +212,7 @@ export function ShiprocketOrdersTable({ rows, canEdit }) {
         <GridTable
           rows={rows}
           rowKey="key"
-          columns={[
-            {
-              key: "select",
-              label: "Select",
-              width: 52,
-              header: () => <Checkbox aria-label="Select all" checked={allChecked} onChange={(e) => setSelected(e.target.checked ? rows.map((r) => r.key) : [])} />,
-              render: (r) => <Checkbox aria-label={`Select ${r.channelOrderId || r.srOrderId}`} checked={selected.includes(r.key)} onChange={(e) => toggle(r.key, e.target.checked)} />,
-            },
-            { key: "channel", label: "Channel order ID", render: (r) => <span className="font-mono text-xs font-medium text-ink">{r.channelOrderId || "N/A"}</span> },
-            { key: "shipment", label: "Shipment ID", render: (r) => <span className="font-mono text-xs text-ink-soft">{r.shipmentId || "-"}</span> },
-            { key: "awb", label: "AWB code", render: (r) => <span className="font-mono text-xs text-ink-soft">{r.awb || "-"}</span> },
-            { key: "status", label: "Status", render: (r) => <Badge tone={listTone(r.status)} dot>{r.status || "N/A"}</Badge> },
-            { key: "courier", label: "Courier", render: (r) => <span className="text-xs text-ink-soft">{r.courier || "-"}</span> },
-            { key: "freight", label: "Freight charges", align: "right", render: (r) => formatINR(r.freight) },
-            { key: "created", label: "Created at", render: (r) => <span className="text-xs text-ink-soft">{r.createdAt || "-"}</span> },
-            { key: "actions", label: "Actions", align: "right", render: (r) => <RowActions row={r} onTrack={() => setTracking(r.shipmentId)} onDetails={() => setDetails(r.srOrderId)} /> },
-          ]}
+          columns={qvColumns}
         />
       </div>
       {details && <ShiprocketOrderDialog key={details} srOrderId={details} open onClose={() => setDetails(null)} canEdit={canEdit} />}

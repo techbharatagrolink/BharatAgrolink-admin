@@ -8,7 +8,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { DataTable } from "@/components/data-table/data-table";
-import { resourceActionAction, resourceExportAction, resourceSaveAction } from "@/lib/actions/admin/resources";
+import { resourceActionAction, resourceExportAction, resourceRecordAction, resourceSaveAction } from "@/lib/actions/admin/resources";
 import { syncVisibleOrdersAction } from "@/lib/actions/admin/shipping";
 import { RecordFormDrawer } from "./record-form";
 import { LeadEditDialog } from "@/components/admin/crm/lead-edit-modal";
@@ -116,6 +116,13 @@ export function ResourceTable({ resourceKey, resource, data, canAdd, rowActions,
       <DataTable
         id={resourceKey}
         columns={resource.columns}
+        // Each row shows the key columns only (the resource's `keyColumns`, or picked automatically).
+        keyColumns={resource.keyColumns ?? true}
+        // Detail modal: the record's full data from the API (permission-checked), labelled by the form's fields.
+        loadRecord={(row) => resourceRecordAction(resourceKey, row.id)}
+        recordLabels={Object.fromEntries((resource.form?.fields ?? []).map((f) => [f.name, f.label]))}
+        // Lists without a page of their own open the generic record page (app/admin/(panel)/records).
+        deepHref={resource.rowHref ? undefined : `/admin/records/${encodeURIComponent(resourceKey)}/{id}`}
         data={data}
         search={resource.searchFields?.length ? resource.search || "Search…" : undefined}
         filters={resource.filters ?? []}

@@ -64,7 +64,7 @@ export default async function MonetizationPackagesPage() {
             { key: "formats", label: "Formats / max", render: (s) => `${s.allowedFormats.join(", ").toUpperCase()} · ${formatNumber(s.maxFileKb)} KB` },
             { key: "packages", label: "Packages on sale", align: "right", render: (s) => `${s.activePackageCount} / ${s.packageCount}` },
             { key: "active", label: "On sale", render: (s) => <ActiveToggle resource="services" id={s.id} active={s.isActive} disabled={!canEdit} /> },
-            { key: "edit", label: "", render: (s) => (canEdit ? <ServiceEditor service={s} button={{ label: "Edit", variant: "ghost" }} /> : null) },
+            { key: "edit", label: "Actions", render: (s) => (canEdit ? <ServiceEditor service={s} button={{ label: "Edit", variant: "ghost" }} /> : null) },
           ]}
           rows={services.data}
         />
@@ -98,7 +98,7 @@ export default async function MonetizationPackagesPage() {
             { key: "total", label: "Seller pays", align: "right", render: (p) => formatINR(p.priceWithGst) },
             { key: "orders", label: "Orders", align: "right", render: (p) => formatNumber(p.orderCount) },
             { key: "active", label: "On sale", render: (p) => <ActiveToggle resource="packages" id={p.id} active={p.isActive} disabled={!canEdit || (!p.isActive && !(p.price > 0))} /> },
-            { key: "edit", label: "", render: (p) => (canEdit ? <PackageEditor pkg={p} placements={placements.data} button={{ label: "Edit", variant: "ghost" }} /> : null) },
+            { key: "edit", label: "Actions", render: (p) => (canEdit ? <PackageEditor pkg={p} placements={placements.data} button={{ label: "Edit", variant: "ghost" }} /> : null) },
           ]}
           rows={packages.data}
         />

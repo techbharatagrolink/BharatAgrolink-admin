@@ -18,6 +18,7 @@ import { GridTable } from "@/components/data-table/grid-table";
 import { useCanExport } from "@/components/admin/shell/admin-user";
 import { csvText, downloadCsv, downloadXlsx, exportFileName } from "@/lib/csv";
 import { BulkPager } from "./bulk-list";
+import { CardsQuickView } from "@/components/data-table/record/cards-quick-view";
 
 const CSV_COLUMNS = ["order_id", "customer_name", "product_names", "total_quantity", "invoice_value", "payment_status", "order_status", "responsible", "remark", "salesman_name", "created_at", "source_warehouse"];
 const RESPONSIBLE = [
@@ -123,54 +124,8 @@ export function BulkOrdersTable({ result, query, canEdit, canDelete }) {
     }
   }
 
-  return (
-    <Card>
-      <CardHeader
-        title={`Bulk Order Listing (${formatNumber(result?.total ?? rows.length)})`}
-        actions={
-          canExport ? (
-            <Popover
-              panelClassName="w-40"
-              trigger={({ toggle, props }) => (
-                <Button size="sm" onClick={toggle} loading={exporting} {...props}>
-                  {!exporting && <Download className="size-4" aria-hidden />} Export <ChevronDown className="size-3.5 opacity-70" aria-hidden />
-                </Button>
-              )}
-            >
-              <ul className="py-1">
-                <li>
-                  <button
-                    type="button"
-                    data-close
-                    onClick={() => runExport("csv")}
-                    className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm text-ink hover:bg-surface-muted"
-                  >
-                    <FileText className="size-4 text-ink-muted" /> CSV (.csv)
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    data-close
-                    onClick={() => runExport("xlsx")}
-                    className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm text-ink hover:bg-surface-muted"
-                  >
-                    <FileSpreadsheet className="size-4 text-success-ink" /> Excel (.xlsx)
-                  </button>
-                </li>
-              </ul>
-            </Popover>
-          ) : null
-        }
-      />
-      {rows.length === 0 ? (
-        <EmptyState title="No bulk orders" description="No orders match these filters. Clear the filters to see every bulk order." />
-      ) : (
-        <div className="hidden md:block">
-          <GridTable
-            rows={rows}
-            rowKey={(order) => plain(order.id) || plain(order.orderId)}
-            columns={[
+  // The table's columns: the grid (tablet / desktop) and the quick view of the phone cards.
+  const qvColumns = [
               { key: "n", label: HEADERS[0], width: 56, render: (_, index) => <span className="text-ink-muted tabular">{(page - 1) * pageSize + index + 1}</span> },
               {
                 key: "orderId",
@@ -271,12 +226,62 @@ export function BulkOrdersTable({ result, query, canEdit, canDelete }) {
                   );
                 },
               },
-            ]}
+            ];
+
+  return (
+    <Card>
+      <CardHeader
+        title={`Bulk Order Listing (${formatNumber(result?.total ?? rows.length)})`}
+        actions={
+          canExport ? (
+            <Popover
+              panelClassName="w-40"
+              trigger={({ toggle, props }) => (
+                <Button size="sm" onClick={toggle} loading={exporting} {...props}>
+                  {!exporting && <Download className="size-4" aria-hidden />} Export <ChevronDown className="size-3.5 opacity-70" aria-hidden />
+                </Button>
+              )}
+            >
+              <ul className="py-1">
+                <li>
+                  <button
+                    type="button"
+                    data-close
+                    onClick={() => runExport("csv")}
+                    className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm text-ink hover:bg-surface-muted"
+                  >
+                    <FileText className="size-4 text-ink-muted" /> CSV (.csv)
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    data-close
+                    onClick={() => runExport("xlsx")}
+                    className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm text-ink hover:bg-surface-muted"
+                  >
+                    <FileSpreadsheet className="size-4 text-success-ink" /> Excel (.xlsx)
+                  </button>
+                </li>
+              </ul>
+            </Popover>
+          ) : null
+        }
+      />
+      {rows.length === 0 ? (
+        <EmptyState title="No bulk orders" description="No orders match these filters. Clear the filters to see every bulk order." />
+      ) : (
+        <div className="hidden md:block">
+          <GridTable
+            rows={rows}
+            rowKey={(order) => plain(order.id) || plain(order.orderId)}
+            columns={qvColumns}
           />
         </div>
       )}
       {rows.length > 0 && (
-        <div className="space-y-3 p-3 md:hidden">
+        <div className="space-y-3 p-3 md:hidden" data-qv-list="bulk-orders">
+          <CardsQuickView listId="bulk-orders" columns={qvColumns} rows={rows} />
           {rows.map((order, index) => {
             const orderId = plain(order.orderId) || "—";
             const href = order.orderId ? `/admin/bulk-orders/orders/${encodeURIComponent(plain(order.orderId))}` : "/admin/bulk-orders/orders";
@@ -284,7 +289,7 @@ export function BulkOrdersTable({ result, query, canEdit, canDelete }) {
             const last = order.lastRemark;
             const remarkText = plain(last?.remark);
             return (
-              <div key={plain(order.id) || orderId} className="space-y-2.5 rounded-lg border border-line p-3 text-small">
+              <div data-qv-index={index} key={plain(order.id) || orderId} className="cursor-pointer active:bg-surface-muted space-y-2.5 rounded-lg border border-line p-3 text-small">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <Link href={href} className="font-mono text-xs font-semibold text-brand-700 hover:underline">#{(page - 1) * pageSize + index + 1} · {orderId}</Link>

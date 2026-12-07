@@ -73,8 +73,9 @@ export async function getNavBadges(user) {
 }
 
 /** Header notifications from the same live queues. */
-export async function getNotifications(user) {
-  const badges = await getNavBadges(user);
+/** badges (optional): the counts the layout already fetched, so they are not fetched a second time. */
+export async function getNotifications(user, knownBadges) {
+  const badges = knownBadges ?? (await getNavBadges(user));
   const items = [];
   if (badges.pendingProducts) items.push({ id: "pp", title: `${badges.pendingProducts} products waiting for approval`, meta: "Catalog · Pending Products", href: "/admin/products/pending", tone: "warning" });
   if (badges.pendingReturns) items.push({ id: "ret", title: `${badges.pendingReturns} return requests need a decision`, meta: "Returns & RTO", href: "/admin/returns?status=Pending", tone: "warning" });

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatINR, formatNumber } from "@/lib/format";
 import { GridTable } from "@/components/data-table/grid-table";
 import { ExportButton } from "@/components/data-table/export-button";
+import { CardsQuickView } from "@/components/data-table/record/cards-quick-view";
 
 const VERDICT_LABEL = { loss: "Loss-making", below_floor: "Below floor CM" };
 const VERDICT_TONE = { loss: "danger", below_floor: "warning" };
@@ -86,16 +87,8 @@ function SuggestionRow({ id }) {
 }
 
 export function ProfitabilityAuditTable({ rows }) {
-  return (
-    <div>
-      <div className="flex justify-end border-b border-line p-3">
-        <ExportButton name="profitability-audit" columns={EXPORT_COLUMNS} rows={rows} size="xs" />
-      </div>
-      <div className="hidden border-t border-line md:block">
-        <GridTable
-          rows={rows}
-          rowKey="id"
-          columns={[
+  // The table's columns: the grid (tablet / desktop) and the quick view of the phone cards.
+  const qvColumns = [
             {
               key: "product",
               label: "Product",
@@ -114,12 +107,24 @@ export function ProfitabilityAuditTable({ rows }) {
             { key: "takeRate", label: "Take rate", align: "right", render: (r) => `${r.takeRate}%` },
             { key: "display", label: "Display price", align: "right", render: (r) => formatINR(r.display) },
             { key: "correction", label: "Correction", render: (r) => <SuggestionRow id={r.id} /> },
-          ]}
+          ];
+
+  return (
+    <div>
+      <div className="flex justify-end border-b border-line p-3">
+        <ExportButton name="profitability-audit" columns={EXPORT_COLUMNS} rows={rows} size="xs" />
+      </div>
+      <div className="hidden border-t border-line md:block">
+        <GridTable
+          rows={rows}
+          rowKey="id"
+          columns={qvColumns}
         />
       </div>
-      <ul className="space-y-2.5 border-t border-line p-3 md:hidden">
-        {rows.map((r) => (
-          <li key={r.id} className="rounded-xl border border-line p-3">
+      <ul className="space-y-2.5 border-t border-line p-3 md:hidden" data-qv-list="profitability-audit">
+          <CardsQuickView listId="profitability-audit" columns={qvColumns} rows={rows} />
+        {rows.map((r, qvI) => (
+          <li data-qv-index={qvI} key={r.id} className="cursor-pointer active:bg-surface-muted rounded-xl border border-line p-3">
             <div className="flex items-center justify-between gap-2">
               <Link href={`/admin/products/${r.id}`} className="font-medium text-brand-700 hover:underline">
                 {r.name}

@@ -377,7 +377,7 @@ export function PayoutSummaryTable({ data, cycles, exportColumns }) {
   return (
     <div className="space-y-4">
       <CycleStrip cycles={cycles} />
-      <DataTable
+      <DataTable keyColumns
         id="vendor-payouts"
         columns={COLUMNS}
         data={{ ...data, rows }}
