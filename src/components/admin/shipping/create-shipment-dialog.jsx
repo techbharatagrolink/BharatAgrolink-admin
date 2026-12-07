@@ -183,8 +183,10 @@ export function CreateShipmentDialog({ orderId, open, onClose, fallbackVendors =
         ) : (
           <>
             <Button variant="secondary" className="min-h-11 w-full sm:min-h-9 sm:w-auto" onClick={close} disabled={booking}>Close</Button>
-            <Button variant="primary" className="min-h-11 w-full sm:min-h-9 sm:w-auto" onClick={book} loading={booking} disabled={!canBook}>
-              Create shipment with selected couriers
+            <Button variant="primary" className="h-auto min-h-11 w-full whitespace-normal text-center leading-tight sm:min-h-9 sm:w-auto" onClick={book} loading={booking} disabled={!canBook}>
+              {/* Phones: the short label fits the half-width button; the full one from tablets up. */}
+              <span className="sm:hidden">Create shipment</span>
+              <span className="hidden sm:inline">Create shipment with selected couriers</span>
             </Button>
           </>
         )

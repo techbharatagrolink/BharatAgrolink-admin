@@ -3,13 +3,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Loader2, Maximize2, Minimize2, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Database, ExternalLink, LayoutGrid, List, Loader2, Maximize2, Minimize2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PopoverInlineContext } from "@/components/ui/popover";
 import { Cell, formatCellValue, resolveHref } from "../cells";
 import { StructuredValue } from "./structured-value";
 import { isLinkField, linkLabel } from "@/lib/format-structured";
 import { LinkViewer } from "./link-viewer";
+import { FieldLabel, actionIcon } from "@/lib/field-icons";
 
 /*
  * Quick view of one table record (Universal Table, subtask 3). Opens on a row click with the row data already on
@@ -34,6 +35,17 @@ function rowsOf(items) {
 const HIDDEN_RECORD_KEY = /^(__|_)|(CloudflareId|Id)$|^(id|version|password|token|hash)$/i;
 const humanize = (k) => String(k).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").replace(/^./, (c) => c.toUpperCase());
 const stripHtml = (v) => String(v).replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+
+/** An action's label with its coloured icon (Edit, Delete, Approve, Verify, Sync …). */
+function ActionLabel({ label }) {
+  const hit = actionIcon(label);
+  return (
+    <span className="inline-flex min-w-0 items-center justify-center gap-1.5">
+      {hit ? <hit.Icon className={cn("size-4 shrink-0", hit.tone)} strokeWidth={2.25} aria-hidden /> : null}
+      <span className="min-w-0">{label}</span>
+    </span>
+  );
+}
 
 /** "Open ↗": an admin page in this tab, another site in a new one. */
 function OpenLink({ href, onOpen }) {
@@ -89,15 +101,15 @@ function Field({ column, row, renderValue }) {
   if (renderValue) {
     return (
       <div className="min-w-0 py-2">
-        <dt className="text-xs font-medium text-ink-muted">{typeof column.label === "string" ? column.label : column.key}</dt>
-        <dd className="mt-0.5 min-w-0 text-sm break-words text-ink [&_.truncate]:whitespace-normal">{renderValue(column)}</dd>
+        <dt className="text-[12.5px] font-medium text-ink-soft"><FieldLabel label={typeof column.label === "string" ? column.label : column.key} fieldKey={column.key} type={column.type} /></dt>
+        <dd className="mt-1 min-w-0 text-[14.5px] leading-snug break-words text-ink [&_.truncate]:whitespace-normal">{renderValue(column)}</dd>
       </div>
     );
   }
   if (isImageUrl(row[column.key])) {
     return (
       <div className="min-w-0 py-2">
-        <dt className="text-xs font-medium text-ink-muted">{typeof column.label === "string" ? column.label : column.key}</dt>
+        <dt className="text-[12.5px] font-medium text-ink-soft"><FieldLabel label={typeof column.label === "string" ? column.label : column.key} fieldKey={column.key} type={column.type} /></dt>
         <dd className="mt-1">
           <a href={row[column.key]} target="_blank" rel="noopener noreferrer" title="Open the full image">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -109,8 +121,8 @@ function Field({ column, row, renderValue }) {
   }
   return (
     <div className="min-w-0 py-2">
-      <dt className="text-xs font-medium text-ink-muted">{typeof column.label === "string" ? column.label : column.key}</dt>
-      <dd className="mt-0.5 min-w-0 text-sm break-words text-ink [&_.truncate]:whitespace-normal">
+      <dt className="text-[12.5px] font-medium text-ink-soft"><FieldLabel label={typeof column.label === "string" ? column.label : column.key} fieldKey={column.key} type={column.type} /></dt>
+      <dd className="mt-1 min-w-0 text-[14.5px] leading-snug break-words text-ink [&_.truncate]:whitespace-normal">
         <Cell column={column} row={row} />
       </dd>
     </div>
@@ -137,7 +149,15 @@ export function QuickView({ row, columns, keyKeys, actions = [], onAction, href,
   // tables) the quick view opens and closes it by itself.
   const [selfExpanded, setSelfExpanded] = useState(false);
   const expanded = onExpandedChange ? expandedProp : selfExpanded;
-  const toggleExpanded = (open) => (onExpandedChange ? onExpandedChange(open) : setSelfExpanded(open));
+  const toggleExpanded = (open) => {
+    if (onExpandedChange) onExpandedChange(open);
+    else setSelfExpanded(open);
+    // A short grow / fade so the size change is smooth (skipped when the person prefers reduced motion).
+    requestAnimationFrame(() => {
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+      panel.current?.animate?.([{ opacity: 0.4, scale: 0.97 }, { opacity: 1, scale: 1 }], { duration: 220, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
+    });
+  };
   const [more, setMore] = useState(false);
   const [tab, setTab] = useState("overview");
   // The full record, kept with the row it belongs to: another row (Prev / Next) means "not loaded yet".
@@ -278,7 +298,9 @@ export function QuickView({ row, columns, keyKeys, actions = [], onAction, href,
             </a>
           ) : null}
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium tracking-wide text-ink-muted uppercase">{typeof lead?.label === "string" ? lead.label : "Record"}</p>
+            <p className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
+              <FieldLabel label={typeof lead?.label === "string" ? lead.label : "Record"} fieldKey={lead?.key} type={lead?.type} />
+            </p>
             <h2 className="mt-0.5 text-lg leading-snug font-semibold break-words text-ink [&_.truncate]:whitespace-normal">{lead ? (show(lead) ?? "—") : "—"}</h2>
             {lead?.sub && row[lead.sub] ? <p className="text-sm text-ink-muted">{row[lead.sub]}</p> : null}
             {status && filled(status) ? (
@@ -316,18 +338,19 @@ export function QuickView({ row, columns, keyKeys, actions = [], onAction, href,
           <>
             <div role="tablist" aria-label="Detail sections" className="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 sm:px-4">
               {[
-                ["overview", "Overview"],
-                ["details", `All details (${keyFields.length + moreFields.length})`],
-                ...(loadRecord ? [["record", "Full record"]] : []),
-              ].map(([id, label]) => (
+                ["overview", "Overview", LayoutGrid, "text-brand-600"],
+                ["details", `All details (${keyFields.length + moreFields.length})`, List, "text-sky-600"],
+                ...(loadRecord ? [["record", "Full record", Database, "text-violet-600"]] : []),
+              ].map(([id, label, TabIcon, tone]) => (
                 <button
                   key={id}
                   type="button"
                   role="tab"
                   aria-selected={tab === id}
                   onClick={() => setTab(id)}
-                  className={cn("-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap transition", tab === id ? "border-brand-600 text-brand-700" : "border-transparent text-ink-muted hover:text-ink")}
+                  className={cn("-mb-px inline-flex items-center gap-1.5 border-b-[3px] px-3 py-2.5 text-[15px] font-semibold whitespace-nowrap transition", tab === id ? "border-brand-600 text-brand-700" : "border-transparent text-ink-soft hover:text-ink")}
                 >
+                  <TabIcon className={cn("size-4 shrink-0", tone)} strokeWidth={2.25} aria-hidden />
                   {label}
                 </button>
               ))}
@@ -361,8 +384,10 @@ export function QuickView({ row, columns, keyKeys, actions = [], onAction, href,
                     .filter(([k]) => !HIDDEN_RECORD_KEY.test(k))
                     .map(([k, v]) => (
                       <div key={k} className={cn("min-w-0 py-2", ((typeof v === "string" && v.length > 160) || (Array.isArray(v) && v.some((x) => x && typeof x === "object"))) && "sm:col-span-2 lg:col-span-3")}>
-                        <dt className="text-xs font-medium text-ink-muted">{recordLabels[k] ?? columns.find((c) => c.key === k)?.label ?? (isLinkField(k, v) ? linkLabel(k) : humanize(k))}</dt>
-                        <dd className="mt-0.5 min-w-0 text-sm break-words text-ink">
+                        <dt className="text-[12.5px] font-medium text-ink-soft">
+                          <FieldLabel label={recordLabels[k] ?? columns.find((c) => c.key === k)?.label ?? (isLinkField(k, v) ? linkLabel(k) : humanize(k))} fieldKey={k} type={columns.find((c) => c.key === k)?.type} />
+                        </dt>
+                        <dd className="mt-1 min-w-0 text-[14.5px] leading-snug break-words text-ink">
                           {/* A link field (inventoryHref …): an "Open" link, not its raw address. */}
                           {isLinkField(k, v) ? <OpenLink href={v} onOpen={(url) => setViewer({ href: url, title: linkLabel(k) })} /> : <RecordValue value={v} />}
                         </dd>
@@ -452,7 +477,7 @@ export function QuickView({ row, columns, keyKeys, actions = [], onAction, href,
                         a.tone === "danger" ? "border-danger-ink/30 text-danger-ink hover:bg-danger-bg" : "border-line text-ink-soft hover:border-line-strong hover:bg-surface-muted hover:text-ink",
                       )}
                     >
-                      {a.label}
+                      <ActionLabel label={a.label} />
                     </button>
                   ))}
                 </div>

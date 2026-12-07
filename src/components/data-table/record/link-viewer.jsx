@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ArrowUpRight, Loader2, X } from "lucide-react";
+import { ArrowUpRight, Loader2, PanelTop, X } from "lucide-react";
 
 /*
  * Opens an admin page (e.g. a record's "Inventory → Open" link) in a pop-up over the current screen, so nothing
@@ -44,10 +44,13 @@ export function LinkViewer({ href, title, onClose }) {
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-4" role="presentation">
-      <button type="button" aria-label="Close" onClick={close} className="absolute inset-0 bg-ink/40 backdrop-blur-[1px]" />
-      <section role="dialog" aria-modal="true" aria-label={title} className="relative flex h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-2xl sm:h-[88dvh] sm:max-w-[min(1280px,calc(100vw-2rem))] sm:rounded-2xl">
+      <button type="button" aria-label="Close" onClick={close} className="absolute inset-0 animate-in bg-ink/40 backdrop-blur-[1px] duration-200 fade-in-0 motion-reduce:animate-none" />
+      <section role="dialog" aria-modal="true" aria-label={title} className="relative flex h-[92dvh] w-full animate-in flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-2xl duration-200 fade-in-0 slide-in-from-bottom-6 motion-reduce:animate-none sm:h-[88dvh] sm:zoom-in-95 sm:slide-in-from-bottom-2 sm:max-w-[min(1280px,calc(100vw-2rem))] sm:rounded-2xl">
         <header className="flex items-center gap-2 border-b border-line px-4 py-2.5">
-          <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{title}</h2>
+          <h2 className="inline-flex min-w-0 flex-1 items-center gap-2 text-[15px] font-semibold text-ink">
+            <PanelTop className="size-[18px] shrink-0 text-brand-600" strokeWidth={2.25} aria-hidden />
+            <span className="truncate">{title}</span>
+          </h2>
           <Link href={href} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-ink-soft transition hover:border-line-strong hover:text-ink" title="Leave this screen and open the page">
             Open in this tab <ArrowUpRight className="size-3.5" aria-hidden />
           </Link>
@@ -61,7 +64,7 @@ export function LinkViewer({ href, title, onClose }) {
               <Loader2 className="size-4 animate-spin" aria-hidden /> Loading…
             </p>
           ) : null}
-          <iframe src={href} title={title} onLoad={() => setLoading(false)} className="size-full border-0" />
+          <iframe src={href} title={title} onLoad={() => setLoading(false)} className={`size-full border-0 transition-opacity duration-300 ${loading ? "opacity-0" : "opacity-100"}`} />
         </div>
       </section>
     </div>,

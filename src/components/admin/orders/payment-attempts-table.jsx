@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Script from "next/script";
 import { formatINR } from "@/lib/format";
 import { GridTable } from "@/components/data-table/grid-table";
+import { CardsQuickView } from "@/components/data-table/record/cards-quick-view";
 import { ExportButton } from "@/components/data-table/export-button";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -395,6 +396,42 @@ export function PaymentAttemptsTable({ initialRows = [], statusCounts = {}, init
     );
   };
 
+  // The table's columns: the grid (tablet / desktop) and the quick view of the phone cards.
+  const qvColumns = [
+              {
+                key: "attempt",
+                label: "Attempt / Order",
+                render: (row) =>
+                  row.orderId ? (
+                    <a href={`/admin/orders/${row.orderId}`} className="font-mono text-xs text-brand hover:underline">{row.orderId}</a>
+                  ) : (
+                    <code className="font-mono text-xs text-ink-muted">{row.pendingOrderId}</code>
+                  ),
+              },
+              {
+                key: "customer",
+                label: "Customer",
+                render: (row) =>
+                  row.customerName ? (
+                    <div>
+                      <div className="text-xs font-medium text-ink" title={row.customerName}>{row.customerName}</div>
+                      {row.customerPhone && <div className="text-xs text-ink-muted">{row.customerPhone}</div>}
+                      {row.customerCity && <div className="text-xs text-ink-muted">{row.customerCity}</div>}
+                    </div>
+                  ) : (
+                    <span className="text-ink-muted">—</span>
+                  ),
+              },
+              { key: "mode", label: "Mode", render: (row) => String(row.paymentMode || "").toUpperCase() },
+              { key: "amount", label: "Amount", align: "right", render: (row) => formatINR(row.amount) },
+              { key: "status", label: "Status", render: (row) => <StatusBadge status={STATUS_TONE[row.status] ?? "neutral"} dot>{row.status}</StatusBadge> },
+              { key: "rzpOrder", label: "Razorpay Order", render: (row) => <code className="font-mono text-xs">{fmt(row.razorpayOrderId)}</code> },
+              { key: "rzpPayment", label: "Payment ID", render: (row) => <code className="font-mono text-xs">{fmt(row.razorpayPaymentId)}</code> },
+              { key: "updated", label: "Updated", render: (row) => <span className="text-xs text-ink-muted">{fmtDatetime(row.updatedAt)}</span> },
+              { key: "reason", label: "Reason", render: (row) => <span className="text-xs text-ink-muted" title={row.failureReason ?? ""}>{fmt(row.failureReason)}</span> },
+              { key: "action", label: "Action", render: (row) => <Actions row={row} /> },
+            ];
+
   return (
     <>
       <Script
@@ -429,9 +466,10 @@ export function PaymentAttemptsTable({ initialRows = [], statusCounts = {}, init
       {rows.length === 0 && <p className="text-center py-10 text-ink-muted rounded-xl border border-line bg-surface">No payment attempts found.</p>}
 
       {rows.length > 0 && (
-        <div className="space-y-3 md:hidden">
+        <div className="space-y-3 md:hidden" data-qv-list="payment-attempts">
+          <CardsQuickView listId="payment-attempts" columns={qvColumns} rows={rows} />
           {rows.map((row, i) => (
-            <div key={attemptKey(row, i)} className="rounded-lg border border-line bg-surface p-3 text-sm">
+            <div data-qv-index={i} key={attemptKey(row, i)} className="cursor-pointer active:bg-surface-muted rounded-lg border border-line bg-surface p-3 text-sm">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   {row.orderId ? (
@@ -466,40 +504,7 @@ export function PaymentAttemptsTable({ initialRows = [], statusCounts = {}, init
           <GridTable
             rows={rows}
             rowKey={(row, i) => attemptKey(row, i)}
-            columns={[
-              {
-                key: "attempt",
-                label: "Attempt / Order",
-                render: (row) =>
-                  row.orderId ? (
-                    <a href={`/admin/orders/${row.orderId}`} className="font-mono text-xs text-brand hover:underline">{row.orderId}</a>
-                  ) : (
-                    <code className="font-mono text-xs text-ink-muted">{row.pendingOrderId}</code>
-                  ),
-              },
-              {
-                key: "customer",
-                label: "Customer",
-                render: (row) =>
-                  row.customerName ? (
-                    <div>
-                      <div className="text-xs font-medium text-ink" title={row.customerName}>{row.customerName}</div>
-                      {row.customerPhone && <div className="text-xs text-ink-muted">{row.customerPhone}</div>}
-                      {row.customerCity && <div className="text-xs text-ink-muted">{row.customerCity}</div>}
-                    </div>
-                  ) : (
-                    <span className="text-ink-muted">—</span>
-                  ),
-              },
-              { key: "mode", label: "Mode", render: (row) => String(row.paymentMode || "").toUpperCase() },
-              { key: "amount", label: "Amount", align: "right", render: (row) => formatINR(row.amount) },
-              { key: "status", label: "Status", render: (row) => <StatusBadge status={STATUS_TONE[row.status] ?? "neutral"} dot>{row.status}</StatusBadge> },
-              { key: "rzpOrder", label: "Razorpay Order", render: (row) => <code className="font-mono text-xs">{fmt(row.razorpayOrderId)}</code> },
-              { key: "rzpPayment", label: "Payment ID", render: (row) => <code className="font-mono text-xs">{fmt(row.razorpayPaymentId)}</code> },
-              { key: "updated", label: "Updated", render: (row) => <span className="text-xs text-ink-muted">{fmtDatetime(row.updatedAt)}</span> },
-              { key: "reason", label: "Reason", render: (row) => <span className="text-xs text-ink-muted" title={row.failureReason ?? ""}>{fmt(row.failureReason)}</span> },
-              { key: "action", label: "Action", render: (row) => <Actions row={row} /> },
-            ]}
+            columns={qvColumns}
           />
         </div>
       )}

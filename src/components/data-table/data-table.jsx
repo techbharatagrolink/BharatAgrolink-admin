@@ -705,14 +705,14 @@ export function DataTable({
                         column.wrap ? (
                           // Long text keeps a full-width block: label on top, text underneath.
                           <div key={column.key} className="min-w-0 border-b border-line/60 py-1.5 last:border-0 sm:col-span-2">
-                            <dt className="text-small text-ink-muted">{column.label}</dt>
+                            <dt className="text-small font-semibold text-ink-soft">{column.label}</dt>
                             <dd className="mt-0.5 min-w-0 break-words text-ink [&_.truncate]:whitespace-normal">
                               <Cell column={column} row={view} activeLineId={picks[key]?.id} onPickLine={pickLine} />
                             </dd>
                           </div>
                         ) : (
                           <div key={column.key} className="flex min-w-0 items-start justify-between gap-3 border-b border-line/60 py-1.5 last:border-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-0">
-                            <dt className="max-w-[40%] shrink-0 pt-px text-small leading-snug text-ink-muted">{column.label}</dt>
+                            <dt className="max-w-[40%] shrink-0 pt-px text-small leading-snug font-semibold text-ink-soft">{column.label}</dt>
                             <dd className="flex min-w-0 flex-1 justify-end text-right leading-snug break-words text-ink [&_.truncate]:whitespace-normal">
                               <Cell column={column} row={view} activeLineId={picks[key]?.id} onPickLine={pickLine} />
                             </dd>
@@ -725,7 +725,7 @@ export function DataTable({
                     <dl className="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line/60 bg-line/60 text-table sm:grid-cols-3">
                       {tiles.map((column, index) => (
                         <div key={column.key} className={cn("min-w-0 bg-surface-muted px-3 py-2", tiles.length % 2 === 1 && index === tiles.length - 1 && "col-span-2 sm:col-span-1")}>
-                          <dt className="truncate text-small text-ink-muted">{column.label}</dt>
+                          <dt className="truncate text-small font-semibold text-ink-soft">{column.label}</dt>
                           <dd className="mt-0.5 min-w-0 font-medium break-words text-ink tabular [&_.truncate]:whitespace-normal">
                             <Cell column={column} row={view} activeLineId={picks[key]?.id} onPickLine={pickLine} />
                           </dd>

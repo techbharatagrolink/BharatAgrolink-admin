@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SquarePlus } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { LinkViewer } from "@/components/data-table/record/link-viewer";
 
@@ -11,8 +12,12 @@ import { LinkViewer } from "@/components/data-table/record/link-viewer";
  * directly (or refreshing) still shows it as a full page. Closing goes back to the list. Links inside the form
  * (e.g. "All sellers") open in a pop-up over it, never leaving the form.
  */
+/** When the loading skeleton was last shown: the form that replaces it appears in place, without a second pop. */
+let skeletonShownAt = 0;
+
 export function RouteModal({ title, children }) {
   const router = useRouter();
+  const [replacesSkeleton] = useState(() => Date.now() - skeletonShownAt < 30_000);
   // An admin page opened from a link in the form (e.g. "All sellers"), shown on top of the form (null = none).
   const [viewer, setViewer] = useState(null);
   // Links inside the form never leave it: another admin page opens in a pop-up over the form, and closing that
@@ -29,7 +34,7 @@ export function RouteModal({ title, children }) {
   };
   return (
     <>
-      <Dialog open size="2xl" title={title} onClose={() => (viewer ? setViewer(null) : router.back())}>
+      <Dialog open size="2xl" title={<span className="inline-flex items-center gap-2"><SquarePlus className="size-5 text-brand-600" strokeWidth={2.25} aria-hidden />{title}</span>} noEnter={replacesSkeleton} onClose={() => (viewer ? setViewer(null) : router.back())}>
         <div className="[&_h1]:sr-only" onClickCapture={onClickCapture}>
           {children}
         </div>
@@ -42,6 +47,9 @@ export function RouteModal({ title, children }) {
 /** Shown at once while a create form loads (app/admin/(panel)/@modal/(.)…/loading.js): the pop-up opens on click. */
 export function RouteModalLoading() {
   const router = useRouter();
+  useEffect(() => {
+    skeletonShownAt = Date.now();
+  }, []);
   return (
     <Dialog open size="2xl" title="Loading…" onClose={() => router.back()}>
       <div className="animate-pulse space-y-4 py-2" aria-busy="true" aria-label="Loading the form">

@@ -19,6 +19,7 @@ import { exportTrackingAction, trackingCustomersAction } from "@/lib/actions/adm
 import { UrlInput } from "./url-input";
 import { GridTable } from "@/components/data-table/grid-table";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { CardsQuickView } from "@/components/data-table/record/cards-quick-view";
 
 const productHref = `${storefrontUrl.replace(/\/$/, "")}/product/{product_url}`;
 const CUSTOMER_360_HREF = "/admin/crm/customer-360/{c360_id}";
@@ -164,23 +165,8 @@ function CustomersDialog({ target, sources, onClose }) {
   const product = target.kind === "product";
   const sourceLabel = (v) => sources.find((s) => s.value === v)?.label || v || "-";
   const rows = state.result?.ok ? state.result.data.rows : [];
-  return (
-    <Dialog open onClose={onClose} size="xl" title={product ? `Customers who opened: ${target.label}` : `Customers who searched: "${target.term}"`}>
-      {state.loading ? (
-        <div className="flex justify-center py-10 text-ink-muted">
-          <Loader2 className="size-5 animate-spin" aria-label="Loading" />
-        </div>
-      ) : !state.result.ok ? (
-        <Notice tone="danger">{state.result.message}</Notice>
-      ) : rows.length === 0 ? (
-        <p className="py-6 text-center text-sm text-ink-muted">No customers found.</p>
-      ) : (
-        <>
-          <div className="hidden md:block">
-            <GridTable
-              rows={rows}
-              rowKey={(r, i) => i}
-              columns={[
+  // The table's columns: the grid (tablet / desktop) and the quick view of the phone cards.
+  const qvColumns = [
                 { key: "customer", label: "Customer", render: (r) => <span className="font-medium text-ink"><CustomerName row={r} /></span> },
                 { key: "phone", label: "Mobile Number", render: (r) => r.phone || "-" },
                 { key: "type", label: "Type", render: (r) => <Badge tone={r.customer_type === "Registered" ? "success" : "neutral"}>{r.customer_type}</Badge> },
@@ -197,13 +183,32 @@ function CustomersDialog({ target, sources, onClose }) {
                 { key: "city", label: "City", render: (r) => r.city || "-" },
                 { key: "first", label: "First Seen", render: (r) => formatDateTime(r.created_at) },
                 { key: "last", label: "Last Seen", render: (r) => formatDateTime(r.updated_at) },
-              ]}
+              ];
+
+  return (
+    <Dialog open onClose={onClose} size="xl" title={product ? `Customers who opened: ${target.label}` : `Customers who searched: "${target.term}"`}>
+      {state.loading ? (
+        <div className="flex justify-center py-10 text-ink-muted">
+          <Loader2 className="size-5 animate-spin" aria-label="Loading" />
+        </div>
+      ) : !state.result.ok ? (
+        <Notice tone="danger">{state.result.message}</Notice>
+      ) : rows.length === 0 ? (
+        <p className="py-6 text-center text-sm text-ink-muted">No customers found.</p>
+      ) : (
+        <>
+          <div className="hidden md:block">
+            <GridTable
+              rows={rows}
+              rowKey={(r, i) => i}
+              columns={qvColumns}
             />
           </div>
 
-          <div className="space-y-3 md:hidden">
+          <div className="space-y-3 md:hidden" data-qv-list="crm-tracking">
+          <CardsQuickView listId="crm-tracking" columns={qvColumns} rows={rows} />
             {rows.map((r, i) => (
-              <div key={i} className="rounded-lg border border-line p-3 text-small">
+              <div data-qv-index={i} key={i} className="cursor-pointer active:bg-surface-muted rounded-lg border border-line p-3 text-small">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-medium text-ink">
                     <CustomerName row={r} />

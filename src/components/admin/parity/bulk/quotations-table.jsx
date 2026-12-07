@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { GridTable } from "@/components/data-table/grid-table";
 import { BulkPager } from "./bulk-list";
+import { CardsQuickView } from "@/components/data-table/record/cards-quick-view";
 
 /** quotations.php grid with view, convert-to-order and delete. */
 const EXPORT_COLUMNS = [
@@ -54,18 +55,8 @@ export function BulkQuotationsTable({ result, query, canEdit, canDelete }) {
     if (res.ok) router.refresh();
   }
 
-  return (
-    <Card>
-      <CardHeader title="Quotations" actions={<ExportButton name="bulk-quotations" columns={EXPORT_COLUMNS} load={() => exportBulkQuotationsAction(query)} />} />
-      {rows.length === 0 ? (
-        <p className="px-4 py-8 text-center text-sm text-ink-muted">No quotations match the filters.</p>
-      ) : (
-        <>
-          <div className="hidden md:block">
-            <GridTable
-              rows={rows}
-              rowKey="id"
-              columns={[
+  // The table's columns: the grid (tablet / desktop) and the quick view of the phone cards.
+  const qvColumns = [
                 {
                   key: "number",
                   label: "Quotation #",
@@ -122,13 +113,27 @@ export function BulkQuotationsTable({ result, query, canEdit, canDelete }) {
                     </div>
                   ),
                 },
-              ]}
+              ];
+
+  return (
+    <Card>
+      <CardHeader title="Quotations" actions={<ExportButton name="bulk-quotations" columns={EXPORT_COLUMNS} load={() => exportBulkQuotationsAction(query)} />} />
+      {rows.length === 0 ? (
+        <p className="px-4 py-8 text-center text-sm text-ink-muted">No quotations match the filters.</p>
+      ) : (
+        <>
+          <div className="hidden md:block">
+            <GridTable
+              rows={rows}
+              rowKey="id"
+              columns={qvColumns}
             />
           </div>
 
-          <div className="space-y-3 p-3 md:hidden">
-            {rows.map((q) => (
-              <div key={q.id} className="space-y-2.5 rounded-lg border border-line p-3 text-small">
+          <div className="space-y-3 p-3 md:hidden" data-qv-list="bulk-quotations">
+          <CardsQuickView listId="bulk-quotations" columns={qvColumns} rows={rows} />
+            {rows.map((q, qvI) => (
+              <div data-qv-index={qvI} key={q.id} className="cursor-pointer active:bg-surface-muted space-y-2.5 rounded-lg border border-line p-3 text-small">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <Link href={`/admin/bulk-orders/quotations/${q.id}`} className="font-mono text-xs font-semibold text-brand-700 hover:underline">{q.quotationNumber}</Link>

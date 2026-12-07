@@ -716,10 +716,11 @@ html {
   --fs-section: 16px;
   --fs-subheading: 15px;
   --fs-body: 14px;
-  --fs-small: 13px;
-  --fs-table: 13px;
-  --fs-label: 12.5px;
-  --fs-micro: 11.5px;
+  --fs-small: 13.5px;
+  /* Phones: table text, labels and small notes a touch larger so they stay readable on small screens. */
+  --fs-table: 14px;
+  --fs-label: 13px;
+  --fs-micro: 12px;
   --fs-button: 14px;
   --fs-input: 16px; /* 16px on phones stops iOS zooming into fields */
 }
@@ -932,8 +933,8 @@ html {
     padding-top: 1px;
     text-align: left;
     font-size: var(--fs-small);
-    font-weight: 500;
-    color: var(--ink-muted);
+    font-weight: 600;
+    color: var(--ink-soft);
   }
   /* Card title: the first cell, full width, no heading. Also cells with no heading (actions). */
   table[data-stack] > tbody > tr > td:first-child {
@@ -996,4 +997,14 @@ html {
     font-variant-numeric: tabular-nums;
     vertical-align: middle;
   }
+}
+
+/* ---- Headings are semibold everywhere in the panel ---------------------------------------------------
+   Outside the Tailwind layers on purpose: it wins over a page's own font weight on h1–h4, so every heading
+   (page, card, section, pop-up) reads the same without editing each page. */
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 600;
 }

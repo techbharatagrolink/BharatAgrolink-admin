@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, PanelTopOpen } from "lucide-react";
+import { ArrowLeft, LayoutGrid, List, PanelTopOpen } from "lucide-react";
 import { checkPermission } from "@/lib/auth/session";
 import { getResource, resourceRoutes } from "@/lib/content/admin/resources";
 import { getResourceRecord } from "@/lib/services/admin/resources";
@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { PermissionDenied } from "@/components/ui/states";
 import { StructuredValue } from "@/components/data-table/record/structured-value";
 import { isLinkField, linkLabel } from "@/lib/format-structured";
+import { FieldLabel } from "@/lib/field-icons";
 
 /*
  * Deep view (Universal Table, subtask 5): the dedicated page of one record of any generic admin list, for the
@@ -63,8 +64,10 @@ function Fields({ items }) {
     <dl className="grid grid-cols-1 gap-x-8 px-4 py-2 sm:grid-cols-2 lg:grid-cols-3">
       {items.map(({ key, label, value, type, wide, link }) => (
         <div key={key} className={wide ? "min-w-0 border-b border-line/60 py-3 last:border-0 sm:col-span-2 lg:col-span-3" : "min-w-0 border-b border-line/60 py-3"}>
-          <dt className="text-xs font-medium text-ink-muted">{label}</dt>
-          <dd className="mt-1 min-w-0 text-sm break-words text-ink">
+          <dt className="text-[12.5px] font-medium text-ink-soft">
+            <FieldLabel label={label} fieldKey={key} type={type} />
+          </dt>
+          <dd className="mt-1 min-w-0 text-[14.5px] leading-snug break-words text-ink">
             {link ? (
               // A link field (inventoryHref …): an "Open" link, not its raw address.
               /^https?:\/\//i.test(value) ? (
@@ -168,13 +171,13 @@ export default async function RecordPage({ params }) {
       <div className="space-y-4">
         {summary.length ? (
           <Card>
-            <CardHeader title="Summary" />
+            <CardHeader title={<span className="inline-flex items-center gap-2"><LayoutGrid className="size-[18px] text-brand-600" strokeWidth={2.25} aria-hidden />Summary</span>} />
             <Fields items={summary} />
           </Card>
         ) : null}
         {details.length ? (
           <Card>
-            <CardHeader title="All details" />
+            <CardHeader title={<span className="inline-flex items-center gap-2"><List className="size-[18px] text-sky-600" strokeWidth={2.25} aria-hidden />All details</span>} />
             <Fields items={details} />
           </Card>
         ) : null}

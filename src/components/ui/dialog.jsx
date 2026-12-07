@@ -53,7 +53,8 @@ function Portal({ children }) {
   return createPortal(children, document.body);
 }
 
-export function Dialog({ open, onClose, title, description, children, footer, size = "md" }) {
+/** noEnter: skip the entrance animation (a pop-up that replaces its own loading skeleton must not "pop" twice). */
+export function Dialog({ open, onClose, title, description, children, footer, size = "md", noEnter = false }) {
   const panelRef = useRef(null);
   const titleId = useSafeId();
   useModalBehaviour(open, onClose, panelRef);
@@ -62,14 +63,14 @@ export function Dialog({ open, onClose, title, description, children, footer, si
   return (
     <Portal>
       <div className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4">
-        <div className="absolute inset-0 animate-in bg-[#0b1220]/45 backdrop-blur-[1px] duration-200 fade-in-0 motion-reduce:animate-none" onClick={onClose} aria-hidden />
+        <div className={cn("absolute inset-0 bg-[#0b1220]/45 backdrop-blur-[1px]", !noEnter && "animate-in duration-200 fade-in-0 motion-reduce:animate-none")} onClick={onClose} aria-hidden />
         <div
           ref={panelRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
           tabIndex={-1}
-          className={cn("relative flex max-h-[92vh] w-full min-w-0 max-w-full animate-in flex-col overflow-hidden rounded-t-2xl duration-200 fade-in-0 slide-in-from-bottom-6 motion-reduce:animate-none sm:zoom-in-95 sm:slide-in-from-bottom-2 border border-line bg-surface shadow-[var(--shadow-pop)] sm:rounded-xl", widths[size])}
+          className={cn("relative flex max-h-[92vh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-[var(--shadow-pop)] sm:rounded-xl", !noEnter && "animate-in duration-200 fade-in-0 slide-in-from-bottom-6 motion-reduce:animate-none sm:zoom-in-95 sm:slide-in-from-bottom-2", widths[size])}
         >
           <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
             <div className="min-w-0">
