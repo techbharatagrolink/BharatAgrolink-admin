@@ -316,6 +316,7 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/cms/home-sections",
   "/admin/cms/pages",
   "/admin/cms/redirects",
+  "/admin/cms/corporate-site",
   "/admin/cms/notifications",
   "/admin/roles",
   "/admin/roles/menus",
@@ -335,6 +336,8 @@ export function isLiveAdminPath(pathname) {
   if (LIVE_ADMIN_PATHS.has(pathname)) return true;
   const path = pathname || "";
   if (path.startsWith("/admin/dashboard/cards/")) return true;
+  // Corporate Website: images, contact info and enquiries all read the live /admin/cms/corporate-site API.
+  if (path.startsWith("/admin/cms/corporate-site/")) return true;
   // Inventory Management: every screen reads the live /admin/stock API.
   if (path === "/admin/inventory" || path.startsWith("/admin/inventory/")) return true;
   // Monetization Center: every screen reads the live /admin/monetization API.

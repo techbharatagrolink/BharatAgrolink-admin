@@ -677,6 +677,16 @@ export const navigation = [
     ],
   },
   {
+    section: "Corporate Website",
+    icon: "Building2",
+    items: [
+      { key: "corporate-images", label: "Images", href: "/admin/cms/corporate-site", icon: "LayoutTemplate", permission: "cms" },
+      { key: "corporate-pages", label: "Page content", href: "/admin/cms/corporate-site/pages", icon: "FileText", permission: "cms" },
+      { key: "corporate-contact", label: "Contact info", href: "/admin/cms/corporate-site/contact", icon: "Phone", permission: "cms" },
+      { key: "corporate-enquiries", label: "Enquiries", href: "/admin/cms/corporate-site/enquiries", icon: "Mail", permission: "cms" },
+    ],
+  },
+  {
     section: null,
     items: [{ key: "hiring-vacancies", label: "Hiring Vacancies", icon: "Briefcase", href: "/admin/hiring/vacancies", page: "vacancies.php", permission: "hiring.vacancies" }],
   },
