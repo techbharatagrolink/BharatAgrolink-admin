@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { checkPermission } from "@/lib/auth/session";
-import { can } from "@/lib/auth/permissions";
+import { can, isOpsPerson } from "@/lib/auth/permissions";
+import { ApiError } from "@/lib/api";
 import { getOrder } from "@/lib/services/admin/orders";
 import { formatDateTime, formatINR } from "@/lib/format";
 import { PageHeader, Timeline } from "@/components/ui/page";
@@ -25,7 +26,22 @@ export default async function OrderDetailPage({ params, searchParams }) {
 
   const { user, allowed } = await checkPermission("orders");
   if (!allowed) return (<><PageHeader title="Order details" /><PermissionDenied module="orders" /></>);
-  const data = await getOrder(id, user);
+  // Operations people open only the orders assigned to them (the API answers 403 for the rest).
+  const data = await getOrder(id, user).catch((error) => {
+    if (error instanceof ApiError && error.status === 403) return "forbidden";
+    throw error;
+  });
+  if (data === "forbidden") {
+    return (
+      <>
+        <PageHeader title="Order details" />
+        <PermissionDenied module={`order ${id}`} />
+        <p className="mt-3 text-center text-sm text-ink-muted">
+          This order is not assigned to you. Your orders are on <Link href="/admin/my-orders" className="font-medium text-brand-700 hover:underline">My Orders</Link>.
+        </p>
+      </>
+    );
+  }
   if (!data) notFound();
   const shipments = canShip(user) && user?.token ? await orderShipments(id, user) : null;
   const { order, customer, groups, totals } = data;
@@ -38,6 +54,7 @@ export default async function OrderDetailPage({ params, searchParams }) {
       groups={groups}
       totals={totals}
       editor={data.editor}
+      backHref={isOpsPerson(user) ? "/admin/my-orders" : "/admin/orders"}
       orderCosts={data.orderCosts || []}
       canEdit={can(user, "orders", "edit") && Boolean(data.editor)}
       customer={customer ? { id: customer.id, orders: customer.orders } : null}

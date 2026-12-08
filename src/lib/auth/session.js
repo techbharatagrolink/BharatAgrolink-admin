@@ -47,6 +47,8 @@ function toUser(data, token) {
       id: data.role?.id ?? data.admin.roleId,
       name: data.superAdmin ? "Super Admin" : data.role?.title || "Staff",
       superAdmin: Boolean(data.superAdmin),
+      // Operations person: My Orders only, no Manage Orders, only their own orders.
+      opsPerson: Boolean(data.opsPerson) && !data.superAdmin,
       permissions: permissionsFrom(data.pages, data.superAdmin),
       pages: data.superAdmin ? {} : data.pages || {},
     },

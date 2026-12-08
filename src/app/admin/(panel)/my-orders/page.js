@@ -4,7 +4,9 @@ import { ChevronDown } from "lucide-react";
 import { getResource } from "@/lib/content/admin/resources";
 import { checkPermission } from "@/lib/auth/session";
 import { ResourcePage } from "@/components/admin/resource/resource-page";
-import { Notice } from "@/components/ui/page";
+import { Notice, PageHeader } from "@/components/ui/page";
+import { PermissionDenied } from "@/components/ui/states";
+import { canUseMyOrders } from "@/lib/auth/permissions";
 import { getMyOrdersInfo, getMyOrdersPeople } from "@/lib/services/admin/my-orders";
 import { Select } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
@@ -34,7 +36,10 @@ function cardRange(params) {
 /** My Orders: my SLA cards and alerts, then Manage Orders limited to the orders assigned to me. */
 export default async function MyOrdersPage({ searchParams }) {
   const params = await searchParams;
-  const { user, allowed } = await checkPermission(getResource("orders.mine").permission, "view");
+  const { user, allowed: granted } = await checkPermission(getResource("orders.mine").permission, "view");
+  // My Orders is for operations people (their own orders) and the super admin only.
+  if (!canUseMyOrders(user)) return (<><PageHeader title={getResource("orders.mine").title} /><PermissionDenied module="My Orders (operations team only)" /></>);
+  const allowed = granted;
   // Super admin: ?as=<admin id> shows that ops person's My Orders (list, cards and records).
   const superAdmin = Boolean(user?.role?.superAdmin);
   // With no ?as, a super admin (who has no orders of their own) sees the first active ops person.

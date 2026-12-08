@@ -485,7 +485,7 @@ function CustomerDelivery({ order, address, customer, canViewProfile, canEdit, o
  * screens get a sticky bar with the grand total and Process Order.
  * `shipments`, `related` and `activity` are rendered by the page (server) and placed here.
  */
-export function OrderDesk({ order, groups, totals, editor, orderCosts = [], canEdit, customer = null, canViewProfile = false, shipments = null, related = null, activity = null }) {
+export function OrderDesk({ order, groups, totals, editor, backHref = "/admin/orders", orderCosts = [], canEdit, customer = null, canViewProfile = false, shipments = null, related = null, activity = null }) {
   const lines = groups.flatMap((group) => group.lines.map((line) => ({ ...line, vendor: group.vendor })));
   const { notify } = useToast();
   const [busy, setBusy] = useState("");
@@ -623,7 +623,7 @@ export function OrderDesk({ order, groups, totals, editor, orderCosts = [], canE
               </div>
             </div>
           </div>
-          <ButtonLink href="/admin/orders" variant="secondary" size="sm" className="self-start">
+          <ButtonLink href={backHref} variant="secondary" size="sm" className="self-start">
             <ArrowLeft className="size-3.5" aria-hidden />
             Back to orders
           </ButtonLink>

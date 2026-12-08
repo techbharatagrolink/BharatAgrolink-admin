@@ -1,6 +1,6 @@
 import { getResource } from "@/lib/content/admin/resources";
 import { checkPermission } from "@/lib/auth/session";
-import { canExport } from "@/lib/auth/permissions";
+import { canExport, canUseMyOrders } from "@/lib/auth/permissions";
 import { getMyOrdersSlaItems } from "@/lib/services/admin/ops-sla";
 import { SlaRecords } from "@/components/admin/ops-sla/sla-records";
 import { PageHeader } from "@/components/ui/page";
@@ -22,7 +22,7 @@ function range(params) {
 /** The orders behind one card of my SLA board on My Orders: ?kind=stage|kpi&id&from&to[&show]. */
 export default async function MyOrdersSlaRecordsPage({ searchParams }) {
   const { user, allowed } = await checkPermission(getResource("orders.mine").permission, "view");
-  if (!allowed) return (<><PageHeader title="My Orders" /><PermissionDenied module="My Orders" /></>);
+  if (!allowed || !canUseMyOrders(user)) return (<><PageHeader title="My Orders" /><PermissionDenied module="My Orders" /></>);
   const params = await searchParams;
   const { from, to } = range(params);
   const as = user?.role?.superAdmin && /^\d{1,10}$/.test(String(one(params, "as") ?? "")) ? String(one(params, "as")) : "";

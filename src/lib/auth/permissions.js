@@ -17,6 +17,19 @@ export function can(user, permission, action = "view") {
   return Array.isArray(granted) && granted.includes(action);
 }
 
+/**
+ * Operations person (on Operations Setup; API GET /admin/auth/me opsPerson): works only on the orders assigned
+ * to them. My Orders is theirs (and the super admin's); Manage Orders (all orders) is not for them.
+ */
+export function isOpsPerson(user) {
+  return Boolean(user?.role?.opsPerson) && !user?.role?.superAdmin;
+}
+
+/** My Orders: operations people and the super admin only. */
+export function canUseMyOrders(user) {
+  return Boolean(user?.role?.superAdmin || user?.role?.opsPerson);
+}
+
 /** The operations team: roles whose title starts with "Operation" (Operation Execuitive, Operation Specialist, ...). */
 function isOperationsTeam(user) {
   return /^operation/i.test(String(user?.role?.name ?? "").trim());
