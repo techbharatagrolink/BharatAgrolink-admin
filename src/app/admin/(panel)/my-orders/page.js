@@ -6,7 +6,8 @@ import { checkPermission } from "@/lib/auth/session";
 import { ResourcePage } from "@/components/admin/resource/resource-page";
 import { Notice, PageHeader } from "@/components/ui/page";
 import { PermissionDenied } from "@/components/ui/states";
-import { canUseMyOrders } from "@/lib/auth/permissions";
+import { can, canUseMyOrders, isOpsPerson } from "@/lib/auth/permissions";
+import { OrdersSummaryCards } from "@/components/admin/orders/orders-summary-cards";
 import { getMyOrdersInfo, getMyOrdersPeople } from "@/lib/services/admin/my-orders";
 import { Select } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
@@ -91,7 +92,16 @@ export default async function MyOrdersPage({ searchParams }) {
             <ChevronDown className="size-4 transition group-open:rotate-180" aria-hidden />
           </summary>
           <div className="mt-4">
-            <OpsSlaBoard data={sla.data} basePath="/admin/my-orders" query={query} activeAlert={String(one(params, "alert") ?? "")} compact owner={as ? viewName : ""} />
+            <OpsSlaBoard
+              data={sla.data}
+              basePath="/admin/my-orders"
+              query={query}
+              activeAlert={String(one(params, "alert") ?? "")}
+              compact
+              owner={as ? viewName : ""}
+              // The Manage Orders live summary (company-wide counts), just above "orders to process".
+              afterHeadline={isOpsPerson(user) || can(user, "orders.summary") ? <OrdersSummaryCards user={user} ordersPath="/admin/my-orders" /> : null}
+            />
           </div>
         </details>
       ) : null}

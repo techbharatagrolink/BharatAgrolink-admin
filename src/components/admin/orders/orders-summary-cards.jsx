@@ -8,7 +8,6 @@ import { OrdersSummaryPanel } from "./orders-summary-panel";
 /** "Needs action" while there is work in the queue, "All clear" when it is empty. */
 const queueBadge = (count, tone = "warning") => (count > 0 ? { label: "Needs action", tone } : { label: "All clear", tone: "success" });
 
-const ordersHref = (status) => `/admin/orders?status=${encodeURIComponent(status)}`;
 
 /**
  * Shipment cards: the main number is orders that ENTERED the status today (IST, from the stage's own event
@@ -31,9 +30,12 @@ const GRID = "grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-
 
 /**
  * Live summary cards shown above the Manage Orders table: action queue, sellers, stock, shipments and seller
- * service products. Counts come from GET /admin/orders/summary-cards; shown only to roles granted "orders.summary" (operations roles + super admin).
+ * service products. Counts come from GET /admin/orders/summary-cards; shown to roles granted "orders.summary" (operations roles + super admin),
+ * and on My Orders to every operations person.
  */
-export async function OrdersSummaryCards({ user }) {
+export async function OrdersSummaryCards({ user, ordersPath = "/admin/orders" }) {
+  // ordersPath: where the order cards link to (My Orders passes /admin/my-orders: ops people have no Manage Orders).
+  const ordersHref = (status) => `${ordersPath}?status=${encodeURIComponent(status)}`;
   const d = await getOperationsLiveDashboard(user);
   const support = d?.support ?? {};
   const correction = d?.correction ?? {};
