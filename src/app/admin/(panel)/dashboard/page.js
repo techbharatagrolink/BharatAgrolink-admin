@@ -44,7 +44,7 @@ import {
 import { checkPermission } from "@/lib/auth/session";
 import { can, canCard, canPage, SALES_CARD_SLUGS } from "@/lib/auth/permissions";
 import { dashboardFilterHref, getMainDashboard } from "@/lib/services/admin/main-dashboard";
-import { RateBasisPanel, rateBasisOf } from "@/components/admin/dashboard/rate-basis";
+import { RateBasisFilter, rateBasisOf } from "@/components/admin/dashboard/rate-basis";
 import { getFixedExpenses } from "@/lib/services/admin/fixed-expenses";
 import { formatDate, formatDateTime, formatINR, formatNumber } from "@/lib/format";
 import { PageHeader } from "@/components/ui/page";
@@ -91,6 +91,8 @@ export default async function MainDashboardPage({ searchParams }) {
   if (result.error) return (<><PageHeader title="Main Dashboard" /><ApiUnavailable error={result.error} what="the main dashboard" /></>);
   const d = result.data;
   const { sales, orders, shipping, marketplace, customers, finance, deltas } = d;
+  // Order cohort figures for the Delivered / RTO orders / RTO rate cards; null = the activity-date cards as before.
+  const cohort = rateBasis === "cohort" && orders.cohortRates ? orders.cohortRates : null;
   // Visitor tracking (visitor_sessions) only exists from its first tracked day. For periods before that the API
   // sends null and visitorTracking.tracked = false: show "Not tracked", never 0 or the old orders + registrations
   // count (uniqueVisitors), which is only the fallback for an API that has no visitor tracking at all.
@@ -213,14 +215,7 @@ export default async function MainDashboardPage({ searchParams }) {
 
       {showOrdersOverview && (
       <DashboardSection id="orders" index={indexOf("orders")} title="Orders overview" note="status counts are sub-orders" summary={`${formatNumber(orders.total)} orders · ${formatNumber(orders.subOrders)} sub-orders · ${formatNumber(orders.delivered)} delivered · RTO ${pctText(orders.rtoRate)}`}>
-        <RateBasisPanel
-          basis={rateBasis}
-          params={params}
-          activity={{ ...(orders.rtoRateBreakdown ?? {}), rtoRate: orders.rtoRate }}
-          cohort={orders.cohortRates}
-          win={{ from: d.filters.values?.from, to: d.filters.values?.to, label: d.filters.label }}
-          rtoRateHref={card("rto-rate")}
-        />
+        <RateBasisFilter basis={rateBasis} params={params} cohort={orders.cohortRates} />
         <Grid>
           <StatCard label="Total orders" value={formatNumber(orders.total)} delta={deltas.totalOrders} hint={vs ?? "B2C + B2B"} icon={ClipboardList} href={card("total-orders")} />
           <StatCard label="Accepted" value={formatNumber(orders.accepted)} hint={subShare(orders.acceptedPct, "accepted by vendors")} icon={CheckCircle2} href={card("accepted-orders")} />
@@ -228,13 +223,26 @@ export default async function MainDashboardPage({ searchParams }) {
           <StatCard label="Sub-orders" value={formatNumber(orders.subOrders)} hint={`One per seller in an order · ${formatNumber(orders.total)} orders`} icon={Layers} tone="neutral" href={card("sub-orders")} />
           <StatCard label="Processing" value={formatNumber(orders.processing)} hint={subShare(orders.processingPct, "not yet delivered")} icon={Package} tone="warning" href={showOrders ? "/admin/orders" : undefined} />
           <StatCard label="Shipped" value={formatNumber(orders.shipped)} hint={subShare(orders.shippedPct, "shipped / in transit")} icon={Truck} tone="info" href={card("shipped")} />
-          <StatCard label="Delivered" value={formatNumber(orders.delivered)} hint={subShare(orders.deliveredPct, "delivered")} icon={PackageCheck} href={card("delivered-orders")} />
+          {cohort ? (
+            <StatCard label="Delivered" value={formatNumber(cohort.delivered)} hint={`${pctText(cohort.deliveryRate)} delivery rate · of ${formatNumber(cohort.eligible)} eligible (order cohort)`} icon={PackageCheck} />
+          ) : (
+            <StatCard label="Delivered" value={formatNumber(orders.delivered)} hint={subShare(orders.deliveredPct, "delivered")} icon={PackageCheck} href={card("delivered-orders")} />
+          )}
           <StatCard label="Delivered gross" value={inr(orders.deliveredGross)} delta={deltas.deliveredGross} hint={vs ?? "Delivered sales value"} icon={IndianRupee} href={card("delivered-gross")} />
           <StatCard label="AOV (delivered)" value={formatINR(orders.aovDelivered)} hint="Average delivered order value" icon={PieChart} tone="info" />
           <StatCard label="Cancelled" value={formatNumber(orders.cancelled)} hint={subShare(orders.cancellationRate, "cancelled")} icon={Ban} tone="danger" href={card("cancelled-orders")} />
           <StatCard label="Cancellation rate" value={pctText(orders.cancellationRate)} hint="Cancelled sub-orders ÷ all sub-orders" icon={BadgePercent} tone={orders.cancellationRate > 8 ? "danger" : "warning"} />
-          <StatCard label="RTO orders" value={formatNumber(orders.rto)} hint={`RTO sub-orders${orders.rtoOrders != null ? ` · ${formatNumber(orders.rtoOrders)} orders` : ""}`} icon={RotateCcw} tone="danger" href={card("rto-orders")} />
-          <StatCard label="RTO rate" value={pctText(orders.rtoRate)} hint="RTO sub-orders ÷ all sub-orders" icon={TrendingDown} tone={orders.rtoRate > 10 ? "danger" : "warning"} href={card("rto-rate")} />
+          {cohort ? (
+            <>
+              <StatCard label="RTO orders" value={formatNumber(cohort.rto)} hint="RTO sub-orders of the orders created in these dates (order cohort)" icon={RotateCcw} tone="danger" />
+              <StatCard label="RTO rate" value={pctText(cohort.rtoRate)} hint={`RTO ÷ eligible · ${formatNumber(cohort.rto)} / ${formatNumber(cohort.eligible)} (order cohort)`} icon={TrendingDown} tone={cohort.rtoRate > 10 ? "danger" : "warning"} />
+            </>
+          ) : (
+            <>
+              <StatCard label="RTO orders" value={formatNumber(orders.rto)} hint={`RTO sub-orders${orders.rtoOrders != null ? ` · ${formatNumber(orders.rtoOrders)} orders` : ""}`} icon={RotateCcw} tone="danger" href={card("rto-orders")} />
+              <StatCard label="RTO rate" value={pctText(orders.rtoRate)} hint="RTO sub-orders ÷ all sub-orders" icon={TrendingDown} tone={orders.rtoRate > 10 ? "danger" : "warning"} href={card("rto-rate")} />
+            </>
+          )}
           <StatCard label="Returned" value={formatNumber(orders.returned)} hint="Return requests raised" icon={Undo2} tone="warning" href="/admin/returns" />
           <StatCard label="New order %" value={`${orders.newOrderPct}%`} hint="First order by the customer" icon={Sparkles} tone="info" href={card("new-orders")} />
           <StatCard label="Repeat orders" value={formatNumber(orders.repeatOrders)} hint="From returning customers" icon={Repeat} href={card("repeat-orders")} />
