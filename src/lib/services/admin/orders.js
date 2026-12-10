@@ -504,3 +504,47 @@ export async function createManualOrder(input, user) {
   appendAudit({ actorId: user.id, actor: user.name, module: "Orders", action: "Created manual order", entity: orderId, after: { total: order.total, lines: lines.length, paymentMode } });
   return { ok: true, message: `Order ${orderId} created.`, id: orderId };
 }
+
+const BAD_STATUSES = ["Cancelled", "Rejected", "RTO", "RTO Delivered", "Undelivered"];
+
+/**
+ * The order's journey for the list pop-up (Manage Orders / My Orders), oldest first: placed, verification, each
+ * product's current status (with who updated it and its AWB) and the remarks. Read-only, from the same order API
+ * as the order page; the API checks that this person may see the order.
+ */
+export async function getOrderJourney(id, user) {
+  if (!user?.token) {
+    const data = await getOrder(id, user);
+    return data ? [...data.timeline].reverse() : null;
+  }
+  let data;
+  try {
+    ({ data } = await api(`admin/orders/${encodeURIComponent(id)}`, { token: user.token }));
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+  const items = Array.isArray(data.items) ? data.items : [];
+  const mode = String(data.payment?.mode || "").toUpperCase();
+  const events = [
+    { id: "placed", title: "Order placed", description: [data.source || "Website", mode, items.length ? `${items.length} item${items.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · "), at: data.createdAt },
+    data.verification ? { id: "verified", title: `Verification: ${data.verification.decision || "done"}`, description: data.verification.by || "", at: data.verification.at } : null,
+    ...items
+      .filter((item) => item.status && (item.status !== "Placed" || item.statusDate))
+      .map((item, i) => ({
+        id: `line-${item.id ?? i}`,
+        title: `${String(item.name || "Product").slice(0, 60)} → ${item.status}`,
+        description: [item.seller?.name, item.courier && item.trackingId ? `${item.courier} · AWB ${item.trackingId}` : item.trackingId ? `AWB ${item.trackingId}` : "", item.updatedBy ? `by ${item.updatedBy}` : ""].filter(Boolean).join(" · "),
+        at: item.statusDate || data.createdAt,
+        tone: BAD_STATUSES.includes(item.status) ? "danger" : undefined,
+      })),
+    ...(data.remarks || []).map((remark, index) => ({
+      id: `remark-${remark.id || index}`,
+      title: remark.remark || "Remark",
+      description: remark.added_by ? `Remark by ${remark.added_by}` : "Remark",
+      at: remark.added_at || data.createdAt,
+      tone: "remark",
+    })),
+  ].filter(Boolean);
+  return events.sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+}

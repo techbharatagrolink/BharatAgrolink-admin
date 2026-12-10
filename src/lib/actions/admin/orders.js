@@ -7,6 +7,7 @@ import {
   createManualCustomer,
   createManualOrder,
   failManualPayment,
+  getOrderJourney,
   lookupManualLead,
   lookupManualPincode,
   lookupPayments,
@@ -155,4 +156,18 @@ export async function createManualOrderAction(input) {
   if (!input || typeof input !== "object") return { ok: false, message: "Invalid request." };
   const pendingOrderId = input.pendingOrderId ? String(input.pendingOrderId) : undefined;
   return createManualOrder(manualPayload(input), user, null, { pendingOrderId });
+}
+
+/** The order journey shown in the Manage Orders / My Orders pop-up (read-only). */
+export async function orderJourneyAction(orderId) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  if (typeof orderId !== "string" || !orderId || orderId.length > 64) return { ok: false, message: "Invalid order." };
+  try {
+    const items = await getOrderJourney(orderId, user);
+    if (!items) return { ok: false, message: "Order not found." };
+    return { ok: true, items };
+  } catch (error) {
+    return { ok: false, message: error?.status === 403 ? "You cannot see this order's activity." : "Could not load the order activity." };
+  }
 }

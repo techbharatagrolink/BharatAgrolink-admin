@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronLeft, ChevronRight, Database, ExternalLink, LayoutGrid, List, Loader2, Maximize2, Minimize2, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Database, ExternalLink, History, LayoutGrid, List, Loader2, Maximize2, Minimize2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PopoverInlineContext } from "@/components/ui/popover";
 import { Cell, formatCellValue, resolveHref } from "../cells";
@@ -11,6 +11,8 @@ import { StructuredValue } from "./structured-value";
 import { isLinkField, linkLabel } from "@/lib/format-structured";
 import { LinkViewer } from "./link-viewer";
 import { FieldLabel, actionIcon } from "@/lib/field-icons";
+import { CopyField } from "./copy-field";
+import { OrderJourney } from "./order-journey";
 
 /*
  * Quick view of one table record (Universal Table, subtask 3). Opens on a row click with the row data already on
@@ -102,7 +104,7 @@ function Field({ column, row, renderValue }) {
     return (
       <div className="min-w-0 py-2">
         <dt className="text-[12.5px] font-medium text-ink-soft"><FieldLabel label={typeof column.label === "string" ? column.label : column.key} fieldKey={column.key} type={column.type} /></dt>
-        <dd className="mt-1 min-w-0 text-[14.5px] leading-snug break-words text-ink [&_.truncate]:whitespace-normal">{renderValue(column)}</dd>
+        <dd className="mt-1 min-w-0 text-[14.5px] leading-snug break-words text-ink [&_.truncate]:whitespace-normal"><CopyField label={typeof column.label === "string" ? column.label : column.key}>{renderValue(column)}</CopyField></dd>
       </div>
     );
   }
@@ -123,7 +125,9 @@ function Field({ column, row, renderValue }) {
     <div className="min-w-0 py-2">
       <dt className="text-[12.5px] font-medium text-ink-soft"><FieldLabel label={typeof column.label === "string" ? column.label : column.key} fieldKey={column.key} type={column.type} /></dt>
       <dd className="mt-1 min-w-0 text-[14.5px] leading-snug break-words text-ink [&_.truncate]:whitespace-normal">
-        <Cell column={column} row={row} />
+        <CopyField label={typeof column.label === "string" ? column.label : column.key}>
+          <Cell column={column} row={row} />
+        </CopyField>
       </dd>
     </div>
   );
@@ -251,7 +255,7 @@ export function QuickView({ row, columns, keyKeys, actions = [], onAction, href,
   const isActionsCol = (c) => !/^select$/i.test(String(c.key)) && (ACTIONS.test(String(c.key)) || ACTIONS.test(typeof c.label === "string" ? c.label : ""));
   const ownActions = renderValue ? columns.find(isActionsCol) : null;
   const usable = columns.filter((c) => c.type !== "hidden" && c.key !== "__actions" && !(renderValue && (isActionsCol(c) || /^select$/i.test(String(c.key)))));
-  const filled = (c) => (renderValue ? true : !isEmpty(row[c.key]));
+  const filled = (c) => (renderValue ? true : c.type === "journey" ? false : !isEmpty(row[c.key]));
   const show = (c) => (renderValue ? renderValue(c) : formatCellValue(c, row));
   // The picture (first image column with a value) is shown as an image, never as its link; the title is the
   // emphasised column, else the first text column (e.g. the product name, not the product image).
@@ -265,6 +269,9 @@ export function QuickView({ row, columns, keyKeys, actions = [], onAction, href,
   const moreFields = rest.filter((c) => c !== status && !keyKeys.includes(c.key) && filled(c));
   const pageHref = href ? resolveHref(href, row) : null;
   // Row actions other than the record's own page (that one is the main "Open full page" button).
+  // Manage Orders / My Orders: a row whose page is an order shows the order's journey in the pop-up.
+  const orderId = /^\/admin\/orders\/([^/?#]+)$/.exec(pageHref ?? "")?.[1];
+  const journey = orderId ? <OrderJourney orderId={decodeURIComponent(orderId)} status={row.status} lines={row.lines} /> : null;
   const otherActions = actions.filter((a) => !(a.href && pageHref && resolveHref(a.href, row) === pageHref));
 
   return createPortal(
@@ -340,6 +347,7 @@ export function QuickView({ row, columns, keyKeys, actions = [], onAction, href,
               {[
                 ["overview", "Overview", LayoutGrid, "text-brand-600"],
                 ["details", `All details (${keyFields.length + moreFields.length})`, List, "text-sky-600"],
+                ...(journey ? [["activity", "Order activity", History, "text-brand-600"]] : []),
                 ...(loadRecord ? [["record", "Full record", Database, "text-violet-600"]] : []),
               ].map(([id, label, TabIcon, tone]) => (
                 <button
@@ -366,6 +374,8 @@ export function QuickView({ row, columns, keyKeys, actions = [], onAction, href,
                 ) : (
                   <p className="py-4 text-sm text-ink-muted">No other details on this row.</p>
                 )
+              ) : tab === "activity" ? (
+                journey
               ) : tab === "details" ? (
                 <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
                   {[...keyFields, ...moreFields].map((c) => (
@@ -389,7 +399,7 @@ export function QuickView({ row, columns, keyKeys, actions = [], onAction, href,
                         </dt>
                         <dd className="mt-1 min-w-0 text-[14.5px] leading-snug break-words text-ink">
                           {/* A link field (inventoryHref …): an "Open" link, not its raw address. */}
-                          {isLinkField(k, v) ? <OpenLink href={v} onOpen={(url) => setViewer({ href: url, title: linkLabel(k) })} /> : <RecordValue value={v} />}
+                          {isLinkField(k, v) ? <OpenLink href={v} onOpen={(url) => setViewer({ href: url, title: linkLabel(k) })} /> : <CopyField label={recordLabels[k] ?? humanize(k)}><RecordValue value={v} /></CopyField>}
                         </dd>
                       </div>
                     ))}
@@ -424,6 +434,7 @@ export function QuickView({ row, columns, keyKeys, actions = [], onAction, href,
               ) : null}
             </div>
           ) : null}
+          {journey}
         </div>
         )}
 
