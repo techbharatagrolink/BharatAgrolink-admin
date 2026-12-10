@@ -468,9 +468,10 @@ export default async function MainDashboardPage({ searchParams }) {
 
       {showFinance && (
         <DashboardSection id="finance" index={indexOf("finance")} title="Finance & report" summary={`${finance.contributionPct}% contribution margin · net ${inr(finance.netProfit)}`} action={<WidgetLink href="/admin/dashboards/finance">Open finance dashboard</WidgetLink>}>
-          <Grid className="lg:grid-cols-5 2xl:grid-cols-5">
+          <Grid className="lg:grid-cols-3 2xl:grid-cols-6">
             <StatCard label="Contribution margin" value={`${finance.contributionPct}%`} hint={`${inr(finance.contribution)} on delivered revenue`} icon={TrendingUp} tone={finance.contribution >= 0 ? "brand" : "danger"} />
             <StatCard label="GMV (order value)" value={inr(finance.gmv)} delta={deltas.gmv} hint={vs ?? "Delivered customer-paid value"} icon={CircleDollarSign} tone="info" />
+            <StatCard label="Take rate" value={finance.takeRatePct == null ? "—" : `${finance.takeRatePct}%`} hint={finance.platformRevenue == null ? "GMV − seller payout, ÷ GMV" : `${inr(finance.platformRevenue)} kept · GMV − seller payout`} icon={BadgePercent} tone="info" />
             <StatCard label="Variable cost" value={inr(finance.variableCost)} hint="Payout + PG + courier + discounts" icon={Layers} tone="warning" />
             <StatCard label="Fixed expenses" value={inr(finance.fixedExpenses)} hint={`${inr(finance.fixedMonthly)} a month, pro-rated`} icon={Building2} tone="neutral" href="/admin/finance/expenses" />
             <StatCard label="Net profit" value={inr(finance.netProfit)} hint="Contribution − fixed expenses" icon={finance.netProfit == null || finance.netProfit >= 0 ? TrendingUp : TrendingDown} tone={finance.netProfit == null ? "neutral" : finance.netProfit >= 0 ? "brand" : "danger"} />
