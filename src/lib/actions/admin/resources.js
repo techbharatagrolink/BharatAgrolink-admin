@@ -37,12 +37,19 @@ export async function resourceExportAction(key, params) {
 }
 
 export async function resourceSaveAction(key, id, input, reason) {
-  const user = await getCurrentAdmin();
-  if (!user) return expired;
-  const resourceKey = cleanKey(key);
-  if (!resourceKey || !input || typeof input !== "object") return { ok: false, message: "Invalid request." };
-  const recordId = typeof id === "string" || typeof id === "number" ? id : null;
-  return saveResourceRecord(resourceKey, recordId, input, user, typeof reason === "string" ? reason : "");
+  // A save must never throw: a thrown action replaces the whole page with the error
+  // screen and the admin loses what they typed (e.g. a long blog post).
+  try {
+    const user = await getCurrentAdmin();
+    if (!user) return expired;
+    const resourceKey = cleanKey(key);
+    if (!resourceKey || !input || typeof input !== "object") return { ok: false, message: "Invalid request." };
+    const recordId = typeof id === "string" || typeof id === "number" ? id : null;
+    return await saveResourceRecord(resourceKey, recordId, input, user, typeof reason === "string" ? reason : "");
+  } catch (error) {
+    console.error(`[resource save] ${key}: ${error?.message}`);
+    return { ok: false, message: "Could not reach the server, nothing was saved. Your form is kept — please press Save again." };
+  }
 }
 
 /** One record for the detail modal (Universal Table, subtask 4). */

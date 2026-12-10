@@ -86,7 +86,13 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
     }
     setFormError(null);
     startSaving(async () => {
-      const result = await onSubmit(payload(), reason.trim());
+      let result;
+      try {
+        result = await onSubmit(payload(), reason.trim());
+      } catch {
+        // Network drop or server error: keep the form open with what was typed.
+        result = { ok: false, message: "Could not reach the server, nothing was saved. Your form is kept — please press Save again." };
+      }
       if (result?.ok) return;
       setFormError(result?.message || "Could not save.");
       if (result?.fieldErrors) setErrors(result.fieldErrors);
