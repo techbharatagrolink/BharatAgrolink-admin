@@ -32,8 +32,11 @@ function isActive(pathname, href, leafHrefs) {
   const exact = pathname === href;
   if (exact) return true;
   // Prefix match only if no other registered leaf matches the path
-  const prefixed = pathname.startsWith(`${pathOf(href)}/`);
-  return prefixed && !leafHrefs.has(pathname);
+  const base = pathOf(href);
+  if (!pathname.startsWith(`${base}/`) || leafHrefs.has(pathname)) return false;
+  // A deeper leaf owns the path (e.g. /admin/finance/books/journals/2 is Journals, not /admin/finance).
+  for (const leaf of leafHrefs) if (leaf.length > base.length && pathname.startsWith(`${leaf}/`)) return false;
+  return true;
 }
 
 function groupContains(pathname, item, leafHrefs) {

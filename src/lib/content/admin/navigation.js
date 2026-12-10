@@ -532,6 +532,20 @@ export const navigation = [
         ],
       },
       {
+        // Our own double-entry books (task #140): every screen on menu link finance_ledger.php.
+        key: "finance-books",
+        label: "Books (Ledger)",
+        icon: "BookOpen",
+        sensitive: true,
+        children: [
+          { key: "books-accounts", label: "Chart of Accounts", href: "/admin/finance/books/accounts", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-journals", label: "Journals", href: "/admin/finance/books/journals", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-trial-balance", label: "Trial Balance", href: "/admin/finance/books/trial-balance", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-general-ledger", label: "General Ledger", href: "/admin/finance/books/general-ledger", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-settings", label: "Lock & Audit", href: "/admin/finance/books/settings", page: "finance_ledger.php", permission: "finance.books" },
+        ],
+      },
+      {
         key: "seller-settlement",
         label: "Seller Settlement",
         icon: "Wallet",

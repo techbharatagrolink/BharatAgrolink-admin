@@ -148,6 +148,8 @@ const EXTRA_PAGES = {
   pricing: ["price_calculator.php"],
   finance: ["finance.php", "payout_finance.php"],
   "finance.expenses": ["expense_limit_dashboard.php", "fixed_expenses.php"],
+  // Books: our own double-entry ledger (task #140), its own menu only, same key as /admin/finance/ledger in the API.
+  "finance.books": ["finance_ledger.php"],
   crm: ["lead_dashboard.php", "crm_leads.php"],
   "crm.leads": ["crm_leads.php"],
   "crm.legacy": ["manager_all_leads.php", "sales_agent_leads.php"],
@@ -234,6 +236,7 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/inventory",
   "/admin/inventory/history",
   "/admin/finance/ledger",
+  "/admin/finance/books",
   "/admin/finance/hold-ledger",
   "/admin/finance/cod",
   "/admin/finance/gst",
@@ -337,6 +340,8 @@ export function isLiveAdminPath(pathname) {
   if (path.startsWith("/admin/dashboard/cards/")) return true;
   // Inventory Management: every screen reads the live /admin/stock API.
   if (path === "/admin/inventory" || path.startsWith("/admin/inventory/")) return true;
+  // Books (task #140): every screen reads the live /admin/finance/ledger API.
+  if (path.startsWith("/admin/finance/books/")) return true;
   // Monetization Center: every screen reads the live /admin/monetization API.
   if (path === "/admin/monetization" || path.startsWith("/admin/monetization/")) return true;
   // SEO & AI Command Center: every screen reads the live /admin/seo API.

@@ -1,5 +1,6 @@
 import {
   BadgeCheck,
+  BookOpen,
   Boxes,
   Briefcase,
   Building2,
@@ -93,6 +94,7 @@ const icons = {
   History,
   PhoneCall,
   FileUp,
+  BookOpen,
 };
 
 export function NavIcon({ name, className, strokeWidth }) {
