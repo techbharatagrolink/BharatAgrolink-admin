@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -12,11 +12,13 @@ export function CopyField({ label, children, className }) {
   const box = useRef(null);
   const [text, setText] = useState("");
   const [copied, setCopied] = useState(false);
-  useLayoutEffect(() => {
-    const value = String(box.current?.innerText ?? "").replace(/\s+/g, " ").trim();
+  const setBoxRef = useCallback((node) => {
+    box.current = node;
+    if (!node) return;
+    const value = String(node.innerText ?? "").replace(/\s+/g, " ").trim();
     const next = value && value !== "—" && value.length <= 300 ? value : "";
-    if (next !== text) setText(next);
-  });
+    setText((current) => (current === next ? current : next));
+  }, []);
   const copy = async (e) => {
     e.stopPropagation();
     try {
@@ -28,7 +30,7 @@ export function CopyField({ label, children, className }) {
   const Icon = copied ? Check : Copy;
   return (
     <span className={cn("flex min-w-0 items-start gap-1.5", className)}>
-      <span ref={box} className="min-w-0">
+      <span ref={setBoxRef} className="min-w-0">
         {children}
       </span>
       {text ? (

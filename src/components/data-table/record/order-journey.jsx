@@ -15,22 +15,25 @@ const cache = new Map();
  * verification, each product's status, remarks). Loaded when the pop-up opens; read-only.
  */
 export function OrderJourney({ orderId, status, lines }) {
-  const [state, setState] = useState(() => cache.get(orderId) ?? { status: "loading" });
+  const [state, setState] = useState(() => ({ orderId, ...(cache.get(orderId) ?? { status: "loading" }) }));
   useEffect(() => {
-    if (cache.has(orderId)) return setState(cache.get(orderId));
-    setState({ status: "loading" });
+    if (cache.has(orderId)) return undefined;
     let live = true;
     orderJourneyAction(orderId)
       .then((res) => {
         const next = res?.ok ? { status: "ok", items: res.items } : { status: "error", message: res?.message || "Could not load the order activity." };
         if (res?.ok) cache.set(orderId, next);
-        if (live) setState(next);
+        if (live) setState({ orderId, ...next });
       })
-      .catch(() => live && setState({ status: "error", message: "Could not load the order activity." }));
+      .catch(() => live && setState({ orderId, status: "error", message: "Could not load the order activity." }));
     return () => {
       live = false;
     };
   }, [orderId]);
+
+  const visibleState = state.orderId === orderId
+    ? state
+    : cache.get(orderId) ?? { status: "loading" };
 
   return (
     <section className="mt-2 border-t border-line pt-3 pb-1" aria-label="Order activity">
@@ -42,22 +45,22 @@ export function OrderJourney({ orderId, status, lines }) {
           <OrderProgress status={status} lines={lines} />
         </div>
       ) : null}
-      {state.status === "loading" ? (
+      {visibleState.status === "loading" ? (
         <p className="flex items-center gap-2 py-2 text-sm text-ink-muted">
           <Loader2 className="size-4 animate-spin" aria-hidden /> Loading the order journey…
         </p>
-      ) : state.status === "error" ? (
-        <p className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-ink">{state.message}</p>
-      ) : !state.items.length ? (
+      ) : visibleState.status === "error" ? (
+        <p class="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-ink">{visibleState.message}</p>
+      ) : !visibleState.items.length ? (
         <p className="text-sm text-ink-muted">No activity yet.</p>
       ) : (
         <ol className="relative ml-1.5 space-y-3 border-l border-line pl-4">
-          {state.items.map((item, i) => (
+          {visibleState.items.map((item, i) => (
             <li key={`${item.id}-${i}`} className="relative">
               <span
                 className={cn(
                   "absolute top-1.5 -left-[21.5px] size-2.5 rounded-full ring-4 ring-surface",
-                  item.tone === "danger" ? "bg-danger" : item.tone === "remark" ? "bg-sky-500" : i === state.items.length - 1 ? "bg-brand-600" : "bg-brand-400",
+                  item.tone === "danger" ? "bg-danger" : item.tone === "remark" ? "bg-sky-500" : i === visibleState.items.length - 1 ? "bg-brand-600" : "bg-brand-400",
                 )}
                 aria-hidden
               />
