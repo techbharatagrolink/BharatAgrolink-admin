@@ -10,6 +10,22 @@ import { StatusDot } from "./status-dot-select";
 import { formatDate, formatDateTime, formatINR, formatNumber, formatPercent, maskMobile } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { summarizeValue } from "@/lib/format-structured";
+import { OrderProgress, orderStage } from "./order-progress";
+
+/** Orders with products in different statuses: the other statuses under the badge ("+1 In Transit"). */
+function LineMix({ lines, status }) {
+  const counts = new Map();
+  for (const line of Array.isArray(lines) ? lines : []) {
+    const s = String(line?.status || "Placed");
+    if (s.toLowerCase() !== String(status ?? "").toLowerCase()) counts.set(s, (counts.get(s) ?? 0) + 1);
+  }
+  if (!counts.size) return null;
+  return (
+    <span className="mt-1 block text-micro leading-snug font-medium text-warning-ink" title="Other products in this order">
+      {[...counts].map(([s, n]) => `+${n} ${s}`).join(" · ")}
+    </span>
+  );
+}
 
 function hrefToken(value) {
   const text = String(value ?? "");
@@ -68,6 +84,8 @@ export function formatCellValue(column, row) {
       return value == null || value === "" ? "—" : (column.labels?.[value] ?? String(value).replace(/_/g, " "));
     case "image":
       return value ? String(value) : "";
+    case "journey":
+      return orderStage(row[column.statusKey || "status"], row.lines)?.label ?? "—";
     case "lineStatus": {
       const lines = Array.isArray(row.lines) ? row.lines : [];
       const summary = value == null || value === "" ? "" : String(value);
@@ -195,6 +213,7 @@ export function Cell({ column, row, activeLineId, onPickLine }) {
   const sub = column.sub ? row[column.sub] : null;
   let content;
   if (typeof column.render === "function") content = column.render(row, value);
+  else if (column.type === "journey") content = <OrderProgress status={row[column.statusKey || "status"]} lines={row.lines} compact />;
   else if (column.type === "lineStatus") content = <LineStatusCell row={row} activeLineId={activeLineId} onPickLine={onPickLine} />;
   else if (column.type === "remarks") content = <RemarksCell remarks={value} orderId={row.id} />;
   else if (column.type === "image")
@@ -221,7 +240,13 @@ export function Cell({ column, row, activeLineId, onPickLine }) {
     ) : (
       <span className="text-ink-muted">—</span>
     );
-  else if (column.type === "status") content = <StatusBadge status={value} label={column.labels?.[value]} tone={column.tones?.[value]} />;
+  else if (column.type === "status")
+    content = (
+      <>
+        <StatusBadge status={value} label={column.labels?.[value]} tone={column.tones?.[value]} />
+        {column.lineMix ? <LineMix lines={row.lines} status={value} /> : null}
+      </>
+    );
   else if (column.type === "boolean") content = <StatusBadge status={Boolean(value)} label={value ? column.trueLabel || "Yes" : column.falseLabel || "No"} />;
   else if (column.type === "takeRate") {
     const num = Number(value);

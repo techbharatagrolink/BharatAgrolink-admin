@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSafeId } from "@/lib/use-safe-id";
 import { usePhone } from "./use-phone";
 import { createPortal } from "react-dom";
@@ -29,6 +29,10 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
   const selectRef = useRef(null);
   const rootRef = useRef(null);
   const sheetRef = useRef(null);
+  const panelRef = useRef(null);
+  // Desktop panel: drawn on the page itself (fixed, under / above the box), so a table card or any box with
+  // hidden overflow can no longer cut the list off.
+  const [pos, setPos] = useState(null);
   const [title, setTitle] = useState("");
   const searchRef = useRef(null);
   const [open, setOpen] = useState(false);
@@ -47,7 +51,7 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
   useEffect(() => {
     if (!open) return undefined;
     const onDown = (event) => {
-      if (!rootRef.current?.contains(event.target) && !sheetRef.current?.contains(event.target)) setOpen(false);
+      if (!rootRef.current?.contains(event.target) && !sheetRef.current?.contains(event.target) && !panelRef.current?.contains(event.target)) setOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("touchstart", onDown, { passive: true });
@@ -58,6 +62,30 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("touchstart", onDown);
       if (sheet) document.body.style.overflow = prevOverflow;
+    };
+  }, [open, sheet]);
+
+  useLayoutEffect(() => {
+    if (!open || sheet) return undefined;
+    const place = () => {
+      const box = rootRef.current?.getBoundingClientRect();
+      if (!box) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const width = Math.min(Math.max(box.width, 256), vw - 24);
+      const left = Math.max(12, Math.min(box.left, vw - width - 12));
+      const below = vh - box.bottom - 8;
+      const above = box.top - 8;
+      const up = below < 260 && above > below;
+      const maxHeight = Math.max(140, Math.min(up ? above : below, 320));
+      setPos(up ? { left, width, bottom: vh - box.top + 4, maxHeight } : { left, width, top: box.bottom + 4, maxHeight });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
     };
   }, [open, sheet]);
 
@@ -167,12 +195,21 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
         <span className={cn("truncate", !selected?.value && placeholder != null && "text-ink-soft")}>{selected?.label ?? placeholder ?? ""}</span>
       </button>
       <ChevronDown className={cn("pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-ink-muted transition-transform", open && "rotate-180")} aria-hidden />
-      {open && !sheet && (
-        <div className="ui-pop absolute top-full left-0 z-50 mt-1 w-full min-w-[min(16rem,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--shadow-pop)]" onKeyDown={searchable ? undefined : onKeyDown}>
-          {searchBox}
-          {list("max-h-[min(16rem,50vh)]")}
-        </div>
-      )}
+      {open &&
+        !sheet &&
+        pos &&
+        createPortal(
+          <div
+            ref={panelRef}
+            className="ui-pop fixed z-[95] flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--shadow-pop)]"
+            style={{ left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight }}
+            onKeyDown={searchable ? undefined : onKeyDown}
+          >
+            {searchBox}
+            {list("min-h-0 flex-1")}
+          </div>,
+          document.body,
+        )}
       {open &&
         sheet &&
         createPortal(

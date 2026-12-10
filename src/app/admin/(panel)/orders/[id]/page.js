@@ -12,6 +12,7 @@ import { resourceFallback } from "@/components/admin/resource/resource-fallback"
 import { canShip, orderShipments } from "@/lib/services/admin/shipping";
 import { OrderShipmentsPanel } from "@/components/admin/shipping/order-shipments-panel";
 import { OrderDesk } from "@/components/admin/orders/order-desk";
+import { OrderProgress } from "@/components/data-table/order-progress";
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -94,6 +95,8 @@ export default async function OrderDetailPage({ params, searchParams }) {
           </ul>
         )
       }
+      // Order journey progress at the top of the page (same stepper as the Manage Orders / My Orders pop-up).
+      progress={<OrderProgress status={order.status} lines={(groups || []).flatMap((g) => g.lines || [])} />}
       activity={<Timeline items={data.timeline.map((t) => ({ ...t, meta: formatDateTime(t.at) }))} />}
     />
   );
