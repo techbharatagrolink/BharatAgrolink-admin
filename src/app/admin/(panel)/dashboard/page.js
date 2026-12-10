@@ -223,6 +223,7 @@ export default async function MainDashboardPage({ searchParams }) {
           <StatCard label="Sub-orders" value={formatNumber(orders.subOrders)} hint={`One per seller in an order · ${formatNumber(orders.total)} orders`} icon={Layers} tone="neutral" href={card("sub-orders")} />
           <StatCard label="Processing" value={formatNumber(orders.processing)} hint={subShare(orders.processingPct, "not yet delivered")} icon={Package} tone="warning" href={showOrders ? "/admin/orders" : undefined} />
           <StatCard label="Shipped" value={formatNumber(orders.shipped)} hint={subShare(orders.shippedPct, "shipped / in transit")} icon={Truck} tone="info" href={card("shipped")} />
+          <StatCard label="Dispatch rate" value={pctText(orders.dispatchRate)} hint={orders.dispatchToShip == null ? "Picked up ÷ (sub-orders − rejected − cancelled)" : `${formatNumber(orders.dispatchPickedUp)} picked up of ${formatNumber(orders.dispatchToShip)} to ship · rejected & cancelled left out`} icon={Truck} tone={orders.dispatchRate == null ? "neutral" : orders.dispatchRate >= 90 ? "brand" : "warning"} />
           {cohort ? (
             <StatCard label="Delivered" value={formatNumber(cohort.delivered)} hint={`${pctText(cohort.deliveryRate)} delivery rate · of ${formatNumber(cohort.eligible)} eligible (order cohort)`} icon={PackageCheck} />
           ) : (
