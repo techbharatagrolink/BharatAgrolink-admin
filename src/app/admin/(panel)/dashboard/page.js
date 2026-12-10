@@ -44,6 +44,7 @@ import {
 import { checkPermission } from "@/lib/auth/session";
 import { can, canCard, canPage, SALES_CARD_SLUGS } from "@/lib/auth/permissions";
 import { dashboardFilterHref, getMainDashboard } from "@/lib/services/admin/main-dashboard";
+import { RateBasisPanel, rateBasisOf } from "@/components/admin/dashboard/rate-basis";
 import { getFixedExpenses } from "@/lib/services/admin/fixed-expenses";
 import { formatDate, formatDateTime, formatINR, formatNumber } from "@/lib/format";
 import { PageHeader } from "@/components/ui/page";
@@ -79,6 +80,8 @@ export default async function MainDashboardPage({ searchParams }) {
     );
   }
   const params = await searchParams;
+  // Delivery & RTO rate basis: activity date (default, as before) or order cohort. UI only; not sent to the API.
+  const rateBasis = rateBasisOf(params);
   const showFixed = can(user, "finance.expenses");
   const [result, fixedResult] = await Promise.all([
     getMainDashboard(params, user).then((data) => ({ data }), (error) => ({ error })),
@@ -171,7 +174,7 @@ export default async function MainDashboardPage({ searchParams }) {
         }
         beforeSections={
           <>
-            <DashboardFilters values={d.filters.values} options={d.filters.options} label={d.filters.label} variant="zoho" />
+            <DashboardFilters values={rateBasis === "cohort" ? { ...d.filters.values, basis: "cohort" } : d.filters.values} options={d.filters.options} label={d.filters.label} variant="zoho" />
             {highlights.length > 0 && (
               <div className={cn("z-stagger mb-4 grid grid-cols-2 gap-2.5 sm:gap-4", highlightCols)}>
                 {highlights.map(({ key, ...h }) => (
@@ -210,6 +213,14 @@ export default async function MainDashboardPage({ searchParams }) {
 
       {showOrdersOverview && (
       <DashboardSection id="orders" index={indexOf("orders")} title="Orders overview" note="status counts are sub-orders" summary={`${formatNumber(orders.total)} orders · ${formatNumber(orders.subOrders)} sub-orders · ${formatNumber(orders.delivered)} delivered · RTO ${pctText(orders.rtoRate)}`}>
+        <RateBasisPanel
+          basis={rateBasis}
+          params={params}
+          activity={{ ...(orders.rtoRateBreakdown ?? {}), rtoRate: orders.rtoRate }}
+          cohort={orders.cohortRates}
+          win={{ from: d.filters.values?.from, to: d.filters.values?.to, label: d.filters.label }}
+          rtoRateHref={card("rto-rate")}
+        />
         <Grid>
           <StatCard label="Total orders" value={formatNumber(orders.total)} delta={deltas.totalOrders} hint={vs ?? "B2C + B2B"} icon={ClipboardList} href={card("total-orders")} />
           <StatCard label="Accepted" value={formatNumber(orders.accepted)} hint={subShare(orders.acceptedPct, "accepted by vendors")} icon={CheckCircle2} href={card("accepted-orders")} />
