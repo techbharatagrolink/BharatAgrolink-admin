@@ -73,7 +73,8 @@ export const coreResources = {
       { key: "total", label: "Total", type: "currency", sortable: true },
       { key: "takeRate", label: "Take rate", type: "takeRate", sortable: true },
       { key: "contributionMargin", label: "Contribution Margin", type: "contributionMargin", sortable: true },
-      { key: "status", label: "Status", type: "status", lineMix: true },
+      // times: the "i" next to the status lists when each step happened (placed, picked up, in transit...).
+      { key: "status", label: "Status", type: "status", lineMix: true, times: true },
       // Order journey progress bar (Placed → Confirmed → Packed → Shipped → Delivered), drawn from the status.
       { key: "journey", label: "Journey", type: "journey", statusKey: "status", width: 160 },
       { key: "createdAt", label: "Placed", type: "datetime", sortable: true },
