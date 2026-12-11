@@ -22,6 +22,7 @@ const COLUMNS = [
   { key: "cycleMovement", label: "Cycle Movement", width: 220, wrap: true, hidden: true },
   { key: "qty", label: "Qty", type: "number" },
   { key: "gross", label: "Total Order value", type: "currency" },
+  { key: "gstPct", label: "GST %", type: "number" },
   { key: "taxable", label: "Taxable Value", type: "currency" },
   { key: "totalGst", label: "Total GST", type: "currency" },
   { key: "cgst", label: "CGST", type: "currency" },
