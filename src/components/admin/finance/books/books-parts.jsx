@@ -48,6 +48,7 @@ export const SOURCE_LABEL = {
   payout: "Seller payout",
   bank: "Bank",
   order: "Orders",
+  order_delivery: "Order delivered",
   courier: "Courier",
 };
 

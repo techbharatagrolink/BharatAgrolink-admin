@@ -1,5 +1,5 @@
 import { checkPermission } from "@/lib/auth/session";
-import { getAudit, getBooksSettings } from "@/lib/services/admin/finance-books";
+import { getAudit, getBooksSettings, getRuleExceptions, getRules } from "@/lib/services/admin/finance-books";
 import { DescriptionList, Notice, PageHeader } from "@/components/ui/page";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -8,14 +8,16 @@ import { EmptyState, PermissionDenied } from "@/components/ui/states";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { LockDateForm } from "@/components/admin/finance/books/lock-date-form";
+import { AutoPostForm } from "@/components/admin/finance/books/auto-post-form";
 import { BOOKS, BOOKS_PERMISSION, BooksTable, BooksTabs, td, th } from "@/components/admin/finance/books/books-parts";
 
 export const metadata = { title: "Books lock & audit" };
 
-const ACTION_TONE = { post: "success", create: "info", reverse: "warning", void: "danger", lock: "warning", unlock: "neutral", update: "info", approve: "success" };
+const ACTION_TONE = { post: "success", create: "info", reverse: "warning", void: "danger", lock: "warning", unlock: "neutral", update: "info", approve: "success", auto_post_on: "success", auto_post_off: "warning" };
 
 function summary(a) {
   const after = a.after && typeof a.after === "object" ? a.after : null;
+  if (a.entity === "setting" && a.entityId === "auto_post_orders") return `Automatic order entries ${after?.autoPostOrders ? "on" : "off"}`;
   if (a.entity === "setting") return `Lock date ${a.before?.lockDate || "none"} → ${after?.lockDate || "none"}`;
   if (a.entity === "account") return after ? `${after.code} ${after.name}${after.isActive === false ? " (inactive)" : ""}` : "";
   if (after?.reversedBy) return `Reversed by ${after.reversedBy} on ${after.date}`;
@@ -29,7 +31,9 @@ export default async function BooksSettingsPage({ searchParams }) {
   if (!allowed) return (<><PageHeader title="Lock & Audit" /><PermissionDenied module="Books" /></>);
   const params = await searchParams;
   const superAdmin = Boolean(user.role?.superAdmin);
-  const [settings, audit] = await Promise.all([getBooksSettings(user), superAdmin ? getAudit(params, user) : Promise.resolve(null)]);
+  const [settings, audit, rules, exceptions] = await Promise.all([
+    getBooksSettings(user), superAdmin ? getAudit(params, user) : Promise.resolve(null), getRules(user), getRuleExceptions(user),
+  ]);
   const page = Number.parseInt(params.page, 10) > 0 ? Number.parseInt(params.page, 10) : 1;
 
   return (
@@ -53,6 +57,63 @@ export default async function BooksSettingsPage({ searchParams }) {
             <Notice tone="warning">{settings.message}</Notice>
           )}
         </div>
+      </Card>
+      <Card className="mb-4">
+        <CardHeader
+          title="Automatic entries: delivered orders"
+          description="Each delivered order line is posted from 1 April 2026 on, with the same amounts as the seller settlement: Dr Order Collection Clearing; Cr Seller Payable, GST TCS, Service Revenue and GST on the service. RTO / cancelled lines are reversed. Runs every 30 minutes while on."
+        />
+        <div className="space-y-4 px-4 pb-4">
+          {!rules.ok ? (
+            <Notice tone="warning">{rules.message}</Notice>
+          ) : (
+            <>
+              <DescriptionList
+                items={[
+                  { label: "Status", value: <Badge tone={rules.data.autoPostOrders ? "success" : "neutral"}>{rules.data.autoPostOrders ? "On" : "Off"}</Badge> },
+                  { label: "Schedule", value: rules.data.orderDelivery?.schedule ?? "—" },
+                  {
+                    label: "Last run",
+                    value: rules.data.orderDelivery?.running ? "Running now…" : rules.data.orderDelivery?.lastRun ? (
+                      <span>
+                        {formatDateTime(rules.data.orderDelivery.lastRun.finishedAt)}
+                        <span className={cn("block text-xs", rules.data.orderDelivery.lastRun.ok ? "text-ink-muted" : "text-danger-ink")}>
+                          {rules.data.orderDelivery.lastRun.ok ? rules.data.orderDelivery.lastRun.summary : rules.data.orderDelivery.lastRun.error}
+                        </span>
+                      </span>
+                    ) : "Never",
+                  },
+                  { label: "Lines that could not post", value: String(rules.data.openExceptions ?? 0) },
+                ]}
+              />
+              {superAdmin ? <AutoPostForm on={rules.data.autoPostOrders} /> : <p className="text-xs text-ink-muted">Only the Super Admin can turn this on or off.</p>}
+            </>
+          )}
+        </div>
+        {exceptions.ok && exceptions.data.length > 0 && (
+          <BooksTable>
+            <thead>
+              <tr>
+                <th className={th}>Order</th>
+                <th className={th}>Payout line</th>
+                <th className={th}>Problem</th>
+                <th className={th}>Last tried</th>
+                <th className={th}>Tries</th>
+              </tr>
+            </thead>
+            <tbody>
+              {exceptions.data.map((x) => (
+                <tr key={x.id}>
+                  <td className={cn(td, "text-xs")}>{x.details?.orderId ?? "—"}<span className="block text-ink-muted">{x.details?.vendorId ?? ""}</span></td>
+                  <td className={cn(td, "text-xs")}>{x.sourceRef}</td>
+                  <td className={cn(td, "text-xs")}><Badge tone="warning">{x.code}</Badge><span className="mt-1 block text-ink-soft">{x.message}</span></td>
+                  <td className={cn(td, "whitespace-nowrap text-xs")}>{formatDateTime(x.lastSeen)}</td>
+                  <td className={cn(td, "text-xs")}>{x.seenCount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </BooksTable>
+        )}
       </Card>
       {superAdmin && (
         <Card>

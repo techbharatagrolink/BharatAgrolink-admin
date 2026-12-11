@@ -9,6 +9,7 @@ import { api, ApiError } from "@/lib/api";
  *   POST /journals/:id/reverse { date?, reason }
  *   GET  /reports/trial-balance?asOf · GET /reports/general-ledger?accountId&from&to
  *   GET  /audit?entity&entityId&page&limit
+ *   GET  /rules · GET /rules/exceptions · POST /rules/order-delivery/run · PUT /settings/auto-post-orders { on, reason }
  * Entries are created only by system rules (no manual journal). Changes are Super Admin only (the API checks too).
  */
 
@@ -86,6 +87,15 @@ export function getAudit(searchParams, user) {
     page: intParam(searchParams.page),
     limit: 50,
   }, "the audit log");
+}
+
+export const getRules = (user) => read("rules", user, undefined, "the automatic entry rules");
+export const getRuleExceptions = (user) => read("rules/exceptions", user, { limit: 200 }, "the rule exceptions");
+
+export const runOrderRule = (user) => write("rules/order-delivery/run", user, "POST", {}, "Could not run the order rule.");
+
+export function setAutoPostOrders(on, reason, user) {
+  return write("settings/auto-post-orders", user, "PUT", { on: Boolean(on), reason: String(reason ?? "").trim() }, "Could not change automatic posting.");
 }
 
 export function reverseJournal(id, { date, reason }, user) {
