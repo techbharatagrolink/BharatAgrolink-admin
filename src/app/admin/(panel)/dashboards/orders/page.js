@@ -6,31 +6,15 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ApiUnavailable, PermissionDenied } from "@/components/ui/states";
 import { BarChart, DonutChart, HBarList } from "@/components/charts/charts";
 import { RangeSwitch } from "@/components/admin/dashboard/range-switch";
-import { RazorpayHistory, razorpayParams } from "@/components/admin/sales/razorpay-history";
-import { getRazorpayPaymentHistory, razorpayFilters } from "@/lib/services/admin/razorpay-history";
 
 export const metadata = { title: "Order Management Dashboard" };
-
-/** Razorpay payment history (with UTR) for super admins; null for everyone else (the API refuses them too). */
-async function loadRazorpay(user, sp) {
-  if (!user?.role?.superAdmin) return null;
-  const filters = razorpayFilters(razorpayParams(sp));
-  try {
-    return { filters, data: await getRazorpayPaymentHistory(user, filters) };
-  } catch (err) {
-    return { filters, error: err?.message || "The Razorpay payment history could not be loaded." };
-  }
-}
 
 export default async function OrdersDashboardPage({ searchParams }) {
   const { user, allowed } = await checkPermission("dashboard.orders");
   if (!allowed) return (<><PageHeader title="Order Management Dashboard" /><PermissionDenied module="the order dashboard" /></>);
   const sp = (await searchParams) ?? {};
   const { range, from, to } = sp;
-  const [result, rzp] = await Promise.all([
-    getOrdersDashboard({ range, from, to }, user).then((data) => ({ data }), (error) => ({ error })),
-    loadRazorpay(user, sp),
-  ]);
+  const result = await getOrdersDashboard({ range, from, to }, user).then((data) => ({ data }), (error) => ({ error }));
   if (result.error) return (<><PageHeader title="Order Management Dashboard" /><ApiUnavailable error={result.error} what="the order dashboard" /></>);
   const d = result.data;
   return (
@@ -74,7 +58,6 @@ export default async function OrdersDashboardPage({ searchParams }) {
           </CardBody>
         </Card>
       </div>
-      {rzp && <RazorpayHistory path="/admin/dashboards/orders" data={rzp.data} error={rzp.error} filters={rzp.filters} />}
     </>
   );
 }

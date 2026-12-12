@@ -73,9 +73,12 @@ function Entry({ e, latest }) {
               <UserRound className="size-3" aria-hidden />
               {e.agent}
             </span>
-          ) : (
-            <span>System</span>
-          )}
+          ) : e.assignedAgent ? (
+            <span className="inline-flex items-center gap-1">
+              <UserRound className="size-3" aria-hidden />
+              Agent: {e.assignedAgent}
+            </span>
+          ) : null}
           {timeLabel(e.at) && <span>{timeLabel(e.at)}</span>}
           {e.durationSec > 0 && <span>{Math.round(e.durationSec / 60) || 1} min</span>}
         </p>

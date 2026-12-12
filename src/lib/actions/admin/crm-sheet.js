@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentAdmin } from "@/lib/auth/session";
-import { crmActivity, deleteLeadImage, syncAisensy, uploadLeadImage } from "@/lib/services/admin/crm-sheet";
+import { crmActivity, crmLeadTimeline, deleteLeadImage, syncAisensy, uploadLeadImage } from "@/lib/services/admin/crm-sheet";
 import { getLeadEditForm, getLeadProfile, saveLeadEditForm } from "@/lib/services/admin/pipeline";
 
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
@@ -26,6 +26,21 @@ export async function crmActivityAction({ from, to, agentId } = {}) {
     if (status === 403) return { ok: false, message: "Your role has no CRM access. Ask a super admin to grant a CRM screen." };
     if (status === 404) return { ok: false, message: "The API does not have the activity feed yet. Restart the backend." };
     return { ok: false, message: error?.message ? `Could not load the activity: ${error.message}` : "Could not load the activity. Try again." };
+  }
+}
+
+/** One lead's timeline for the Team activity panel (clicking a lead there). */
+export async function crmLeadTimelineAction(id) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  if (!(Number(id) > 0)) return { ok: false, message: "Pick a lead." };
+  try {
+    return { ok: true, data: await crmLeadTimeline(user, Number(id)) };
+  } catch (error) {
+    if (error?.status === 401) return expired;
+    if (error?.status === 403) return { ok: false, message: "Your role has no CRM access." };
+    if (error?.status === 404) return { ok: false, message: "This lead was not found (or the backend needs a restart)." };
+    return { ok: false, message: error?.message ? `Could not load the lead: ${error.message}` : "Could not load the lead. Try again." };
   }
 }
 

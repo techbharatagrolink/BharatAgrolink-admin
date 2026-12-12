@@ -23,6 +23,12 @@ export async function crmActivity(user, { from, to, agentId } = {}) {
   return data ?? null;
 }
 
+/** One lead's summary and timeline for the lead sheet's right panel. */
+export async function crmLeadTimeline(user, id) {
+  const { data } = await api(`admin/crm/leads/${encodeURIComponent(id)}/timeline`, { token: user.token });
+  return data ?? null;
+}
+
 export function leadChat(id, user) {
   return read(user, `admin/crm/leads/${encodeURIComponent(id)}/chat`);
 }
