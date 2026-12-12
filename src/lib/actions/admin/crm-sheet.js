@@ -19,9 +19,13 @@ export async function crmActivityAction({ from, to, agentId } = {}) {
       to: DAY.test(to ?? "") ? to : undefined,
       agentId: Number(agentId) > 0 ? Number(agentId) : undefined,
     });
-    return data ? { ok: true, data } : { ok: false, message: "Activity is not available for your role." };
-  } catch {
-    return { ok: false, message: "Could not load the activity. Try again." };
+    return { ok: true, data: data ?? { agents: [], entries: [] } };
+  } catch (error) {
+    const status = error?.status;
+    if (status === 401) return expired;
+    if (status === 403) return { ok: false, message: "Your role has no CRM access. Ask a super admin to grant a CRM screen." };
+    if (status === 404) return { ok: false, message: "The API does not have the activity feed yet. Restart the backend." };
+    return { ok: false, message: error?.message ? `Could not load the activity: ${error.message}` : "Could not load the activity. Try again." };
   }
 }
 
