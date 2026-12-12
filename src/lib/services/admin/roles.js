@@ -53,6 +53,25 @@ export async function updateRolePermissions(id, input, rawReason, user) {
   }
 }
 
+/** Creates a role (super admins only; the API re-checks). copyFrom: an existing role whose permissions it starts with. */
+export async function createRole({ title, copyFrom }, user) {
+  if (!user?.token) return { ok: false, message: "Your session has expired. Please log in again." };
+  if (!user.role?.superAdmin) return { ok: false, message: "Only a super admin can add a role." };
+  try {
+    let permissions = {};
+    if (copyFrom !== "" && copyFrom != null) {
+      const source = await getRole(copyFrom, user);
+      if (!source) return { ok: false, message: "The role to copy from was not found." };
+      if (source.role.superAdmin) return { ok: false, message: "The Super Admin role cannot be copied. Pick another role or start empty." };
+      permissions = source.role.permissions || {};
+    }
+    const { data } = await api("admin/access/roles", { method: "POST", token: user.token, body: { title, permissions } });
+    return { ok: true, id: data?.role?.id, name: data?.role?.name, message: `Role "${data?.role?.name ?? title}" created.` };
+  } catch (error) {
+    return { ok: false, message: error instanceof ApiError ? error.message : "The admin API could not add that role." };
+  }
+}
+
 /** The whole admin_menus tree, hidden rows included: [{ id, parentId, name, link, icon, order, status, roles, children }]. */
 export async function getMenuTree(user) {
   if (!user?.token) return [];
