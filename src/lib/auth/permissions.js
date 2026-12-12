@@ -162,6 +162,7 @@ export function canPage(user, page, action = "view") {
 }
 
 function showLeaf(user, leaf) {
+  if (leaf.superAdminOnly) return Boolean(user?.role?.superAdmin);
   if (leaf.page) return canPage(user, leaf.page, "view") && (!leaf.action || canPage(user, leaf.page, leaf.action));
   return can(user, leaf.permission, "view") && (!leaf.action || can(user, leaf.permission, leaf.action));
 }

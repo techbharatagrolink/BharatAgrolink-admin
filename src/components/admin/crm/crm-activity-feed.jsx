@@ -8,12 +8,15 @@ import { Select } from "@/components/ui/form";
 import { crmActivityAction } from "@/lib/actions/admin/crm-sheet";
 import { cn } from "@/lib/utils";
 import { FollowUp, StatusBadge, TYPE, dayLabel, timeLabel, todayIst } from "@/components/admin/crm/lead-timeline";
+import { CrmLeadPanel } from "@/components/admin/crm/crm-lead-panel";
 
 /*
  * Right side of the CRM lead sheet: the team's live activity (API GET /admin/crm/activity). Which agent contacted
  * which customer, when, the lead's status now, the call outcome and the last discussion, newest first, as a vertical
  * timeline grouped by day. Starts on the page's date (the global top-bar date) or today; type or pick a date to look
- * back. Everyone with CRM access sees the whole team. Reloads every minute while the tab is open. Clicking a customer opens their profile over the sheet.
+ * back. Everyone with CRM access sees the whole team. Only what agents did is listed (no automatic entries). Reloads
+ * every minute while the tab is open. Clicking a customer (here, or a lead in the sheet) shows that lead's own timeline
+ * in this panel (crm-lead-panel.jsx), with Back to return to the team.
  */
 
 const REFRESH_MS = 60_000;
@@ -60,7 +63,7 @@ function FeedEntry({ e, onOpen }) {
           <span>{e.type === "call" ? "called" : e.type === "discussion" ? "updated the discussion with" : "changed the status of"}</span>
           {timeLabel(e.at) && <span className="ml-auto tabular">{timeLabel(e.at)}</span>}
         </p>
-        <button type="button" onClick={() => onOpen(e.leadId)} className="group mt-0.5 flex w-full items-center gap-1 text-left" title="Open customer profile">
+        <button type="button" onClick={() => onOpen(e.leadId)} className="group mt-0.5 flex w-full items-center gap-1 text-left" title="Show this lead's timeline">
           <span className="truncate text-sm font-semibold text-ink group-hover:text-brand-700">{e.customer}</span>
           <span className="shrink-0 text-micro text-ink-muted">{e.leadCode}</span>
           <ChevronRight className="ml-auto size-3.5 shrink-0 text-ink-muted group-hover:text-brand-700" aria-hidden />
@@ -86,6 +89,7 @@ function FeedEntry({ e, onOpen }) {
           </p>
         )}
         {e.nextFollowUp && <div className="mt-1.5"><FollowUp date={e.nextFollowUp} /></div>}
+        {e.assignedAgent && e.assignedAgent !== e.agent && <p className="mt-1 text-micro text-ink-muted">Assigned to {e.assignedAgent}</p>}
       </div>
     </li>
   );
@@ -101,6 +105,14 @@ export function CrmActivityFeed({ from = "", to = "", className }) {
   const [showStatus, setShowStatus] = useState(true);
   const [state, setState] = useState({ loading: true, data: null, error: "", at: "" });
   const [agentList, setAgentList] = useState([]);
+  // the lead shown in the panel: clicked here, or opened in the sheet (?profile=<id>)
+  const profileId = searchParams.get("profile") ?? "";
+  const [leadId, setLeadId] = useState(profileId);
+  const [seenProfile, setSeenProfile] = useState(profileId);
+  if (profileId !== seenProfile) {
+    setSeenProfile(profileId);
+    if (profileId) setLeadId(profileId);
+  }
 
   const load = useCallback(async () => {
     setState((s) => ({ ...s, loading: true }));
@@ -125,9 +137,10 @@ export function CrmActivityFeed({ from = "", to = "", className }) {
     };
   }, [load]);
 
-  const openLead = (leadId) => {
+  const openLead = (id) => setLeadId(String(id));
+  const openProfile = (id) => {
     const next = new URLSearchParams(searchParams.toString());
-    next.set("profile", String(leadId));
+    next.set("profile", String(id));
     router.replace(`${pathname}?${next}`, { scroll: false });
   };
 
@@ -144,8 +157,17 @@ export function CrmActivityFeed({ from = "", to = "", className }) {
   const agents = agentList.length ? agentList : (state.data?.agents ?? []);
   const contacts = (state.data?.entries ?? []).filter((e) => e.type === "call").length;
 
+  const shell = cn("flex min-h-0 flex-col rounded-xl border border-line bg-surface-muted/40 xl:sticky xl:top-4 xl:max-h-[calc(100vh-6rem)]", className);
+  if (leadId) {
+    return (
+      <aside className={shell} aria-label="Lead timeline">
+        <CrmLeadPanel key={leadId} leadId={leadId} onBack={() => setLeadId("")} onOpenProfile={openProfile} />
+      </aside>
+    );
+  }
+
   return (
-    <aside className={cn("flex min-h-0 flex-col rounded-xl border border-line bg-surface-muted/40 xl:sticky xl:top-4 xl:max-h-[calc(100vh-6rem)]", className)} aria-label="Team activity timeline">
+    <aside className={shell} aria-label="Team activity timeline">
       <div className="space-y-2 border-b border-line p-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
