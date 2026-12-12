@@ -13,7 +13,7 @@ import { FollowUp, StatusBadge, TYPE, dayLabel, timeLabel, todayIst } from "@/co
  * Right side of the CRM lead sheet: the team's live activity (API GET /admin/crm/activity). Which agent contacted
  * which customer, when, the lead's status now, the call outcome and the last discussion, newest first, as a vertical
  * timeline grouped by day. Starts on the page's date (the global top-bar date) or today; type or pick a date to look
- * back. Reloads every minute while the tab is open. Clicking a customer opens their profile over the sheet.
+ * back. Everyone with CRM access sees the whole team. Reloads every minute while the tab is open. Clicking a customer opens their profile over the sheet.
  */
 
 const REFRESH_MS = 60_000;
@@ -188,7 +188,6 @@ export function CrmActivityFeed({ from = "", to = "", className }) {
         {state.data && (
           <p className="text-xs text-ink-muted tabular">
             {agents.length} agent{agents.length === 1 ? "" : "s"} · {contacts} call{contacts === 1 ? "" : "s"} · {new Set((state.data.entries ?? []).map((e) => e.leadId)).size} customers
-            {state.data.scoped && " · your leads"}
           </p>
         )}
       </div>

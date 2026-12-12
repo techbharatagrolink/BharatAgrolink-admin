@@ -17,12 +17,10 @@ export function mySalesTarget(user) {
 }
 
 /** Lead sheet activity feed: which agent contacted which customer, status, last discussion (from/to "YYYY-MM-DD", agentId). */
-export function crmActivity(user, { from, to, agentId } = {}) {
-  const q = new URLSearchParams();
-  if (from) q.set("from", from);
-  if (to) q.set("to", to);
-  if (agentId) q.set("agentId", String(agentId));
-  return read(user, `admin/crm/activity${q.size ? `?${q}` : ""}`);
+export async function crmActivity(user, { from, to, agentId } = {}) {
+  // Errors are passed on (not turned into null) so the panel can say why it is empty.
+  const { data } = await api("admin/crm/activity", { token: user.token, query: { from, to, agentId } });
+  return data ?? null;
 }
 
 export function leadChat(id, user) {
