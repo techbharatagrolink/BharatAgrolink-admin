@@ -1,17 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarClock, History, MessageSquareText, PhoneCall, PlusCircle, RefreshCw, UserRound } from "lucide-react";
+import { CalendarClock, History, MessageSquareText, Pencil, PhoneCall, PlusCircle, RefreshCw, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
-import { readGlobalDate } from "@/lib/global-date";
 import { cn } from "@/lib/utils";
 
 /*
  * Vertical discussion timeline of a CRM customer (API lead-timeline.js), newest first: which agent talked to the
  * customer, when, the reason (call status) and what was discussed. Each saved discussion is its own entry, so a
- * newer discussion shows its updated note at its own time. The date box starts on the global date (top bar);
- * type or pick a date to see what was discussed then.
+ * newer discussion shows its updated note at its own time. It starts on all dates; type or pick a date to see
+ * what was discussed then. `bare` drops its own frame and scroll (when it sits inside a scrolling panel).
  */
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -32,7 +31,8 @@ export const TYPE = {
   call: { icon: PhoneCall, dot: "bg-brand-600 text-white", label: "Call" },
   discussion: { icon: MessageSquareText, dot: "bg-success-ink text-white", label: "Discussion" },
   status: { icon: RefreshCw, dot: "bg-neutral-bg text-ink-soft ring-1 ring-line", label: "Status" },
-  created: { icon: PlusCircle, dot: "bg-neutral-bg text-ink-soft ring-1 ring-line", label: "Created" },
+  edit: { icon: Pencil, dot: "bg-warning-bg text-warning-ink ring-1 ring-warning-ink/30", label: "Edited" },
+  created: { icon: PlusCircle, dot: "bg-info-bg text-info-ink ring-1 ring-info-ink/30", label: "Created" },
 };
 
 /** Lead status colours, as on the Edit lead pop-up. */
@@ -63,7 +63,7 @@ function Entry({ e, latest }) {
       </span>
       <div className={cn("rounded-lg border px-3 py-2", latest ? "border-brand-600/40 bg-brand-50/70" : minor ? "border-transparent px-0 py-0.5" : "border-line bg-surface")}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className={cn("text-sm font-semibold", minor ? "text-ink-soft" : "text-ink")}>{e.type === "call" ? e.reason || "Call" : e.type === "status" ? "Status changed" : e.title}</span>
+          <span className={cn("text-sm font-semibold", minor ? "text-ink-soft" : "text-ink")}>{e.type === "call" ? e.reason || "Call" : e.type === "status" ? "Status changed" : e.type === "created" && e.agent ? `Lead created by ${e.agent}` : e.title}</span>
           {e.type === "status" && e.title.startsWith("Status: ") && <StatusBadge status={e.title.slice(8)} />}
           {latest && <Badge tone="brand">Latest</Badge>}
         </div>
@@ -90,8 +90,9 @@ function Entry({ e, latest }) {
 }
 
 /** entries: API timeline (newest first). */
-export function LeadTimeline({ entries = [], className }) {
-  const [range, setRange] = useState(() => readGlobalDate() ?? { from: "", to: "" });
+export function LeadTimeline({ entries = [], className, bare = false }) {
+  // all dates to start with, so a customer's whole history shows; type a date to narrow it
+  const [range, setRange] = useState({ from: "", to: "" });
   const [showSystem, setShowSystem] = useState(true);
 
   const shown = useMemo(
@@ -115,7 +116,7 @@ export function LeadTimeline({ entries = [], className }) {
   const latestId = talks[0]?.id;
 
   return (
-    <aside className={cn("flex min-h-0 flex-col rounded-xl border border-line bg-surface-muted/40", className)} aria-label="Discussion timeline">
+    <aside className={cn("flex min-h-0 flex-col", !bare && "rounded-xl border border-line bg-surface-muted/40", className)} aria-label="Discussion timeline">
       <div className="space-y-2 border-b border-line p-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -131,7 +132,7 @@ export function LeadTimeline({ entries = [], className }) {
           Show status changes
         </label>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      <div className={cn("p-3", !bare && "min-h-0 flex-1 overflow-y-auto")}>
         {!days.length ? (
           <div className="rounded-lg border border-dashed border-line-strong bg-surface px-3 py-6 text-center text-sm text-ink-muted">
             {entries.length ? (range.from ? `No discussion on ${range.from === range.to ? dayLabel(range.from) : "these dates"}.` : "No discussions yet.") : "No discussions yet. Save a discussion note to start the timeline."}

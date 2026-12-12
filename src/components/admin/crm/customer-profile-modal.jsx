@@ -58,10 +58,11 @@ const SOURCE_TONE = {
 const LEAD_LINK = /^\/admin\/crm\/leads\/(\d+)\/?$/;
 
 /**
- * Put once on the lead sheet. A plain click on a lead (any link to /admin/crm/leads/<id> on the page) opens the
- * profile modal instead of leaving the sheet: the URL gets ?profile=<id> (shallow, the list is not reloaded),
- * so filters, page and scroll stay; Close / Esc / browser Back return to the sheet. Ctrl / middle click and
- * "Open lead page" still open the full Lead Details page.
+ * Put once on the lead sheet. A plain click on a lead (any link to /admin/crm/leads/<id> on the page) stays on the
+ * sheet and shows that lead's timeline in the right panel: the URL gets ?lead=<id> (shallow, the list is not
+ * reloaded), so filters, page and scroll stay. The panel's "Profile" button opens this profile modal (?profile=<id>);
+ * Close / Esc / browser Back return to the sheet. Ctrl / middle click and "Open lead page" still open the full
+ * Lead Details page.
  */
 export function LeadProfileLauncher() {
   const searchParams = useSearchParams();
@@ -100,8 +101,7 @@ export function LeadProfileLauncher() {
       event.preventDefault();
       event.stopPropagation();
       const params = new URLSearchParams(window.location.search);
-      params.set("profile", match[1]);
-      pushed.current = true;
+      params.set("lead", match[1]);
       window.history.pushState(
         null,
         "",

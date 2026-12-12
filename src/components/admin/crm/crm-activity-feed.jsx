@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Activity, CalendarClock, ChevronRight, RotateCw, UserRound, UsersRound } from "lucide-react";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Select } from "@/components/ui/form";
@@ -39,6 +39,8 @@ function AgentChip({ a, active, onClick }) {
         <span className="block truncate font-semibold text-ink">{a.agent}</span>
         <span className="block text-ink-muted tabular">
           {a.customers} customer{a.customers === 1 ? "" : "s"} · {a.calls} call{a.calls === 1 ? "" : "s"} · {a.discussions} note{a.discussions === 1 ? "" : "s"}
+          {a.edits > 0 && ` · ${a.edits} edit${a.edits === 1 ? "" : "s"}`}
+          {a.created > 0 && ` · ${a.created} new`}
         </span>
       </span>
       <span className="shrink-0 text-micro text-ink-muted tabular">{timeLabel(a.lastAt) || dayLabel(a.lastAt?.slice(0, 10))}</span>
@@ -60,7 +62,7 @@ function FeedEntry({ e, onOpen }) {
             <UserRound className="size-3" aria-hidden />
             {e.agent}
           </span>
-          <span>{e.type === "call" ? "called" : e.type === "discussion" ? "updated the discussion with" : "changed the status of"}</span>
+          <span>{{ call: "called", discussion: "updated the discussion with", edit: "edited", created: "created the lead" }[e.type] ?? "changed the status of"}</span>
           {timeLabel(e.at) && <span className="ml-auto tabular">{timeLabel(e.at)}</span>}
         </p>
         <button type="button" onClick={() => onOpen(e.leadId)} className="group mt-0.5 flex w-full items-center gap-1 text-left" title="Show this lead's timeline">
@@ -83,8 +85,8 @@ function FeedEntry({ e, onOpen }) {
           {e.durationSec > 0 && <span className="text-xs text-ink-muted">{Math.round(e.durationSec / 60) || 1} min</span>}
         </div>
         {e.note && (
-          <p className={cn("mt-1.5 text-sm break-words whitespace-pre-line", e.type === "status" ? "text-ink-muted" : "text-ink-soft")}>
-            {e.type !== "status" && <span className="font-medium text-ink">Discussion: </span>}
+          <p className={cn("mt-1.5 text-sm break-words whitespace-pre-line", e.type === "call" || e.type === "discussion" ? "text-ink-soft" : "text-ink-muted")}>
+            {(e.type === "call" || e.type === "discussion") && <span className="font-medium text-ink">Discussion: </span>}
             {e.note}
           </p>
         )}
@@ -97,7 +99,6 @@ function FeedEntry({ e, onOpen }) {
 
 /** from / to: the page's dates (global date), "YYYY-MM-DD"; empty means today. */
 export function CrmActivityFeed({ from = "", to = "", className }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [range, setRange] = useState(() => ({ from: from || todayIst(), to: to || from || todayIst() }));
@@ -105,14 +106,8 @@ export function CrmActivityFeed({ from = "", to = "", className }) {
   const [showStatus, setShowStatus] = useState(true);
   const [state, setState] = useState({ loading: true, data: null, error: "", at: "" });
   const [agentList, setAgentList] = useState([]);
-  // the lead shown in the panel: clicked here, or opened in the sheet (?profile=<id>)
-  const profileId = searchParams.get("profile") ?? "";
-  const [leadId, setLeadId] = useState(profileId);
-  const [seenProfile, setSeenProfile] = useState(profileId);
-  if (profileId !== seenProfile) {
-    setSeenProfile(profileId);
-    if (profileId) setLeadId(profileId);
-  }
+  // the lead shown in the panel (?lead=<id>): a lead clicked in the sheet or in this feed
+  const leadId = /^\d+$/.test(searchParams.get("lead") ?? "") ? searchParams.get("lead") : "";
 
   const load = useCallback(async () => {
     setState((s) => ({ ...s, loading: true }));
@@ -137,12 +132,16 @@ export function CrmActivityFeed({ from = "", to = "", className }) {
     };
   }, [load]);
 
-  const openLead = (id) => setLeadId(String(id));
-  const openProfile = (id) => {
-    const next = new URLSearchParams(searchParams.toString());
-    next.set("profile", String(id));
-    router.replace(`${pathname}?${next}`, { scroll: false });
+  const setParam = (key, value, push) => {
+    const next = new URLSearchParams(window.location.search);
+    if (value) next.set(key, String(value));
+    else next.delete(key);
+    const qs = next.toString();
+    window.history[push ? "pushState" : "replaceState"](null, "", `${pathname}${qs ? `?${qs}` : ""}`);
   };
+  const openLead = (id) => setParam("lead", id, true);
+  const closeLead = () => setParam("lead", "", false);
+  const openProfile = (id) => setParam("profile", id, true);
 
   const entries = useMemo(() => (state.data?.entries ?? []).filter((e) => showStatus || e.type !== "status"), [state.data, showStatus]);
   const days = [];
@@ -159,10 +158,21 @@ export function CrmActivityFeed({ from = "", to = "", className }) {
 
   const shell = cn("flex min-h-0 flex-col rounded-xl border border-line bg-surface-muted/40 xl:sticky xl:top-4 xl:max-h-[calc(100vh-6rem)]", className);
   if (leadId) {
+    // wide screens: in the right column; narrower ones: a drawer from the right, over the sheet
     return (
-      <aside className={shell} aria-label="Lead timeline">
-        <CrmLeadPanel key={leadId} leadId={leadId} onBack={() => setLeadId("")} onOpenProfile={openProfile} />
-      </aside>
+      <>
+        <button type="button" aria-label="Close lead timeline" onClick={closeLead} className="fixed inset-0 z-40 bg-black/30 xl:hidden" />
+        <aside
+          className={cn(
+            "flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface xl:sticky xl:top-4 xl:max-h-[calc(100vh-6rem)]",
+            "max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-50 max-xl:w-[26rem] max-xl:max-w-full max-xl:rounded-none max-xl:shadow-2xl",
+            className,
+          )}
+          aria-label="Lead timeline"
+        >
+          <CrmLeadPanel key={leadId} leadId={leadId} onBack={closeLead} onOpenProfile={openProfile} />
+        </aside>
+      </>
     );
   }
 
