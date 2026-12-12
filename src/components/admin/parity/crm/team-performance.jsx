@@ -10,6 +10,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/form";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { readGlobalDate } from "@/lib/global-date";
 import { Notice, ProgressBar } from "@/components/ui/page";
 import { formatDate, formatINR, formatNumber } from "@/lib/format";
 import { agentPerformanceAction, salesByLeadsAction } from "@/lib/actions/admin/parity/crm";
@@ -126,7 +127,8 @@ function AgentDialog({ agentId, onClose }) {
 
 /** get_sales_by_leads_modal_data.php: per-agent lead revenue, total (optionally dated) or today. */
 function SalesByLeadsDialog({ type, onClose }) {
-  const [range, setRange] = useState({ from: "", to: "" });
+  // opens on the global date (top bar) for the dated "total" view; mounted only when opened, so no SSR mismatch
+  const [range, setRange] = useState(() => (type === "total" ? readGlobalDate() : null) ?? { from: "", to: "" });
   const [state, setState] = useState({ loading: true, result: null });
   useEffect(() => {
     if (type === "total" && Boolean(range.from) !== Boolean(range.to)) return undefined;

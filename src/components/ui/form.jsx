@@ -10,8 +10,12 @@ import { cn } from "@/lib/utils";
 const controlBase =
   "w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 text-field text-ink placeholder:text-ink-muted transition-colors hover:border-ink-muted focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 disabled:bg-surface-muted disabled:text-ink-muted aria-invalid:border-danger aria-invalid:ring-danger/15";
 
+// Date boxes: cap the year at 4 digits (without a max, the browser lets it run to 6).
+const DATE_MAX = { date: "9999-12-31", "datetime-local": "9999-12-31T23:59", month: "9999-12" };
+
 export function Input({ className, ...props }) {
-  return <input className={cn(controlBase, "h-9", className)} {...props} />;
+  const max = props.max ?? DATE_MAX[props.type];
+  return <input className={cn(controlBase, "h-9", className)} {...props} max={max} />;
 }
 
 export function Textarea({ className, rows = 3, ...props }) {

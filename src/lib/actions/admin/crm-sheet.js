@@ -2,10 +2,28 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentAdmin } from "@/lib/auth/session";
-import { deleteLeadImage, syncAisensy, uploadLeadImage } from "@/lib/services/admin/crm-sheet";
+import { crmActivity, deleteLeadImage, syncAisensy, uploadLeadImage } from "@/lib/services/admin/crm-sheet";
 import { getLeadEditForm, getLeadProfile, saveLeadEditForm } from "@/lib/services/admin/pipeline";
 
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Activity feed of the lead sheet (right side panel), reloaded by the panel every minute. */
+export async function crmActivityAction({ from, to, agentId } = {}) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  try {
+    const data = await crmActivity(user, {
+      from: DAY.test(from ?? "") ? from : undefined,
+      to: DAY.test(to ?? "") ? to : undefined,
+      agentId: Number(agentId) > 0 ? Number(agentId) : undefined,
+    });
+    return data ? { ok: true, data } : { ok: false, message: "Activity is not available for your role." };
+  } catch {
+    return { ok: false, message: "Could not load the activity. Try again." };
+  }
+}
 
 export async function syncAisensyAction() {
   const user = await getCurrentAdmin();

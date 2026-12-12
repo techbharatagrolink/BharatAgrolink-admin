@@ -26,9 +26,9 @@ export default async function OrdersDashboardPage({ searchParams }) {
   const { user, allowed } = await checkPermission("dashboard.orders");
   if (!allowed) return (<><PageHeader title="Order Management Dashboard" /><PermissionDenied module="the order dashboard" /></>);
   const sp = (await searchParams) ?? {};
-  const { range } = sp;
+  const { range, from, to } = sp;
   const [result, rzp] = await Promise.all([
-    getOrdersDashboard(range, user).then((data) => ({ data }), (error) => ({ error })),
+    getOrdersDashboard({ range, from, to }, user).then((data) => ({ data }), (error) => ({ error })),
     loadRazorpay(user, sp),
   ]);
   if (result.error) return (<><PageHeader title="Order Management Dashboard" /><ApiUnavailable error={result.error} what="the order dashboard" /></>);
@@ -38,7 +38,7 @@ export default async function OrdersDashboardPage({ searchParams }) {
       <PageHeader
         title="Order Management Dashboard"
         description="Order volume, fulfilment funnel and payment mix. Statuses are tracked per order line (vendor invoice)."
-        actions={<RangeSwitch pathname="/admin/dashboards/orders" ranges={RANGES} active={d.period.value} />}
+        actions={<RangeSwitch pathname="/admin/dashboards/orders" ranges={RANGES} active={d.period.value} label={d.period.label} />}
       />
       <StatGrid className="xl:grid-cols-6">
         <StatCard label="Orders" value={formatNumber(d.stats.orders)} href="/admin/orders" />

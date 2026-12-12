@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { GLOBAL_DATE_COOKIE, globalDateRedirect } from "@/lib/global-date";
 
 const SESSION_COOKIE = "ba_admin_session";
 
@@ -21,6 +22,10 @@ export function proxy(request) {
     url.search = pathname !== "/admin" && pathname !== "/admin/dashboard" ? `?next=${encodeURIComponent(pathname + search)}` : "";
     return NextResponse.redirect(url);
   }
+
+  // the global date (top bar): open date-filtered pages on the remembered range
+  const dated = globalDateRedirect(request, request.cookies.get(GLOBAL_DATE_COOKIE)?.value);
+  if (dated) return NextResponse.redirect(dated);
 
   return NextResponse.next();
 }

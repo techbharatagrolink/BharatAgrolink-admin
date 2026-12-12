@@ -31,7 +31,10 @@ export function razorpayParams(sp = {}) {
     const v = sp[`rzp_${k}`];
     return (Array.isArray(v) ? v[0] : v) ?? "";
   };
-  return { from: one("from"), to: one("to"), status: one("status"), method: one("method"), q: one("q"), page: one("page") };
+  // its own dates win; otherwise the page's from / to (the global date in the top bar)
+  const plain = (k) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]) ?? "";
+  const own = one("from") || one("to");
+  return { from: own ? one("from") : plain("from"), to: own ? one("to") : plain("to"), status: one("status"), method: one("method"), q: one("q"), page: one("page") };
 }
 
 function hrefFor(path, filters, page) {

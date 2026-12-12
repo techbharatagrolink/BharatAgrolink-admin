@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { GlobalDate } from "@/components/admin/shell/global-date";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -607,6 +608,7 @@ export function Header({ user, navigation = [], notifications, badges = {}, rail
           <button type="button" onClick={openSearch} className="flex size-9 items-center justify-center rounded-md text-ink-soft hover:bg-neutral-bg hover:text-ink sm:hidden" aria-label="Search">
             <Search className="size-[18px]" aria-hidden />
           </button>
+          <GlobalDate className="mr-1 hidden w-56 md:block" />
           <QuickCreate navigation={navigation} badges={badges} />
           <Notifications items={notifications} />
           <Help />
@@ -616,6 +618,7 @@ export function Header({ user, navigation = [], notifications, badges = {}, rail
       </div>
       <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2 sm:px-5 lg:hidden">
         <Breadcrumbs navigation={navigation} />
+        <GlobalDate className="w-44 shrink-0 md:hidden" />
       </div>
       <RouteProgress />
     </header>

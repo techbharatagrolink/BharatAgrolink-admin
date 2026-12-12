@@ -14,8 +14,8 @@ export const metadata = { title: "Finance & Payout Dashboard" };
 export default async function FinanceDashboardPage({ searchParams }) {
   const { user, allowed } = await checkPermission("dashboard.finance");
   if (!allowed) return (<><PageHeader title="Finance & Payout Dashboard" /><PermissionDenied module="the finance dashboard" /></>);
-  const { range } = await searchParams;
-  const result = await getFinanceDashboard(range, user).then((data) => ({ data }), (error) => ({ error }));
+  const { range, from, to } = (await searchParams) ?? {};
+  const result = await getFinanceDashboard({ range, from, to }, user).then((data) => ({ data }), (error) => ({ error }));
   if (result.error) return (<><PageHeader title="Finance & Payout Dashboard" /><ApiUnavailable error={result.error} what="the finance dashboard" /></>);
   const d = result.data;
   const s = d.stats;
@@ -24,7 +24,7 @@ export default async function FinanceDashboardPage({ searchParams }) {
       <PageHeader
         title="Finance & Payout Dashboard"
         description="Delivered revenue, platform commission, tax and payout liabilities. Values come from server-side finance calculations."
-        actions={<RangeSwitch pathname="/admin/dashboards/finance" ranges={RANGES} active={d.period.value} />}
+        actions={<RangeSwitch pathname="/admin/dashboards/finance" ranges={RANGES} active={d.period.value} label={d.period.label} />}
       />
       <StatGrid>
         <StatCard label="Delivered gross (incl. GST)" value={formatINR(s.gross, { compact: true })} />

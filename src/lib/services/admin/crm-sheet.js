@@ -16,6 +16,15 @@ export function mySalesTarget(user) {
   return read(user, "admin/crm/my-target");
 }
 
+/** Lead sheet activity feed: which agent contacted which customer, status, last discussion (from/to "YYYY-MM-DD", agentId). */
+export function crmActivity(user, { from, to, agentId } = {}) {
+  const q = new URLSearchParams();
+  if (from) q.set("from", from);
+  if (to) q.set("to", to);
+  if (agentId) q.set("agentId", String(agentId));
+  return read(user, `admin/crm/activity${q.size ? `?${q}` : ""}`);
+}
+
 export function leadChat(id, user) {
   return read(user, `admin/crm/leads/${encodeURIComponent(id)}/chat`);
 }
