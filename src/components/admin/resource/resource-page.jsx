@@ -20,7 +20,7 @@ function tabHref(pathname, searchParams, field, value) {
 }
 
 /** Server component rendering any registry resource with permission checks. */
-export async function ResourcePage({ resourceKey, pathname, searchParams, actions, children }) {
+export async function ResourcePage({ resourceKey, pathname, searchParams, actions, children, aside }) {
   const resource = getResource(resourceKey);
   const { user, allowed } = await checkPermission(resource.permission, "view");
   if (!allowed) {
@@ -73,11 +73,10 @@ export async function ResourcePage({ resourceKey, pathname, searchParams, action
       </>
     ) : null;
 
-  return (
+  const bulkActions = await withReasonOptions(permitted(resource.bulkActions), user);
+  const optionSets = await resolveFormOptions(resource, user);
+  const table = (
     <>
-      <PageHeader title={resource.title} description={resource.description} actions={headerActions} />
-      {data.unavailable ? <Notice tone="warning">{data.unavailable}</Notice> : null}
-      {typeof children === "function" ? children(data) : children}
       {tabs && <LinkTabs tabs={tabs} active={activeTab} />}
       <ResourceTable
         resourceKey={resourceKey}
@@ -97,9 +96,25 @@ export async function ResourcePage({ resourceKey, pathname, searchParams, action
         data={tableData}
         canAdd={Boolean(resource.form) && can(user, resource.permission, "add") && !resource.noAdd}
         rowActions={[...viewAction, ...rowActions]}
-        bulkActions={await withReasonOptions(permitted(resource.bulkActions), user)}
-        optionSets={await resolveFormOptions(resource, user)}
+        bulkActions={bulkActions}
+        optionSets={optionSets}
       />
+    </>
+  );
+
+  return (
+    <>
+      <PageHeader title={resource.title} description={resource.description} actions={headerActions} />
+      {data.unavailable ? <Notice tone="warning">{data.unavailable}</Notice> : null}
+      {typeof children === "function" ? children(data) : children}
+      {aside ? (
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="min-w-0 space-y-4">{table}</div>
+          {aside}
+        </div>
+      ) : (
+        table
+      )}
     </>
   );
 }

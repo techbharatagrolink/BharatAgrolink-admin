@@ -6,9 +6,16 @@ import { ColumnsButton } from "@/components/data-table/columns-button";
 import { exportMatrix, plainValue, textOf } from "@/lib/csv";
 import { CardsQuickView } from "@/components/data-table/record/cards-quick-view";
 
-export function RangeSwitch({ pathname, ranges, active }) {
+/** Preset buttons; when the page shows a custom range (the global date in the top bar), `label` is shown as the active one. */
+export function RangeSwitch({ pathname, ranges, active, label }) {
+  const custom = active && !ranges.some((r) => r.value === active);
   return (
-    <nav aria-label="Date range" className="inline-flex rounded-lg border border-line bg-surface p-0.5">
+    <nav aria-label="Date range" className="inline-flex flex-wrap rounded-lg border border-line bg-surface p-0.5">
+      {custom && label && (
+        <span aria-current="true" title="Set by the date in the top bar" className="rounded-md bg-brand-600 px-2.5 py-2.5 text-small font-medium whitespace-nowrap text-brand-fg sm:py-1">
+          {label}
+        </span>
+      )}
       {ranges.map((r) => (
         <Link
           key={r.value}

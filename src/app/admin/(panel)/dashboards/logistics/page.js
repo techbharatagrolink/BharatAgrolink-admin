@@ -12,8 +12,8 @@ export const metadata = { title: "Logistics & Operations Dashboard" };
 export default async function LogisticsDashboardPage({ searchParams }) {
   const { user, allowed } = await checkPermission("dashboard.logistics");
   if (!allowed) return (<><PageHeader title="Logistics & Operations Dashboard" /><PermissionDenied module="the logistics dashboard" /></>);
-  const { range } = await searchParams;
-  const result = await getLogisticsDashboard(range, user).then((data) => ({ data }), (error) => ({ error }));
+  const { range, from, to } = (await searchParams) ?? {};
+  const result = await getLogisticsDashboard({ range, from, to }, user).then((data) => ({ data }), (error) => ({ error }));
   if (result.error) return (<><PageHeader title="Logistics & Operations Dashboard" /><ApiUnavailable error={result.error} what="the logistics dashboard" /></>);
   const d = result.data;
   return (
@@ -21,7 +21,7 @@ export default async function LogisticsDashboardPage({ searchParams }) {
       <PageHeader
         title="Logistics & Operations Dashboard"
         description="Shipping queue, courier performance, NDR and RTO across NimbusPost, Shiprocket and Delhivery."
-        actions={<RangeSwitch pathname="/admin/dashboards/logistics" ranges={RANGES} active={d.period.value} />}
+        actions={<RangeSwitch pathname="/admin/dashboards/logistics" ranges={RANGES} active={d.period.value} label={d.period.label} />}
       />
       <StatGrid className="xl:grid-cols-6">
         <StatCard label="Ready to ship" value={formatNumber(d.stats.readyToShip)} tone="warning" href="/admin/shipping" />

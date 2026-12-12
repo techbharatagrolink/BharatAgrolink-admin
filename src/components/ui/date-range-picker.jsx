@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { DateField } from "@/components/ui/date-field";
+import { useRef, useState } from "react";
 import { CalendarRange, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Popover } from "./popover";
@@ -83,6 +84,64 @@ export function describeRange(from, to) {
   return `${fmtDay(from)} – ${fmtDay(to)}`;
 }
 
+const MONTH_INDEX = Object.fromEntries(MONTHS.map((m, i) => [m.toLowerCase(), i]));
+const validDay = (y, m, d) => {
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return y >= 2000 && y <= 2100 && t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+};
+const ymdOf = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+const fullYear = (y) => (y < 100 ? 2000 + y : y);
+
+/** One typed date or period -> { from, to } (whole month / year for "Dec 2026" / "2026"), or null. Days are D-M-Y. */
+function parseTypedPart(raw) {
+  const t = raw.trim().toLowerCase().replace(/,/g, " ").replace(/\s+/g, " ");
+  let m;
+  if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) {
+    const [y, mo, d] = [+m[1], +m[2], +m[3]];
+    return validDay(y, mo, d) ? { from: ymdOf(y, mo, d), to: ymdOf(y, mo, d) } : null;
+  }
+  if ((m = t.match(/^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{2}|\d{4})$/))) {
+    const [d, mo, y] = [+m[1], +m[2], fullYear(+m[3])];
+    return validDay(y, mo, d) ? { from: ymdOf(y, mo, d), to: ymdOf(y, mo, d) } : null;
+  }
+  if ((m = t.match(/^(\d{1,2})[ -]?([a-z]{3})[a-z]*[ -]?(\d{2}|\d{4})$/)) && m[2] in MONTH_INDEX) {
+    const [d, mo, y] = [+m[1], MONTH_INDEX[m[2]] + 1, fullYear(+m[3])];
+    return validDay(y, mo, d) ? { from: ymdOf(y, mo, d), to: ymdOf(y, mo, d) } : null;
+  }
+  if ((m = t.match(/^([a-z]{3})[a-z]*[ -]?(\d{4})$/)) && m[1] in MONTH_INDEX) {
+    const [mo, y] = [MONTH_INDEX[m[1]], +m[2]];
+    return { from: monthStart(y, mo), to: monthEnd(y, mo) };
+  }
+  if ((m = t.match(/^(\d{1,2})[-/.](\d{4})$/)) && +m[1] >= 1 && +m[1] <= 12) {
+    return { from: monthStart(+m[2], +m[1] - 1), to: monthEnd(+m[2], +m[1] - 1) };
+  }
+  if ((m = t.match(/^(\d{4})$/)) && +m[1] >= 2000 && +m[1] <= 2100) return { from: `${m[1]}-01-01`, to: `${m[1]}-12-31` };
+  return null;
+}
+
+/**
+ * Typed text -> { from, to } or null. One date selects that day ("12-12-2026", "12/12/26", "12 Dec 2026",
+ * "2026-12-12"); two make a range ("01-12-2026 to 12-12-2026", "1 Dec 2026 – 12 Dec 2026"); "Dec 2026" and
+ * "2026" select the month / year. "today" and "yesterday" work too.
+ */
+export function parseTypedRange(text) {
+  const t = String(text ?? "").trim();
+  if (!t) return null;
+  const today = todayIst();
+  if (/^today$/i.test(t)) return { from: today, to: today };
+  if (/^yesterday$/i.test(t)) {
+    const y = new Date(Date.parse(`${today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+    return { from: y, to: y };
+  }
+  const pieces = t.split(/\s+(?:to|till|until)\s+|\s*[–—]\s*|\s+-\s+/i).filter(Boolean);
+  if (pieces.length === 1) return parseTypedPart(pieces[0]);
+  if (pieces.length !== 2) return null;
+  const a = parseTypedPart(pieces[0]);
+  const b = parseTypedPart(pieces[1]);
+  if (!a || !b) return null;
+  return a.from <= b.to ? { from: a.from, to: b.to } : { from: b.from, to: a.to };
+}
+
 /** Which tab fits a range when the picker opens. */
 function modeOf(from, to) {
   if (!from || !to) return "date";
@@ -120,11 +179,14 @@ export function DateRangePicker({
   const from = controlled ? fromProp || "" : own.from;
   const to = controlled ? toProp || "" : own.to;
 
+  const [typing, setTyping] = useState(null); // text being typed in the box; null shows the applied range
+  const [typedError, setTypedError] = useState(false);
   const [mode, setMode] = useState("date");
   const [draft, setDraft] = useState({ from: "", to: "" });
   const [picking, setPicking] = useState(null); // month / year grid: first click of a span, waiting for the second
   const [viewYear, setViewYear] = useState(() => parts(todayIst())[0]);
   const quick = presets ?? defaultDatePresets();
+  const applyRef = useRef(null);
 
   const commit = (next) => {
     if (controlled) onChange(next);
@@ -139,7 +201,9 @@ export function DateRangePicker({
     setViewYear(parts(from || todayIst())[0]);
   };
 
-  const draftError = draft.from && draft.to && draft.to < draft.from ? "End is before start." : (draft.from && !draft.to) || (!draft.from && draft.to) ? "Choose both dates." : null;
+  // one date filled selects that single day
+  const draftRange = draft.from && !draft.to ? { from: draft.from, to: draft.from } : !draft.from && draft.to ? { from: draft.to, to: draft.to } : draft;
+  const draftError = draftRange.from && draftRange.to && draftRange.to < draftRange.from ? "End is before start." : null;
 
   // Month / year grids: first click picks a single month (year); a second click extends it into a span.
   const pickMonth = (y, m) => {
@@ -178,30 +242,98 @@ export function DateRangePicker({
         label={label}
         className={cn("min-w-0", className)}
         panelClassName="w-[22rem]"
-        trigger={({ toggle, props }) => (
-          <div className={cn("relative flex w-full min-w-0 items-center rounded-lg border border-line-strong bg-surface text-sm focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-600/20", height)}>
-            <button
-              type="button"
-              {...props}
-              onClick={(event) => {
-                prepare();
-                toggle(event);
-              }}
-              title={text || placeholder}
-              className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg pr-2 pl-2.5 text-left focus:outline-none"
+        trigger={({ toggle, props }) => {
+          const applyTyped = () => {
+            if (typing == null) return true;
+            const value = typing.trim();
+            if (!value) {
+              setTyping(null);
+              setTypedError(false);
+              if (from || to) commit({ from: "", to: "", preset: "" });
+              return true;
+            }
+            const range = parseTypedRange(value);
+            if (!range) {
+              setTypedError(true);
+              return false;
+            }
+            setTyping(null);
+            setTypedError(false);
+            if (range.from !== from || range.to !== to) commit({ ...range, preset: "custom" });
+            return true;
+          };
+          return (
+            <div
+              className={cn(
+                "relative flex w-full min-w-0 items-center rounded-lg border bg-surface text-sm focus-within:ring-2",
+                typedError ? "border-danger-ink focus-within:ring-danger-ink/20" : "border-line-strong focus-within:border-brand-600 focus-within:ring-brand-600/20",
+                height,
+              )}
             >
-              <CalendarRange className="size-4 shrink-0 text-ink-muted" aria-hidden />
-              <span className={cn("truncate", text ? "text-ink" : "text-ink-muted")}>{text || placeholder}</span>
-            </button>
+              <button
+                type="button"
+                {...props}
+                onClick={(event) => {
+                  prepare();
+                  toggle(event);
+                }}
+                title="Open calendar"
+                className="flex h-full shrink-0 items-center rounded-l-lg pr-1 pl-2.5 text-ink-muted hover:text-brand-700 focus:outline-none"
+              >
+                <CalendarRange className="size-4" aria-hidden />
+              </button>
+              <input
+                type="text"
+                inputMode="text"
+                aria-label={label}
+                aria-invalid={typedError || undefined}
+                value={typing ?? text}
+                placeholder={placeholder}
+                title={typedError ? "Type a date like 12-12-2026, or a range like 01-12-2026 to 12-12-2026" : text || "Type a date (12-12-2026) or range (01-12-2026 to 12-12-2026), then Enter"}
+                onFocus={(e) => {
+                  setTyping(text);
+                  requestAnimationFrame(() => e.target.select());
+                }}
+                onChange={(e) => {
+                  setTyping(e.target.value);
+                  setTypedError(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (applyTyped()) e.currentTarget.blur();
+                  } else if (e.key === "Escape") {
+                    setTyping(null);
+                    setTypedError(false);
+                    e.currentTarget.blur();
+                  }
+                }}
+                onBlur={() => {
+                  if (!applyTyped()) return;
+                  setTyping(null);
+                }}
+                className={cn("h-full min-w-0 flex-1 bg-transparent pr-2 text-left focus:outline-none", text || typing ? "text-ink" : "text-ink-muted", "placeholder:text-ink-muted")}
+              />
             {clearable && (from || to) && (
-              <button type="button" onClick={() => commit({ from: "", to: "", preset: "" })} className="mr-1.5 shrink-0 rounded p-1 text-ink-muted hover:bg-surface-muted hover:text-ink" aria-label={`Clear ${label.toLowerCase()}`}>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setTyping(null); setTypedError(false); commit({ from: "", to: "", preset: "" }); }} className="mr-1.5 shrink-0 rounded p-1 text-ink-muted hover:bg-surface-muted hover:text-ink" aria-label={`Clear ${label.toLowerCase()}`}>
                 <X className="size-3.5" />
               </button>
             )}
-          </div>
-        )}
+            </div>
+          );
+        }}
       >
-        <div className="space-y-3 p-3 text-sm">
+        <div
+          className="space-y-3 p-3 text-sm"
+          onKeyDown={(e) => {
+            // Enter in the From / To box applies the dates (as the Apply button), when what is typed is a whole date.
+            if (e.key !== "Enter" || e.target.tagName !== "INPUT" || e.target.type !== "text") return;
+            e.preventDefault();
+            const typed = e.target.value.trim();
+            if (e.target.getAttribute("aria-invalid") === "true" || (typed && typed.length !== 10)) return;
+            applyRef.current?.click();
+          }}
+        >
           {/* Quick picks apply at once (a screen with its own preset buttons passes presets={[]}). */}
           <div className={cn("flex flex-wrap gap-1.5", quick.length === 0 && "hidden")}>
             {quick.map((p) => (
@@ -246,23 +378,11 @@ export function DateRangePicker({
             <div className="grid grid-cols-2 gap-2">
               <label className="space-y-1 text-xs text-ink-muted">
                 From
-                <input
-                  type="date"
-                  value={draft.from}
-                  max={draft.to || undefined}
-                  onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))}
-                  className="h-9 w-full rounded-lg border border-line-strong bg-surface px-2 text-sm text-ink focus:border-brand-600 focus:outline-none"
-                />
+                <DateField aria-label="From date" value={draft.from} max={draft.to || undefined} onChange={(v) => setDraft((d) => ({ ...d, from: v }))} />
               </label>
               <label className="space-y-1 text-xs text-ink-muted">
                 To
-                <input
-                  type="date"
-                  value={draft.to}
-                  min={draft.from || undefined}
-                  onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))}
-                  className="h-9 w-full rounded-lg border border-line-strong bg-surface px-2 text-sm text-ink focus:border-brand-600 focus:outline-none"
-                />
+                <DateField aria-label="To date" value={draft.to} min={draft.from || undefined} onChange={(v) => setDraft((d) => ({ ...d, to: v }))} />
               </label>
             </div>
           )}
@@ -325,7 +445,7 @@ export function DateRangePicker({
 
           <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
             <span className="min-w-0 truncate text-xs text-ink-muted" aria-live="polite">
-              {draftError ? <span className="text-danger-ink">{draftError}</span> : describeRange(draft.from, draft.to) || "No dates chosen"}
+              {draftError ? <span className="text-danger-ink">{draftError}</span> : describeRange(draftRange.from, draftRange.to) || "No dates chosen"}
             </span>
             <div className="flex shrink-0 gap-1.5">
               {clearable && (
@@ -334,10 +454,11 @@ export function DateRangePicker({
                 </button>
               )}
               <button
+                ref={applyRef}
                 type="button"
                 data-close={draftError ? undefined : true}
                 disabled={Boolean(draftError)}
-                onClick={() => !draftError && commit({ from: draft.from, to: draft.to, preset: "custom" })}
+                onClick={() => !draftError && commit({ from: draftRange.from, to: draftRange.to, preset: "custom" })}
                 className="rounded-md bg-brand-600 px-3 py-1.5 text-small font-semibold text-brand-fg hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {applyLabel}
