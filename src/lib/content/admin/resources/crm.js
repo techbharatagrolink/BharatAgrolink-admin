@@ -35,8 +35,8 @@ export const crmResources = {
     rowHref: "/admin/crm/leads/{id}",
     exportable: true,
     columns: [
-      { key: "code", label: "Lead ID", type: "mono", sub: "id" },
-      { key: "createdAt", label: "Date", type: "datetime", sortable: true },
+      { key: "code", label: "Lead ID", type: "mono" },
+      { key: "createdAt", label: "Create Date", type: "datetime", sortable: true },
       { key: "cameBack", label: "Came back", type: "badge", titleKey: "cameBackBasis", tones: { "Came back": "warning" } },
       { key: "lastActiveAt", label: "Last on site", type: "datetime", sortable: true },
       { key: "name", label: "Customer", width: 180 },
