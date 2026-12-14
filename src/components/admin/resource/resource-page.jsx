@@ -32,10 +32,17 @@ export async function ResourcePage({ resourceKey, pathname, searchParams, action
     );
   }
 
-  const data = await listResource(resourceKey, searchParams, user);
   // `capability` = a B2B capability the API also checks (derived from the role's menu grants).
   const permitted = (list = []) =>
     list.filter((a) => can(user, resource.permission, a.permission ?? "edit") && (!a.adminOnly || user.role?.superAdmin) && (!a.capability || user.role.superAdmin || user.b2b?.capabilities?.includes(a.capability)));
+  // the list, action reasons, filter options and form options all load at the same time (they ran one after another)
+  const [data, rowActions, resolvedFilters, bulkActions, optionSets] = await Promise.all([
+    listResource(resourceKey, searchParams, user),
+    withReasonOptions(permitted(resource.rowActions), user),
+    resolveFilterOptions(resource, user),
+    withReasonOptions(permitted(resource.bulkActions), user),
+    resolveFormOptions(resource, user),
+  ]);
   const tabField = resource.tabs?.field;
   const activeTab = tabField ? (Array.isArray(searchParams[tabField]) ? searchParams[tabField][0] : searchParams[tabField]) || "" : "";
   const tabs = tabField
@@ -51,11 +58,9 @@ export async function ResourcePage({ resourceKey, pathname, searchParams, action
     : null;
 
   const tableData = { rows: data.rows, total: data.total, page: data.page, pageSize: data.pageSize, pageCount: data.pageCount };
-  const rowActions = await withReasonOptions(permitted(resource.rowActions), user);
   // The row already opens its detail page via rowHref (first column); mirror that as an explicit
   // "View" action too, since some rows hide/truncate that column or users expect it in the menu.
   const viewAction = resource.rowHref && !rowActions.some((a) => a.href === resource.rowHref) ? [{ id: "view", label: "View", href: resource.rowHref }] : [];
-  const resolvedFilters = await resolveFilterOptions(resource, user);
   const links = (resource.headerActions ?? []).filter((a) => can(user, a.permission ?? resource.permission, a.action ?? "view"));
   const headerActions =
     actions || links.length ? (
@@ -73,8 +78,6 @@ export async function ResourcePage({ resourceKey, pathname, searchParams, action
       </>
     ) : null;
 
-  const bulkActions = await withReasonOptions(permitted(resource.bulkActions), user);
-  const optionSets = await resolveFormOptions(resource, user);
   const table = (
     <>
       {tabs && <LinkTabs tabs={tabs} active={activeTab} />}
@@ -86,6 +89,7 @@ export async function ResourcePage({ resourceKey, pathname, searchParams, action
           filters: resolvedFilters,
           search: resource.search,
           searchFields: resource.searchFields,
+          resetKeys: tabField ? [tabField] : [],
           dateRange: resource.dateRange,
           columnFilters: resource.columnFilters,
           rowHref: resource.rowHref,

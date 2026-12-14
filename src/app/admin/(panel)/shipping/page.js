@@ -13,6 +13,7 @@ import { ShiprocketFilters } from "@/components/admin/shipping/shiprocket-filter
 import { ShiprocketOrdersTable } from "@/components/admin/shipping/shiprocket-orders-table";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 
+import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
 export const metadata = { title: "Shipments" };
 
 const LIMIT = 25;
@@ -65,6 +66,7 @@ export default async function ShipmentsPage({ searchParams }) {
           <ShiprocketFilters values={{ q, ...sr, from: dateFrom, to: dateTo }} statuses={result.ok ? result.data.statuses : []} />
         ) : (
           <form className="grid grid-cols-2 items-end gap-2 border-b border-line px-4 py-3 sm:flex sm:flex-wrap" action="/admin/shipping">
+            <ResetFiltersOnReload keys={["q", "page"]} />
             <input type="hidden" name="tab" value={tab} />
             <label className="col-span-2 min-w-0 space-y-1 text-xs text-ink-muted sm:min-w-56 sm:flex-1">
               Search

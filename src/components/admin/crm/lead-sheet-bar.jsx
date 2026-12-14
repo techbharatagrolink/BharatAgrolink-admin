@@ -5,14 +5,27 @@ import { useRouter } from "next/navigation";
 import { formatINR } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { syncAisensyAction } from "@/lib/actions/admin/crm-sheet";
 
 function money(value) {
   return formatINR(Number(value) || 0);
 }
 
-/** crm_leads.php: daily target card, plus the AiSensy sync the page runs on load. */
-export function LeadSheetBar({ target, canSync = true }) {
+// the automatic sync runs at most once in this many ms per browser tab (it ran on every visit of the sheet)
+const AUTO_SYNC_GAP = 5 * 60_000;
+const SYNC_STAMP = "ba_aisensy_sync_at";
+
+/** AiSensy sync through its route handler (not a server action, so it never holds up the page's other loads). */
+async function runSync() {
+  try {
+    const res = await fetch("/admin/crm/leads/aisensy-sync", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    return await res.json();
+  } catch {
+    return { ok: false, message: "AiSensy sync failed. Check your connection." };
+  }
+}
+
+/** The AiSensy sync the sheet runs when it opens (once per 5 minutes). Rendered once by the page. */
+export function AisensyAutoSync({ canSync = true }) {
   const router = useRouter();
   const { notify } = useToast();
   const started = useRef(false);
@@ -20,14 +33,26 @@ export function LeadSheetBar({ target, canSync = true }) {
   useEffect(() => {
     if (started.current || !canSync) return;
     started.current = true;
-    syncAisensyAction().then((result) => {
+    try {
+      const last = Number(sessionStorage.getItem(SYNC_STAMP) || 0);
+      if (Date.now() - last < AUTO_SYNC_GAP) return;
+      sessionStorage.setItem(SYNC_STAMP, String(Date.now()));
+    } catch {}
+    runSync().then((result) => {
       const changed = (result?.created || 0) + (result?.updated || 0);
       if (result?.ok && changed > 0) {
         notify({ message: `AiSensy sync: ${result.created || 0} new, ${result.updated || 0} updated.`, tone: "success" });
         router.refresh();
       }
-    }).catch(() => {});
+    });
   }, [notify, router, canSync]);
+  return null;
+}
+
+/** crm_leads.php: daily target card. */
+export function LeadSheetBar({ target, canSync = true }) {
+  const router = useRouter();
+  const { notify } = useToast();
 
   if (!target) return null;
   const pct = Math.min(100, Number(target.progressPct) || 0);
@@ -42,7 +67,7 @@ export function LeadSheetBar({ target, canSync = true }) {
         <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-2">
           <span className="rounded-lg bg-surface px-3 py-1.5 text-xs font-semibold text-ink max-sm:text-center">Monthly Goal: {money(target.monthlyTarget)}</span>
           <span className="rounded-lg bg-surface px-3 py-1.5 text-xs font-semibold text-ink max-sm:text-center">Weekly Goal: {money(target.weeklyGoal)}</span>
-          {canSync ? <Button size="sm" variant="secondary" className="max-sm:col-span-2 max-sm:h-9" onClick={() => syncAisensyAction().then((result) => {
+          {canSync ? <Button size="sm" variant="secondary" className="max-sm:col-span-2 max-sm:h-9" onClick={() => runSync().then((result) => {
             if (!result?.ok) notify({ message: result?.message || "AiSensy sync failed.", tone: "error" });
             else {
               notify({ message: result.allowed === false ? "AiSensy sync runs for admins and managers." : `Synced. ${result.created || 0} new, ${result.updated || 0} updated.`, tone: "success" });

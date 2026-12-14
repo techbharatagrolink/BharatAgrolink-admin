@@ -18,7 +18,7 @@ import { csvText, downloadCsv, downloadXlsx, exportFileName, formatExportDate } 
 import { Cell, formatCellValue, resolveHref } from "./cells";
 import { ClearFiltersButton, FilterBar } from "./filter-bar";
 import { applyColumnFilters, columnFilterActive } from "./column-filter";
-import { useQueryState } from "./use-query-state";
+import { useQueryState, useResetOnReload } from "./use-query-state";
 import { searchHint } from "@/lib/smart-search";
 import { useTableColumns } from "./use-table-columns";
 import { AgDataGrid, isColumnSortable } from "./ag-data-grid";
@@ -171,6 +171,9 @@ export function DataTable({
   // Deep view (subtask 5): the record's dedicated page for "Open full page" when rows have no rowHref
   // (e.g. "/admin/records/cms.blogs/{id}"). Rows themselves are unchanged.
   deepHref,
+  // more URL keys a page refresh clears (e.g. the status tabs above a resource list), besides the search,
+  // filters, column filters and page
+  resetKeys = [],
 }) {
   const columns = useMemo(
     () => (keyColumns ? withKeyColumns(columnsProp, { keys: Array.isArray(keyColumns) ? keyColumns : undefined }) : columnsProp),
@@ -205,6 +208,14 @@ export function DataTable({
   // Export and "Export selected" are for super admins only (the export actions re-check on the server).
   const canExport = useCanExport();
   const { get, setParams, pending } = useQueryState();
+  // a page refresh opens the list without the filters applied before (the global date stays)
+  useResetOnReload(id, [
+    "q",
+    "page",
+    ...filters.map((f) => f.key),
+    ...columnsProp.filter((c) => c.serverFilter).map((c) => (c.serverFilter === true ? c.key : c.serverFilter)),
+    ...resetKeys,
+  ]);
   const [selected, setSelected] = useState([]);
   const [picks, setPicks] = useState({});
   // Column choices (Columns picker / ⋮ Choose Columns, S.No.) are kept per table in this browser, so they are
@@ -420,7 +431,7 @@ export function DataTable({
     <div className="min-w-0 rounded-xl border border-line bg-surface shadow-[var(--shadow-card)]">
       {(search || filters.length > 0 || dateRange || toolbar || onExport !== undefined) && (
         // Tablet and up: filters and buttons share one row and wrap onto the next when the screen is narrow.
-        <div className={cn("relative z-30 flex flex-col gap-2 border-b border-line p-3 md:flex-row md:flex-wrap md:items-start", !inlineToolbar && "md:justify-between")}>
+        <div className={cn("relative z-[2] flex flex-col gap-2 border-b border-line p-3 md:flex-row md:flex-wrap md:items-start", !inlineToolbar && "md:justify-between")}>
           {/* inlineToolbar: the toolbar sits right after the filters and "Clear filters" gets its own line */}
           {(search || filters.length > 0 || dateRange || !inlineToolbar) && (
             <FilterBar search={search} filters={filters} dateRange={dateRange} hideClear={inlineToolbar} className={cn("min-w-0", !inlineToolbar && "flex-1 md:min-w-[18rem]")} />
@@ -611,7 +622,8 @@ export function DataTable({
       )}
 
       {/* isolate: the table's own layers (sticky headers, grid pinned columns, loading bar) stay under the
-          filter row above it, so its dropdowns and search suggestions are never covered */}
+          filter row above it (z-[2]), so its dropdowns and search suggestions are never covered; both stay
+          below the page's sticky top bar (z-30) */}
       <div className="relative isolate">
         {pending && (
           <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden bg-brand-100" aria-hidden>
@@ -792,7 +804,7 @@ export function DataTable({
 
       {/* Footer: "Showing x–y of n" on the left, Rows + paging on the right, on one line from tablets up; it stays
           pinned to the bottom of the screen while a long table scrolls, so paging is always in reach. */}
-      <div className="flex flex-col gap-2 rounded-b-xl border-t border-line bg-surface px-3 py-2.5 text-small text-ink-muted sm:sticky sm:bottom-0 sm:z-10 sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 rounded-b-xl border-t border-line bg-surface px-3 py-2.5 text-small text-ink-muted sm:sticky sm:bottom-0 sm:z-[1] sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between">
         <p className="min-w-0 text-center tabular sm:truncate sm:text-left">
           {data.total === 0 ? "No results" : `Showing ${formatNumber(from)}–${formatNumber(to)} of ${formatNumber(data.total)}`}
           {filteredCount != null && (

@@ -18,6 +18,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { deleteRedirectAction, setRedirectActiveAction } from "@/lib/actions/admin/redirects";
 import { DeleteAllDialog, ImportDialog, LogsDialog, RedirectFormDialog, SAMPLE_HREF, showPath, TestDialog, websiteHref } from "./redirect-dialogs";
 
+import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
 const PATH = "/admin/cms/redirects";
 const STATUS_FILTERS = [
   { value: "active", label: "Active only" },
@@ -212,6 +213,7 @@ export function RedirectsManager({ title, items, metrics, meta, filters, siteUrl
         />
         <CardBody className="border-b border-line">
           <form method="get" action={PATH} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <ResetFiltersOnReload keys={["q", "status", "page"]} />
             <Input type="search" name="q" minLength={2} maxLength={80} title="Type at least 2 letters or numbers" defaultValue={filters.q} placeholder="Search source, destination or note" aria-label="Search redirects" className="sm:max-w-sm" />
             <Select name="status" defaultValue={filters.status} placeholder="All statuses" options={STATUS_FILTERS} aria-label="Status" className="sm:w-44" />
             <span className="flex gap-2">

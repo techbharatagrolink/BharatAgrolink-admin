@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentAdmin } from "@/lib/auth/session";
-import { crmActivity, crmLeadTimeline, deleteLeadImage, syncAisensy, uploadLeadImage } from "@/lib/services/admin/crm-sheet";
+import { crmActivity, crmLeadTimeline, deleteLeadImage, uploadLeadImage } from "@/lib/services/admin/crm-sheet";
 import { getLeadEditForm, getLeadProfile, saveLeadEditForm } from "@/lib/services/admin/pipeline";
 
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
@@ -42,14 +42,6 @@ export async function crmLeadTimelineAction(id) {
     if (error?.status === 404) return { ok: false, message: "This lead was not found (or the backend needs a restart)." };
     return { ok: false, message: error?.message ? `Could not load the lead: ${error.message}` : "Could not load the lead. Try again." };
   }
-}
-
-export async function syncAisensyAction() {
-  const user = await getCurrentAdmin();
-  if (!user) return expired;
-  const result = await syncAisensy(user);
-  if (result.ok && ((result.created || 0) > 0 || (result.updated || 0) > 0)) revalidatePath("/admin/crm/leads");
-  return result;
 }
 
 export async function uploadLeadImageAction(id, formData) {

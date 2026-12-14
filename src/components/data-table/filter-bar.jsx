@@ -434,6 +434,53 @@ export function ClearFiltersButton({ className }) {
   );
 }
 
+/**
+ * The filters applied right now, as chips ("Priority: Hot ×"): each one is removed with its ×, all of them with
+ * "Clear all". Changes show at once (the list catches up), with "Updating…" while it loads.
+ */
+export function AppliedFilters({ search, filters = [], className }) {
+  const { get, setParams, pending } = useQueryState();
+  const labelOf = (f, value) => {
+    const o = (f.options ?? []).map((x) => (typeof x === "object" ? x : { value: x, label: x })).find((x) => String(x.value) === value);
+    return o?.label ?? value;
+  };
+  const chips = [];
+  const q = get("q");
+  if (search && q) chips.push({ key: "q", text: `Search: “${q}”`, remove: () => setParams({ q: "" }) });
+  for (const f of filters) {
+    const value = get(f.key);
+    if (!value) continue;
+    if (f.type === "multi") {
+      const values = value.split("|").filter(Boolean);
+      for (const v of values) {
+        chips.push({ key: `${f.key}:${v}`, text: `${f.label}: ${labelOf(f, v)}`, remove: () => setParams({ [f.key]: values.filter((x) => x !== v).join("|") }) });
+      }
+    } else {
+      chips.push({ key: f.key, text: `${f.label}: ${f.type === "text" ? `“${value}”` : labelOf(f, value)}`, remove: () => setParams({ [f.key]: "" }) });
+    }
+  }
+  if (!chips.length) return null;
+  return (
+    <div className={cn("flex w-full basis-full flex-wrap items-center gap-1.5", className)} aria-label="Applied filters">
+      <span className="text-xs font-medium text-ink-muted">Applied:</span>
+      {chips.map((c) => (
+        <span key={c.key} className="inline-flex max-w-full items-center gap-1 rounded-full border border-brand-200 bg-brand-50 py-0.5 pr-1 pl-2.5 text-xs font-medium text-brand-800">
+          <span className="truncate">{c.text}</span>
+          <button type="button" onClick={c.remove} className="flex size-5 shrink-0 items-center justify-center rounded-full text-brand-700 hover:bg-brand-100 hover:text-brand-800" aria-label={`Remove ${c.text}`}>
+            <X className="size-3" aria-hidden />
+          </button>
+        </span>
+      ))}
+      {chips.length > 1 && (
+        <button type="button" onClick={() => setParams(Object.fromEntries(chips.map((c) => [c.key.split(":")[0], ""])))} className="rounded-full px-2 py-0.5 text-xs font-medium text-ink-muted hover:bg-neutral-bg hover:text-ink">
+          Clear all
+        </button>
+      )}
+      {pending && <span className="text-xs text-ink-muted" role="status">Updating…</span>}
+    </div>
+  );
+}
+
 /** Reusable filter row: search, selects and date range, all synced to the URL. hideClear leaves "Clear filters" to the caller. */
 export function FilterBar({ search, filters = [], dateRange, children, className, hideClear = false }) {
   const { searchParams } = useQueryState();
@@ -502,6 +549,7 @@ export function FilterBar({ search, filters = [], dateRange, children, className
       )}
       {children}
       {!hideClear && <ClearFiltersButton />}
+      <AppliedFilters search={search} filters={filters} />
     </div>
   );
 }

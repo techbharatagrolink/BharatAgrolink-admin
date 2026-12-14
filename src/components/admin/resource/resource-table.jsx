@@ -134,6 +134,7 @@ export function ResourceTable({ resourceKey, resource, data, canAdd, rowActions,
             : undefined
         }
         filters={resource.filters ?? []}
+        resetKeys={resource.resetKeys ?? []}
         dateRange={resource.dateRange}
         columnFilters={Boolean(resource.columnFilters)}
         rowHref={resource.rowHref}
