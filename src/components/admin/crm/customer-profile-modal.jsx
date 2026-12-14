@@ -168,14 +168,17 @@ export function LeadProfileLauncher() {
           <a
             data-full-page
             href={`/admin/crm/leads/${encodeURIComponent(profileId)}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-brand-700 hover:bg-surface-muted"
+            className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-brand-700 hover:bg-surface-muted"
           >
-            <ExternalLink className="size-4" aria-hidden /> Open lead page
+            <ExternalLink className="size-4 shrink-0" aria-hidden />
+            {/* shorter on phones so the three buttons fit one line */}
+            <span className="sm:hidden">Lead page</span>
+            <span className="max-sm:hidden">Open lead page</span>
           </a>
           <button
             type="button"
             onClick={close}
-            className="inline-flex h-9 items-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700"
+            className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700"
           >
             Close
           </button>
