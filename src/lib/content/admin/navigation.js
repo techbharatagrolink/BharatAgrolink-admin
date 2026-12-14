@@ -503,7 +503,7 @@ export const navigation = [
         ],
       },
       // Tech > Marketplace, App & Seller Updates (/admin/release-notes API). admin_menus row: API migration
-      // 2026-12-14-002-release-notes-menu.sql. Everyone can also open it from the top-bar megaphone.
+      // 2026-12-14-102-release-notes-menu.sql. Everyone can also open it from the top-bar megaphone.
       { key: "release-notes", label: "Marketplace, App & Seller Updates", href: "/admin/updates", page: "release_notes.php", icon: "Megaphone" },
     ],
   },
