@@ -25,23 +25,15 @@ export function Popover(props) {
   return <FloatingPopover {...props} />;
 }
 
-/** Whether an ancestor of `el` cuts off overflowing content (overflow hidden / auto / scroll / clip). */
-function clippedBy(el) {
-  for (let node = el?.parentElement; node && node !== document.body; node = node.parentElement) {
-    const style = getComputedStyle(node);
-    if (/(hidden|auto|scroll|clip)/.test(`${style.overflowX} ${style.overflowY}`)) return true;
-  }
-  return false;
-}
-
-function FloatingPopover({ id: idProp, trigger, children, align = "right", className, panelClassName, label, sheetOnPhone = false }) {
+function FloatingPopover({ id: idProp, trigger, children, align = "right", className, panelClassName, label, sheetOnPhone = false, inPlace = false }) {
   // sheetOnPhone: on phone-width screens the panel opens as a bottom sheet (fits the screen, never overlaps the page).
   const phone = usePhone();
   const asSheet = sheetOnPhone && phone;
   const [open, setOpen] = useState(false);
-  // Inside a grid table (AG Grid) the cell clips anything that spills out of it, so there the panel is
-  // drawn in a layer on <body> at a fixed position under (or above) the trigger. Elsewhere: unchanged.
-  // null = normal panel; { placed: false } = floating, not yet positioned; { placed: true, ...coords }.
+  // The panel is drawn in a layer on <body> at a fixed position under (or above) its button, so no table, card,
+  // sticky header or scrolling box on the page can cover or cut it off. `inPlace` keeps it in the page instead
+  // (the header's own panels, which place themselves).
+  // null = in place; { placed: false } = floating, not yet positioned; { placed: true, ...coords }.
   const [floating, setFloating] = useState(null);
   const ref = useRef(null);
   const panelRef = useRef(null);
@@ -50,13 +42,11 @@ function FloatingPopover({ id: idProp, trigger, children, align = "right", class
   const isFloating = floating != null;
   const inGrid = Boolean(floating?.grid);
 
-  // Triggers pass their click event; the clicked button tells us whether we sit inside a grid table, or inside any
-  // box that cuts off what spills out of it (a card or filter bar with hidden / scrolling overflow): there the
-  // panel is drawn on <body> too, so it is never hidden behind the table under it.
+  // Triggers pass their click event: a button inside a grid table (AG Grid) closes its menu when the rows scroll.
   const toggle = (event) => {
     const from = event?.currentTarget;
     const gridCell = Boolean(from?.closest?.(".ba-grid"));
-    setFloating(gridCell ? { placed: false, grid: true } : clippedBy(from) ? { placed: false } : null);
+    setFloating(inPlace ? null : { placed: false, grid: gridCell });
     setOpen((value) => !value);
   };
 
@@ -84,10 +74,23 @@ function FloatingPopover({ id: idProp, trigger, children, align = "right", class
     const place = () => {
       if (!ref.current) return;
       const r = ref.current.getBoundingClientRect();
-      const h = panelRef.current?.offsetHeight ?? 0;
+      // full height even when an earlier placement capped it
+      const h = panelRef.current?.scrollHeight ?? 0;
+      const w = panelRef.current?.offsetWidth ?? 0;
+      const vw = window.innerWidth;
       const below = r.bottom + 8 + h <= window.innerHeight - 8 || r.top - 8 - h < 8;
+      const room = below ? window.innerHeight - r.bottom - 16 : r.top - 16;
       const vertical = below ? { top: r.bottom + 8 } : { bottom: window.innerHeight - r.top + 8 };
-      const horizontal = align === "right" ? { right: Math.max(8, window.innerWidth - r.right) } : { left: Math.max(8, r.left) };
+      // a panel taller than the room left scrolls inside itself instead of running off the screen
+      if (h > room) {
+        vertical.maxHeight = Math.max(160, room);
+        vertical.overflowY = "auto";
+      }
+      // keep the whole panel on screen: flip to the other edge of the button when it would run off one side
+      let left = align === "right" ? r.right - w : r.left;
+      if (left + w > vw - 8) left = vw - 8 - w;
+      if (left < 8) left = 8;
+      const horizontal = { left };
       setFloating((f) => ({ placed: true, grid: f?.grid, ...vertical, ...horizontal }));
     };
     const frame = requestAnimationFrame(place);
@@ -115,7 +118,8 @@ function FloatingPopover({ id: idProp, trigger, children, align = "right", class
       style={isFloating ? { position: "fixed", top: 0, left: 0, ...(placed ? { top: undefined, left: undefined, ...coords } : {}) } : undefined}
       className={cn(
         "w-72 max-w-[calc(100vw-1.5rem)] animate-in rounded-lg border duration-150 fade-in-0 zoom-in-95 slide-in-from-top-1 motion-reduce:animate-none border-line bg-surface shadow-[var(--shadow-pop)]",
-        isFloating ? cn("z-[65]", !placed && "invisible") : cn("absolute top-full z-50 mt-2", align === "right" ? "right-0" : "left-0"),
+        // above dialogs (60), the record quick view (70) and link viewer (80); below bottom sheets and selects (90+)
+      isFloating ? cn("z-[85]", !placed && "invisible") : cn("absolute top-full z-50 mt-2", align === "right" ? "right-0" : "left-0"),
         panelClassName,
       )}
       onClick={(event) => {
