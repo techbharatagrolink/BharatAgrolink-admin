@@ -12,6 +12,7 @@ import { resourceActionAction, resourceExportAction, resourceRecordAction, resou
 import { syncVisibleOrdersAction } from "@/lib/actions/admin/shipping";
 import { RecordFormDrawer } from "./record-form";
 import { LeadEditDialog } from "@/components/admin/crm/lead-edit-modal";
+import { LeadAddDialog } from "@/components/admin/crm/lead-add-dialog";
 
 const COURIER_FINAL = new Set(["Delivered", "Cancelled", "Rejected", "Return Accepted", "Return Cancelled", "Return Completed"]);
 
@@ -153,7 +154,19 @@ export function ResourceTable({ resourceKey, resource, data, canAdd, rowActions,
           ) : null
         }
       />
-      {form && formConfig && (
+      {form && formConfig && resourceKey === "crm.leads" && !form.record ? (
+        // CRM lead sheet: its own "Add lead" pop-up (mobile lookup, Farmer / Dealer, farm, lead)
+        <LeadAddDialog
+          key={form.nonce}
+          fields={formConfig.fields}
+          onSubmit={save}
+          onClose={() => setForm(null)}
+          onOpenLead={(id) => {
+            setForm(null);
+            setLeadEdit(id);
+          }}
+        />
+      ) : form && formConfig && (
         <RecordFormDrawer
           key={form.nonce}
           open

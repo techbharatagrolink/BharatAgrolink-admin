@@ -59,7 +59,7 @@ export function LeadEditButton({ leadId, label = "Edit lead", variant = "seconda
   );
 }
 
-function PriorityPicker({ value, options, onChange }) {
+export function PriorityPicker({ value, options, onChange }) {
   return (
     <div role="radiogroup" aria-label="Priority" className="grid grid-cols-3 gap-1.5">
       {options.map((p) => {
