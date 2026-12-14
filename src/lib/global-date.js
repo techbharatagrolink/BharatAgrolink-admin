@@ -94,11 +94,12 @@ export function globalDateRedirect(request, cookieValue) {
   // detail pages (/admin/orders/BA123, /admin/crm/leads/42) show one record: no date filter
   if (/\d/.test(url.pathname.split("/").pop() ?? "")) return null;
   if (OWN_DATE_PARAMS.some((k) => url.searchParams.has(k))) return null;
+  // Path only: behind the host's proxy the app sees its own origin as an internal address (http://…:3000), so an
+  // origin check never matched and clearing the date was redirected straight back to the remembered range.
   const referer = request.headers.get("referer");
   if (referer) {
     try {
-      const from = new URL(referer);
-      if (from.origin === url.origin && from.pathname === url.pathname) return null;
+      if (new URL(referer).pathname === url.pathname) return null;
     } catch {
       /* not a URL: apply */
     }
