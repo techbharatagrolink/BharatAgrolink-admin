@@ -4,17 +4,18 @@ import { checkPermission } from "@/lib/auth/session";
 import { crmAgentActivity } from "@/lib/services/admin/crm-sheet";
 import { Notice, PageHeader } from "@/components/ui/page";
 import { Card, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { ApiUnavailable, PermissionDenied } from "@/components/ui/states";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { AgentActivityFilters } from "@/components/admin/crm/agent-activity-filters";
+import { LeadTimelinePane } from "@/components/admin/crm/lead-timeline-pane";
 
 export const metadata = { title: "Agent Activity" };
 
 /*
- * CRM > Agent Activity: which agent attended which lead (API GET /admin/crm/agent-activity). One row per agent + lead:
- * agent, customer, the last action and its date and time, the call outcome, the last discussion, calls / discussions,
- * status, next follow-up, assigned agent. Agent cards on top; date (top-bar date), agent and search filters; export.
+ * CRM > Agent Activity (its own section): which agent connected with which lead (API GET /admin/crm/agent-activity).
+ * Agent cards: name, leads, the lead connected last and when. List, one row per agent + lead: agent, lead, last
+ * discussion, date, time. Clicking a lead (?lead=<id>) shows that lead's activity timeline on the right
+ * (LeadTimelinePane). Date (top-bar date), agent and search filters; export.
  */
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -23,12 +24,12 @@ const timeOf = (at) => {
   const [h, m] = String(at ?? "").slice(11, 16).split(":").map(Number);
   return Number.isFinite(h) ? `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}` : "";
 };
-const STATUS_TONE = { New: "info", Called: "neutral", Interested: "brand", "Follow Up": "warning", Converted: "success", "Not Interested": "danger" };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const one = (v) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 export default async function AgentActivityPage({ searchParams }) {
   const { user, allowed } = await checkPermission("crm");
+  const { allowed: canOrder } = await checkPermission("orders", "add");
   if (!allowed) return (<><PageHeader title="Agent Activity" /><PermissionDenied module="CRM agent activity" /></>);
   const sp = (await searchParams) ?? {};
   const from = DAY.test(one(sp.from)) ? one(sp.from) : "";
@@ -50,14 +51,16 @@ export default async function AgentActivityPage({ searchParams }) {
   }
   const agents = (all ?? data)?.agents ?? [];
   const range = data.from === data.to ? dateOf(data.from) : `${dateOf(data.from)} – ${dateOf(data.to)}`;
-  const pageHref = (p) => {
-    const next = new URLSearchParams(Object.entries({ from: data.from, to: data.to, agent: agentId, q, page: p > 1 ? p : "" }).filter(([, v]) => v));
-    return `/admin/crm/agent-activity?${next}`;
+  const selected = /^\d+$/.test(one(sp.lead)) ? one(sp.lead) : "";
+  const hrefWith = (patch) => {
+    const base = { from: data.from, to: data.to, agent: agentId, q, page: data.page > 1 ? data.page : "", lead: selected, ...patch };
+    return `/admin/crm/agent-activity?${new URLSearchParams(Object.entries(base).filter(([, v]) => v))}`;
   };
+  const pageHref = (p) => hrefWith({ page: p > 1 ? p : "" });
 
   return (
     <>
-      <PageHeader title="Agent Activity" description={`Which agent attended which lead, the last discussion, date and time · ${range}`} />
+      <PageHeader title="Agent Activity" description={`Which agent connected with which lead, the last discussion, date and time · ${range}`} />
       <div className="space-y-4">
         <Suspense>
           <AgentActivityFilters from={data.from} to={data.to} agentId={agentId} q={q} agents={agents} />
@@ -68,78 +71,66 @@ export default async function AgentActivityPage({ searchParams }) {
         {data.agents.length > 0 && (
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {data.agents.slice(0, 8).map((a) => (
-              <Link
-                key={a.agentId}
-                href={`/admin/crm/agent-activity?${new URLSearchParams({ from: data.from, to: data.to, agent: String(a.agentId) })}`}
-                className="rounded-xl border border-line bg-surface px-3 py-2.5 hover:border-brand-200"
-              >
-                <p className="truncate text-sm font-semibold text-ink">{a.agent}</p>
-                <p className="text-xs text-ink-muted tabular">
-                  {a.leads} lead{a.leads === 1 ? "" : "s"} · {a.calls} call{a.calls === 1 ? "" : "s"} · {a.discussions} discussion{a.discussions === 1 ? "" : "s"}
+              <div key={a.agentId} className={`rounded-xl border bg-surface px-3 py-2.5 ${String(a.agentId) === agentId ? "border-brand-600 ring-1 ring-brand-600/30" : "border-line"}`}>
+                <Link href={hrefWith({ agent: String(a.agentId) === agentId ? "" : String(a.agentId), page: "", lead: "" })} className="block hover:text-brand-700" title="Show only this agent">
+                  <p className="truncate text-sm font-semibold text-ink">{a.agent}</p>
+                  <p className="text-xs text-ink-muted tabular">{a.leads} lead{a.leads === 1 ? "" : "s"} attended</p>
+                </Link>
+                <p className="mt-1.5 truncate text-xs text-ink-soft">
+                  Last connected:{" "}
+                  <Link href={hrefWith({ lead: String(a.lastLeadId) })} scroll={false} className="font-medium text-brand-700 hover:underline">{a.lastCustomer}</Link>
                 </p>
-                <p className="text-xs text-ink-muted">Last active {dateOf(a.lastAt)}, {timeOf(a.lastAt)}</p>
-              </Link>
+                <p className="text-xs text-ink-muted tabular">{dateOf(a.lastAt)}, {timeOf(a.lastAt)}</p>
+              </div>
             ))}
           </div>
         )}
 
-        <Card>
-          <CardHeader title={`Leads attended · ${data.total}`} description="One row per agent and lead; newest first. Click a customer to open the lead." />
-          <MiniTable
-            exportName={`agent-activity-${data.from}-${data.to}`}
-            columnsButton
-            empty={`No agent attended a lead on ${range}. Pick another date above.`}
-            rows={data.rows.map((r) => ({ ...r, id: `${r.agentId}-${r.leadId}` }))}
-            columns={[
-              { key: "agent", label: "Agent", render: (r) => <span className="font-semibold text-ink">{r.agent}</span> },
-              {
-                key: "customer",
-                label: "Lead",
-                exportValue: (r) => `${r.customer} (${r.leadCode})`,
-                render: (r) => (
-                  <span className="block min-w-40">
-                    <Link href={`/admin/crm/leads?lead=${r.leadId}`} className="font-medium text-brand-700 hover:underline">{r.customer}</Link>
-                    <span className="block text-xs text-ink-muted tabular">{r.leadCode} · {r.mobile}</span>
-                  </span>
-                ),
-              },
-              { key: "date", label: "Date", exportValue: (r) => r.lastAt.slice(0, 10), render: (r) => <span className="whitespace-nowrap tabular">{dateOf(r.lastAt)}</span> },
-              { key: "time", label: "Time", exportValue: (r) => timeOf(r.lastAt), render: (r) => <span className="whitespace-nowrap tabular">{timeOf(r.lastAt)}</span> },
-              {
-                key: "lastAction",
-                label: "Last action",
-                exportValue: (r) => [r.lastAction, r.lastReason].filter(Boolean).join(" · "),
-                render: (r) => (
-                  <span className="block whitespace-nowrap">
-                    {r.lastAction}
-                    {r.lastReason && <span className="block text-xs text-ink-muted">{r.lastReason}</span>}
-                  </span>
-                ),
-              },
-              {
-                key: "lastDiscussion",
-                label: "Last discussion",
-                exportValue: (r) => r.lastDiscussion,
-                render: (r) => (r.lastDiscussion ? <span className="line-clamp-3 block max-w-sm text-sm" title={r.lastDiscussion}>{r.lastDiscussion}</span> : <span className="text-ink-muted">—</span>),
-              },
-              { key: "calls", label: "Calls", render: (r) => <span className="tabular">{r.calls}</span> },
-              { key: "discussions", label: "Discussions", render: (r) => <span className="tabular">{r.discussions}</span> },
-              { key: "status", label: "Status", exportValue: (r) => r.status, render: (r) => <Badge tone={STATUS_TONE[r.status] ?? "neutral"} dot>{r.status}</Badge> },
-              { key: "nextFollowUp", label: "Next follow-up", exportValue: (r) => r.nextFollowUp ?? "", render: (r) => <span className="whitespace-nowrap tabular">{r.nextFollowUp ? dateOf(r.nextFollowUp) : "—"}</span> },
-              { key: "assignedAgent", label: "Assigned to", render: (r) => r.assignedAgent || <span className="text-ink-muted">Not assigned</span>, exportValue: (r) => r.assignedAgent },
-              { key: "source", label: "Source" },
-            ]}
-          />
-          {data.pageCount > 1 && (
-            <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-sm">
-              <span className="text-ink-muted tabular">Page {data.page} of {data.pageCount}</span>
-              <span className="flex gap-2">
-                {data.page > 1 && <Link href={pageHref(data.page - 1)} className="rounded-lg border border-line-strong px-3 py-1 hover:bg-surface-muted">Previous</Link>}
-                {data.page < data.pageCount && <Link href={pageHref(data.page + 1)} className="rounded-lg border border-line-strong px-3 py-1 hover:bg-surface-muted">Next</Link>}
-              </span>
-            </div>
-          )}
-        </Card>
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <Card className="min-w-0">
+            <CardHeader title={`Leads connected · ${data.total}`} description="Newest first. Click a lead to see its activity timeline on the right." />
+            <MiniTable
+              exportName={`agent-activity-${data.from}-${data.to}`}
+              empty={`No agent connected with a lead on ${range}. Pick another date above.`}
+              rows={data.rows.map((r) => ({ ...r, id: `${r.agentId}-${r.leadId}` }))}
+              columns={[
+                { key: "agent", label: "Agent", render: (r) => <span className="font-semibold whitespace-nowrap text-ink">{r.agent}</span> },
+                {
+                  key: "customer",
+                  label: "Lead",
+                  exportValue: (r) => `${r.customer} (${r.leadCode}, ${r.mobile})`,
+                  render: (r) => (
+                    <Link href={hrefWith({ lead: String(r.leadId) })} scroll={false} className={`block min-w-36 rounded-md px-1.5 py-0.5 -mx-1.5 ${String(r.leadId) === selected ? "bg-brand-50 ring-1 ring-brand-600/40" : "hover:bg-surface-muted"}`}>
+                      <span className="font-medium text-brand-700">{r.customer}</span>
+                      <span className="block text-xs text-ink-muted tabular">{r.leadCode} · {r.mobile}</span>
+                    </Link>
+                  ),
+                },
+                {
+                  key: "lastDiscussion",
+                  label: "Last discussion",
+                  exportValue: (r) => r.lastDiscussion,
+                  render: (r) => (r.lastDiscussion ? <span className="line-clamp-2 block max-w-md text-sm" title={r.lastDiscussion}>{r.lastDiscussion}</span> : <span className="text-ink-muted">{r.lastAction}</span>),
+                },
+                { key: "date", label: "Date", exportValue: (r) => r.lastAt.slice(0, 10), render: (r) => <span className="whitespace-nowrap tabular">{dateOf(r.lastAt)}</span> },
+                { key: "time", label: "Time", exportValue: (r) => timeOf(r.lastAt), render: (r) => <span className="whitespace-nowrap tabular">{timeOf(r.lastAt)}</span> },
+              ]}
+            />
+            {data.pageCount > 1 && (
+              <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-sm">
+                <span className="text-ink-muted tabular">Page {data.page} of {data.pageCount}</span>
+                <span className="flex gap-2">
+                  {data.page > 1 && <Link href={pageHref(data.page - 1)} className="rounded-lg border border-line-strong px-3 py-1 hover:bg-surface-muted">Previous</Link>}
+                  {data.page < data.pageCount && <Link href={pageHref(data.page + 1)} className="rounded-lg border border-line-strong px-3 py-1 hover:bg-surface-muted">Next</Link>}
+                </span>
+              </div>
+            )}
+          </Card>
+
+          <Suspense>
+            <LeadTimelinePane canOrder={canOrder} />
+          </Suspense>
+        </div>
       </div>
     </>
   );
