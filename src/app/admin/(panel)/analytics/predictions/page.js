@@ -267,7 +267,7 @@ export default async function PredictionsPage({ searchParams }) {
                 <span className="relative">
                   <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
                   <input
-                    name="q"
+                    name="q" minLength={2} maxLength={80} title="Type at least 2 letters or numbers"
                     defaultValue={q}
                     placeholder={model === "rto" ? "Order ID, customer name or customer ID" : "Customer name or customer ID"}
                     className="h-9 w-full rounded-md border border-line-strong bg-surface pr-3 pl-8 text-sm text-ink outline-none focus:border-brand-600"

@@ -59,7 +59,7 @@ export function ShiprocketFilters({ values, statuses }) {
     <form key={JSON.stringify(values)} onSubmit={submit} className="grid grid-cols-2 items-end gap-2 border-b border-line px-4 py-3 sm:flex sm:flex-wrap">
       <label className="col-span-2 min-w-0 space-y-1 text-xs text-ink-muted sm:min-w-56 sm:flex-1">
         Search
-        <Input name="q" defaultValue={values.q} placeholder="Order ID, AWB…" />
+        <Input name="q" minLength={2} maxLength={80} title="Type at least 2 letters or numbers" defaultValue={values.q} placeholder="Order ID, AWB…" />
       </label>
       <label className="min-w-0 space-y-1 text-xs text-ink-muted">
         Status
