@@ -15,7 +15,7 @@ export const crmResources = {
     filterFields: ["status", "priority", "source", "assignedTo", "customerType", "cameBack"],
     filters: [
       { key: "priority", label: "Priority", options: ["Hot", "Warm", "Cold"] },
-      { key: "customerType", label: "Farmer / Dealer", options: ["Farmer", "Retailer", "Distributor"] },
+      { key: "customerType", label: "Farmer / Dealer", options: ["Farmer", "Dealer", "Retailer", "Distributor", "Others"] },
       {
         key: "source",
         label: "Source",
@@ -89,13 +89,13 @@ export const crmResources = {
         // mobile first: a known number fills the rest (existing lead, website account, last order) - record-form.jsx
         { name: "mobile", label: "Mobile", type: "text", required: true, pattern: "^[6-9][0-9]{9}$", patternMessage: "Enter a 10-digit Indian mobile number.", lookup: "crmLead", hint: "Type the number: name, crop, place and land holding fill in if we already know this customer." },
         // Farmer / Dealer (same choices as the lead sheet's "Farmer / Dealer" filter), then the name labelled to match
-        { name: "customerType", label: "Farmer / Dealer", type: "select", options: ["Farmer", "Retailer", "Distributor"], default: "Farmer", required: true },
+        { name: "customerType", label: "Farmer / Dealer", type: "select", options: ["Farmer", "Dealer", "Retailer", "Distributor", "Others"], default: "Farmer", required: true },
         {
           name: "name",
           label: "Farmer name",
           type: "text",
           required: true,
-          labelBy: { field: "customerType", labels: { Farmer: "Farmer name", Retailer: "Retailer name", Distributor: "Distributor name" } },
+          labelBy: { field: "customerType", labels: { Farmer: "Farmer name", Dealer: "Dealer name", Retailer: "Retailer name", Distributor: "Distributor name", Others: "Customer name" } },
         },
         { name: "crop", label: "Crop", type: "text", required: true },
         { name: "landHolding", label: "Land holding", type: "number", min: 0, max: 100000, hint: "How much land the customer farms (leave empty if not known)." },

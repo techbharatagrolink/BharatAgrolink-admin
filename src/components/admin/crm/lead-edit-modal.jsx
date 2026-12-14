@@ -245,7 +245,7 @@ export function LeadEditDialog({ leadId, onClose, onSaved }) {
                     <Select value={values.whatsappAvailability} onChange={set("whatsappAvailability")} options={o.whatsapp} />
                   </Field>
                   <Field label="Farmer / Dealer">
-                    <Select value={values.customerType || "Farmer"} onChange={set("customerType")} options={o.customerTypes ?? ["Farmer", "Retailer", "Distributor"]} />
+                    <Select value={values.customerType || "Farmer"} onChange={set("customerType")} options={o.customerTypes ?? ["Farmer", "Dealer", "Retailer", "Distributor", "Others"]} />
                   </Field>
                   <Field
                     label="Land holding"

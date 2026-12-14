@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CheckCircle2, Info, Loader2, MapPin, Phone, Save, Sprout, Store, Target, Tractor, Truck, TriangleAlert, UserRound } from "lucide-react";
+import { CheckCircle2, Handshake, Info, Loader2, MapPin, Phone, Save, Sprout, Store, Target, Tractor, Truck, TriangleAlert, UserRound, Users } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
@@ -16,9 +16,11 @@ import { PriorityPicker } from "./lead-edit-modal";
  */
 
 const TYPES = [
-  { value: "Farmer", icon: Tractor, note: "Grows crops" },
-  { value: "Retailer", icon: Store, note: "Shop / dealer" },
-  { value: "Distributor", icon: Truck, note: "Wholesale" },
+  { value: "Farmer", icon: Tractor, note: "Grows crops", name: "Farmer name" },
+  { value: "Dealer", icon: Handshake, note: "Agri dealer", name: "Dealer name" },
+  { value: "Retailer", icon: Store, note: "Shop", name: "Retailer name" },
+  { value: "Distributor", icon: Truck, note: "Wholesale", name: "Distributor name" },
+  { value: "Others", icon: Users, note: "FPO, institution…", name: "Customer name" },
 ];
 const UNITS = ["Acre", "Hectare", "Bigha"];
 const MOBILE = /^[6-9]\d{9}$/;
@@ -27,7 +29,7 @@ const optionsOf = (fields, name, fallback) => fields.find((f) => f.name === name
 
 function Section({ step, icon: Icon, title, children }) {
   return (
-    <section className="rounded-xl border border-line bg-surface p-4">
+    <section className="rounded-xl border border-line bg-surface p-3 sm:p-4">
       <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
         <span className="flex size-6 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">{step}</span>
         <Icon className="size-4 text-ink-muted" aria-hidden />
@@ -41,7 +43,8 @@ function Section({ step, icon: Icon, title, children }) {
 /** Farmer / Retailer / Distributor as three cards. */
 function TypePicker({ value, onChange }) {
   return (
-    <div role="radiogroup" aria-label="Farmer / Dealer" className="grid grid-cols-3 gap-2">
+    // all five on one row at every width (compact on phones: smaller icon and text, no note)
+    <div role="radiogroup" aria-label="Farmer / Dealer" className="grid grid-cols-5 gap-1 sm:gap-2">
       {TYPES.map((t) => {
         const on = value === t.value;
         return (
@@ -52,12 +55,12 @@ function TypePicker({ value, onChange }) {
             aria-checked={on}
             onClick={() => onChange(t.value)}
             className={cn(
-              "flex min-w-0 flex-col items-center gap-1 rounded-xl border px-2 py-2.5 text-center transition",
+              "flex min-w-0 flex-col items-center gap-0.5 rounded-lg border px-0.5 py-2 text-center transition sm:gap-1 sm:rounded-xl sm:px-2 sm:py-2.5",
               on ? "border-brand-600 bg-brand-50 text-brand-800 ring-2 ring-brand-600/20" : "border-line-strong bg-surface text-ink-soft hover:bg-surface-muted",
             )}
           >
-            <t.icon className={cn("size-5", on ? "text-brand-700" : "text-ink-muted")} aria-hidden />
-            <span className="text-sm font-semibold">{t.value}</span>
+            <t.icon className={cn("size-4 sm:size-5", on ? "text-brand-700" : "text-ink-muted")} aria-hidden />
+            <span title={t.value} className="w-full truncate text-[10px] leading-tight font-semibold tracking-tight min-[400px]:text-xs min-[400px]:tracking-normal sm:text-sm">{t.value}</span>
             <span className="hidden text-micro text-ink-muted sm:block">{t.note}</span>
           </button>
         );
@@ -127,7 +130,8 @@ export function LeadAddDialog({ fields = [], onSubmit, onClose, onOpenLead }) {
   ]);
   const sources = optionsOf(fields, "source", ["Missed Call", "WhatsApp", "Website Engagement", "Bulk Inquiry", "CSV Import"]);
   const priorities = optionsOf(fields, "priority", ["Hot", "Warm", "Cold"]);
-  const nameLabel = `${values.customerType || "Farmer"} name`;
+  const type = TYPES.find((t) => t.value === values.customerType) ?? TYPES[0];
+  const nameLabel = type.name;
   const existing = lookup.state?.existingLead;
 
   const set = (key) => (e) => {
@@ -223,7 +227,7 @@ export function LeadAddDialog({ fields = [], onSubmit, onClose, onOpenLead }) {
               <TypePicker value={values.customerType} onChange={set("customerType")} />
             </Field>
             <Field label={nameLabel} required error={errors.name}>
-              <Input value={values.name} onChange={set("name")} maxLength={160} placeholder={`${values.customerType || "Farmer"}'s full name`} />
+              <Input value={values.name} onChange={set("name")} maxLength={160} placeholder={type.value === "Others" ? "Customer's full name" : `${type.value}'s full name`} />
             </Field>
           </div>
         </Section>
