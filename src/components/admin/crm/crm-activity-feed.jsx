@@ -98,7 +98,7 @@ function FeedEntry({ e, onOpen }) {
 }
 
 /** from / to: the page's dates (global date), "YYYY-MM-DD"; empty means today. */
-export function CrmActivityFeed({ from = "", to = "", className }) {
+export function CrmActivityFeed({ from = "", to = "", canOrder = false, className }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [range, setRange] = useState(() => ({ from: from || todayIst(), to: to || from || todayIst() }));
@@ -170,7 +170,7 @@ export function CrmActivityFeed({ from = "", to = "", className }) {
           )}
           aria-label="Lead timeline"
         >
-          <CrmLeadPanel key={leadId} leadId={leadId} onBack={closeLead} onOpenProfile={openProfile} />
+          <CrmLeadPanel key={leadId} leadId={leadId} onBack={closeLead} onOpenProfile={openProfile} canOrder={canOrder} />
         </aside>
       </>
     );

@@ -6,11 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { crmLeadTimelineAction } from "@/lib/actions/admin/crm-sheet";
 import { LeadTimeline, StatusBadge, dayLabel, timeLabel, todayIst } from "@/components/admin/crm/lead-timeline";
 import { LeadEditButton } from "@/components/admin/crm/lead-edit-modal";
+import { CreateOrderButton } from "@/components/admin/orders/create-order-dialog";
 import { cn } from "@/lib/utils";
 
 /*
  * The lead clicked on the CRM lead sheet, in the right panel (API GET /admin/crm/leads/:id/timeline):
- *   header      name, code, mobile (tap to call), status, priority; Edit lead and Profile buttons
+ *   header      name, code, mobile (tap to call), status, priority; Edit lead, Create order (filled from the lead,
+ *               for staff who may create orders) and Profile buttons
  *   key facts   assigned agent, last contacted (agent + when), next follow-up, calls
  *   last talk   the latest discussion, with who and when
  *   timeline    the same vertical timeline as the Edit lead pop-up (LeadTimeline)
@@ -47,7 +49,7 @@ function Fact({ icon: Icon, label, value, sub, tone }) {
   );
 }
 
-export function CrmLeadPanel({ leadId, onBack, onOpenProfile }) {
+export function CrmLeadPanel({ leadId, onBack, onOpenProfile, canOrder = false }) {
   const [state, setState] = useState({ loading: true, data: null, error: "" });
 
   const load = useCallback(async () => {
@@ -103,8 +105,9 @@ export function CrmLeadPanel({ leadId, onBack, onOpenProfile }) {
               {lead.crop && <Badge tone="neutral">{lead.crop}</Badge>}
               {lead.location && <span className="truncate text-xs text-ink-muted" title={lead.location}>{lead.location}</span>}
             </div>
-            <div className="mt-2.5 flex gap-2">
+            <div className="mt-2.5 flex flex-wrap gap-2">
               <LeadEditButton leadId={lead.id} size="sm" variant="primary" onSaved={load} />
+              {canOrder && lead.code && <CreateOrderButton leadCode={lead.code} primary={false} />}
               <button type="button" onClick={() => onOpenProfile(lead.id)} className="inline-flex h-8 items-center rounded-lg border border-line-strong px-3 text-sm font-medium text-ink-soft hover:bg-surface-muted hover:text-ink">
                 Profile
               </button>

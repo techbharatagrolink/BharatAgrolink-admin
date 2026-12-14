@@ -23,6 +23,12 @@ export async function crmActivity(user, { from, to, agentId } = {}) {
   return data ?? null;
 }
 
+/** Agent Activity report: which agent attended which lead (from/to "YYYY-MM-DD", agentId, q, page). */
+export async function crmAgentActivity(user, { from, to, agentId, q, page } = {}) {
+  const { data } = await api("admin/crm/agent-activity", { token: user.token, query: { from, to, agentId, q, page, pageSize: 50 } });
+  return data ?? null;
+}
+
 /** One lead's summary and timeline for the lead sheet's right panel. */
 export async function crmLeadTimeline(user, id) {
   const { data } = await api(`admin/crm/leads/${encodeURIComponent(id)}/timeline`, { token: user.token });
