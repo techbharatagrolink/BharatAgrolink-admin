@@ -17,7 +17,9 @@ import { ManualOrderForm } from "./manual-order-form";
  * closes that popup; closing a half-filled order asks first; after an order is created the list
  * refreshes so it shows up.
  */
-export function CreateOrderButton({ label = "Create order", href = "/admin/orders/new", primary = true }) {
+export function CreateOrderButton({ label = "Create order", href = "/admin/orders/new", primary = true, leadCode = "", className }) {
+  // with a lead code (CRM lead sheet) the form opens filled from that lead: its customer and shipping address
+  const fullHref = leadCode ? `${href}${href.includes("?") ? "&" : "?"}lead_code=${encodeURIComponent(leadCode)}` : href;
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
@@ -45,11 +47,11 @@ export function CreateOrderButton({ label = "Create order", href = "/admin/order
 
   return (
     <>
-      <Button size="sm" variant={primary ? "primary" : "secondary"} onClick={() => setOpen(true)}>
+      <Button size="sm" variant={primary ? "primary" : "secondary"} className={className} onClick={() => setOpen(true)}>
         <Plus className="size-4" aria-hidden /> {label}
       </Button>
 
-      <Dialog open={open} onClose={requestClose} title="Create order" description="Search the customer, add products, then choose courier and payment." size="2xl">
+      <Dialog open={open} onClose={requestClose} title={leadCode ? `Create order · ${leadCode}` : "Create order"} description={leadCode ? "Filled from the lead: check the customer and address, add products, then choose courier and payment." : "Search the customer, add products, then choose courier and payment."} size="2xl">
         <div
           // Any typing or picking marks the order as started, so closing asks before throwing it away.
           onInput={() => !dirty && setDirty(true)}
@@ -62,12 +64,13 @@ export function CreateOrderButton({ label = "Create order", href = "/admin/order
         >
           <p className="mb-4 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs text-ink-muted">
             <span>Need more room?</span>
-            <Link href={href} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
+            <Link href={fullHref} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
               Open the full page <ExternalLink className="size-3" aria-hidden />
             </Link>
           </p>
           <ManualOrderForm
             key={formKey}
+            leadCode={leadCode}
             onCreated={(id) => setCreatedId(id)}
             onCreateAnother={() => {
               router.refresh();

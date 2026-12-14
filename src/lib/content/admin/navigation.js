@@ -370,6 +370,8 @@ export const navigation = [
           { key: "crm-unassigned", label: "Unassigned Leads", href: "/admin/crm/unassigned", page: "pending_leads.php", permission: "crm.unassigned" },
           { key: "crm-dead", label: "Dead Leads", href: "/admin/crm/dead", page: "dead_leads.php", permission: "crm.dead" },
           { key: "crm-leads", label: "CRM Lead Sheet", href: "/admin/crm/leads", page: "crm_leads.php", permission: "crm.leads" },
+          // the API adds it to the sidebar right after the lead sheet (crm-menu.js)
+          { key: "crm-agent-activity", label: "Agent Activity", href: "/admin/crm/agent-activity", permission: "crm", icon: "Users" },
           { key: "crm-tracking", label: "Customer Tracking", href: "/admin/crm/customer-tracking", page: "customer_search_tracking.php", permission: "crm.tracking" },
           { key: "crm-requested", label: "Requested Leads", href: "/admin/crm/requested", page: "report_requested_leads.php", permission: "crm.requested" },
           { key: "crm-follow-ups", label: "Follow-ups", href: "/admin/crm/follow-ups", permission: "crm.leads", badge: "dueFollowUps" },
