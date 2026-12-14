@@ -12,14 +12,14 @@ import { ProductHtmlEditor } from "@/components/admin/products/product-html-edit
 import { formFieldsFor, validateForm } from "@/lib/validation/admin/forms";
 import { leadLookupAction } from "@/lib/actions/admin/crm-sheet";
 
-const SOURCE_LABEL = { account: "website / app account", order: "last order" };
+export const SOURCE_LABEL = { account: "website / app account", order: "last order" };
 
 /**
  * `lookup: "crmLead"` on the mobile field of "Add lead": once 10 digits are typed, fill the empty fields from what is
  * already known (website account, last order) and say if this number already has a lead (one lead per mobile).
  * Fields the user already typed are never overwritten.
  */
-function useCrmLeadLookup(enabled, setValues, fields = []) {
+export function useCrmLeadLookup(enabled, setValues, fields = []) {
   const [state, setState] = useState(null);
   const asked = useRef("");
   /** Called with every new value of the mobile field. */
@@ -110,9 +110,15 @@ function initialValues(fields, record, query) {
  * quick feedback; the server action validates again and is authoritative.
  */
 export function RecordFormDrawer({ open, onClose, title, description, fields: allFields, record, optionSets = {}, requireReason, onSubmit }) {
-  const fields = formFieldsFor(allFields, !record);
+  const baseFields = formFieldsFor(allFields, !record);
   const query = useSearchParams();
-  const [values, setValues] = useState(() => initialValues(fields, record, query));
+  const [values, setValues] = useState(() => initialValues(baseFields, record, query));
+  // `labelBy: { field, labels }`: a label that follows another field's value (Add lead: "Farmer name" /
+  // "Retailer name" / "Distributor name" from Farmer / Dealer), in the form and in its error messages
+  const fields = baseFields.map((f) => {
+    const label = f.labelBy?.labels?.[values[f.labelBy.field]];
+    return label ? { ...f, label } : f;
+  });
   const [files, setFiles] = useState({});
   const [errors, setErrors] = useState({});
   const [reason, setReason] = useState("");
