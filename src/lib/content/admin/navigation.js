@@ -695,6 +695,8 @@ export const navigation = [
 
 /** Routes not shown in the sidebar but needing a breadcrumb label. */
 export const hiddenRoutes = [
+  // Marketplace & App Updates: opened from the megaphone in the top bar, open to every admin (no menu permission)
+  { pattern: /^\/admin\/updates$/, label: "Marketplace & App Updates" },
   // "My Orders" left the sidebar (Manage Orders took its place); the page stays, reached from the Command Center / Team Dashboard.
   { pattern: /^\/admin\/operations\/team\/assignments$/, label: "Order Assignment", parent: "/admin/operations/team" },
   { pattern: /^\/admin\/orders\/sales-pitch-not-taken$/, label: "Sales Pitch Not Taken", parent: "/admin/orders" },

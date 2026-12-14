@@ -1,0 +1,33 @@
+import "server-only";
+import { api } from "@/lib/api";
+
+/* Marketplace & App Updates (API /admin/release-notes): release notes of the website and the mobile app. */
+
+export async function listReleaseNotes(user, params = {}) {
+  const { data } = await api("admin/release-notes", { token: user.token, query: params });
+  return data ?? null;
+}
+
+export async function releaseNotesUnseen(user) {
+  const { data } = await api("admin/release-notes/unseen", { token: user.token });
+  return data ?? { big: 0, all: 0 };
+}
+
+export async function markReleaseNotesSeen(user) {
+  await api("admin/release-notes/seen", { token: user.token, method: "POST", body: {} });
+}
+
+export async function updateReleaseNote(user, id, body) {
+  const { data } = await api(`admin/release-notes/${encodeURIComponent(id)}`, { token: user.token, method: "PATCH", body });
+  return data;
+}
+
+export async function bulkReleaseNotes(user, ids, status) {
+  const { data } = await api("admin/release-notes/bulk", { token: user.token, method: "POST", body: { ids, status } });
+  return data;
+}
+
+export async function syncReleaseNotes(user) {
+  const { data } = await api("admin/release-notes/sync", { token: user.token, method: "POST", body: {} });
+  return data;
+}

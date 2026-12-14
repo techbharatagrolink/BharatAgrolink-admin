@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { GlobalDate } from "@/components/admin/shell/global-date";
+import { UpdatesButton } from "@/components/admin/shell/updates-button";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -679,6 +680,7 @@ export function Header({ user, navigation = [], notifications, badges = {}, rail
           </button>
           <GlobalDate className="mr-1 hidden w-56 md:block" />
           <QuickCreate navigation={navigation} badges={badges} />
+          <UpdatesButton />
           <Notifications items={notifications} />
           <Help />
           <ThemeToggle className="max-[359px]:hidden" />
