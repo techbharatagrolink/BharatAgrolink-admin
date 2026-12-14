@@ -1,4 +1,4 @@
-import { BookOpenText, Bug, FileText, ListChecks, Rocket, Sparkles } from "lucide-react";
+import { BookOpenText, FileText, ListChecks, Rocket, Sparkles } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/session";
 import { listReleaseDocs, listReleaseNotes } from "@/lib/services/admin/release-notes";
 import { LinkTabs, PageHeader, StatCard, StatGrid } from "@/components/ui/page";
@@ -56,7 +56,6 @@ export default async function UpdatesPage({ searchParams }) {
           <StatGrid>
             <StatCard label="Changes live, last 7 days" value={t.week ?? 0} icon={Rocket} tone="brand" />
             <StatCard label="New features" value={t.feature ?? 0} icon={Sparkles} tone="success" href={updatesHref({ view: "audit", type: "feature" })} />
-            <StatCard label="Fixes" value={t.fix ?? 0} icon={Bug} tone="danger" href={updatesHref({ view: "audit", type: "fix" })} />
             <StatCard label="All changes on record" value={t.all ?? 0} icon={ListChecks} tone="info" href={updatesHref({ view: "audit" })} />
           </StatGrid>
           <LinkTabs
