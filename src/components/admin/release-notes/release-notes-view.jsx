@@ -206,16 +206,16 @@ export function ReleaseNotesView({ data, params }) {
     <div className="space-y-4">
       {data.editor ? (
         <Notice tone={data.github?.connected ? "info" : "warning"}>
+          Updates are written and published automatically; internal work (version bumps, tracking, refactors) is hidden.
+          You can fix the wording, switch Big / Small or hide one any time.{" "}
           {data.draftCount ? (
             <>
-              <b>{data.draftCount} draft(s)</b> waiting: check the wording, mark Big or Small, then Publish. Only published updates are shown to the team.{" "}
+              <b>{data.draftCount} draft(s)</b> still unpublished.{" "}
               {params.status !== "draft" ? (
                 <Link href={href(params, { status: "draft" })} className="font-medium underline">Show drafts</Link>
-              ) : null}
+              ) : null}{" "}
             </>
-          ) : (
-            "No drafts waiting."
-          )}{" "}
+          ) : null}
           {data.github?.connected
             ? "New website / app changes are read from GitHub every 30 minutes."
             : "GitHub is not connected yet (RELEASE_NOTES_GITHUB_TOKEN on the API server), so new changes are added only by the import script."}
