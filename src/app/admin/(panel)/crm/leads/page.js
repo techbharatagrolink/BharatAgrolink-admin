@@ -1,5 +1,5 @@
 import { ResourcePage } from "@/components/admin/resource/resource-page";
-import { LeadSheetBar } from "@/components/admin/crm/lead-sheet-bar";
+import { AisensyAutoSync, LeadSheetBar } from "@/components/admin/crm/lead-sheet-bar";
 import { LeadProfileLauncher } from "@/components/admin/crm/customer-profile-modal";
 import { Suspense } from "react";
 import { CrmActivityFeed } from "@/components/admin/crm/crm-activity-feed";
@@ -12,7 +12,8 @@ export const metadata = { title: "CRM Lead Sheet" };
 export default async function CrmLeadsPage({ searchParams }) {
   const params = await searchParams;
   const { user, allowed } = await checkPermission("crm.leads");
-  const target = allowed ? await mySalesTarget(user).catch(() => null) : null;
+  // the target bar streams in on its own: the list no longer waits for it
+  const targetPromise = allowed ? mySalesTarget(user).catch(() => null) : Promise.resolve(null);
   // AiSensy sync imports leads: only for roles that may add leads (the API checks the same).
   const { allowed: canSync } = await checkPermission("crm.leads", "add");
   // Create order (same form as Orders > Create Order): in the header, and in a picked lead's panel filled from that lead
@@ -28,9 +29,16 @@ export default async function CrmLeadsPage({ searchParams }) {
   ) : null;
   return (
     <ResourcePage resourceKey="crm.leads" pathname="/admin/crm/leads" searchParams={params} aside={aside} actions={canOrder ? <CreateOrderButton /> : null}>
-      <LeadSheetBar target={target} canSync={canSync} />
+      <AisensyAutoSync canSync={canSync} />
+      <Suspense fallback={null}>
+        <TargetBar promise={targetPromise} canSync={canSync} />
+      </Suspense>
       {/* clicking a lead opens its customer profile in a modal over the sheet (?profile=<id>) */}
       <LeadProfileLauncher />
     </ResourcePage>
   );
+}
+
+async function TargetBar({ promise, canSync }) {
+  return <LeadSheetBar target={await promise} canSync={canSync} />;
 }

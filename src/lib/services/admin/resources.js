@@ -1,4 +1,5 @@
 import "server-only";
+import { adminKey, swr } from "@/lib/server-cache";
 import { api, apiForm, ApiError } from "@/lib/api";
 import { getResource } from "@/lib/content/admin/resources";
 import { can, canExport, EXPORT_DENIED } from "@/lib/auth/permissions";
@@ -112,22 +113,24 @@ function fail(error) {
 const NOT_CONNECTED = "This screen is not connected to the admin API yet.";
 
 export async function resolveFormOptions(resource, user) {
-  const sets = {};
-  for (const field of resource.form?.fields ?? []) {
-    if (typeof field.optionsFrom === "string" && field.optionsFrom.startsWith("lookup:") && user?.token) {
-      sets[field.name] = [...(field.options ?? []), ...(await lookupOptions(field.optionsFrom, user))];
-      continue;
-    }
-    if (field.optionsFrom === "roles" && user?.token) {
-      try {
-        const { data } = await api("admin/auth/roles", { token: user.token });
-        sets[field.name] = (data || []).map((role) => ({ value: String(role.id), label: role.name }));
-      } catch {
-        sets[field.name] = [];
+  // all option lists at once (they were loaded one after another)
+  const entries = await Promise.all(
+    (resource.form?.fields ?? []).map(async (field) => {
+      if (typeof field.optionsFrom === "string" && field.optionsFrom.startsWith("lookup:") && user?.token) {
+        return [field.name, [...(field.options ?? []), ...(await lookupOptions(field.optionsFrom, user))]];
       }
-    }
-  }
-  return sets;
+      if (field.optionsFrom === "roles" && user?.token) {
+        try {
+          const data = await swr(`roles:${adminKey(user)}`, { ttlMs: 5 * 60_000, maxStaleMs: 60 * 60_000 }, async () => (await api("admin/auth/roles", { token: user.token })).data);
+          return [field.name, (data || []).map((role) => ({ value: String(role.id), label: role.name }))];
+        } catch {
+          return [field.name, []];
+        }
+      }
+      return null;
+    }),
+  );
+  return Object.fromEntries(entries.filter(Boolean));
 }
 
 /**
@@ -138,8 +141,11 @@ export async function lookupOptions(spec, user) {
   const [name, qs = ""] = String(spec).replace(/^lookup:/, "").split("?");
   if (!/^[a-z-]+$/.test(name)) return [];
   try {
-    const { data } = await api(`admin/port/lookups/${name}`, { token: user.token, query: Object.fromEntries(new URLSearchParams(qs)) });
-    return (data || []).map((o) => ({ value: String(o.value), label: o.label }));
+    // dropdown options (agents, categories, reasons…) change rarely: cached 5 minutes per admin, served at once while reloading
+    return await swr(`lookup:${adminKey(user)}:${name}?${qs}`, { ttlMs: 5 * 60_000, maxStaleMs: 60 * 60_000 }, async () => {
+      const { data } = await api(`admin/port/lookups/${name}`, { token: user.token, query: Object.fromEntries(new URLSearchParams(qs)) });
+      return (data || []).map((o) => ({ value: String(o.value), label: o.label }));
+    });
   } catch {
     return [];
   }

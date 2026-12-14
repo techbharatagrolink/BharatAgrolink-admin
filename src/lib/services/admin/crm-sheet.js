@@ -1,4 +1,5 @@
 import "server-only";
+import { adminKey, swr } from "@/lib/server-cache";
 import { api, apiForm, ApiError } from "@/lib/api";
 
 async function read(user, path) {
@@ -12,8 +13,9 @@ async function read(user, path) {
   }
 }
 
+/** The signed-in agent's sales target bar: cached a minute (served at once while reloading), ~12 queries otherwise on every visit. */
 export function mySalesTarget(user) {
-  return read(user, "admin/crm/my-target");
+  return swr(`target:${adminKey(user)}`, { ttlMs: 60_000, maxStaleMs: 10 * 60_000 }, () => read(user, "admin/crm/my-target"));
 }
 
 /** Lead sheet activity feed: which agent contacted which customer, status, last discussion (from/to "YYYY-MM-DD", agentId). */

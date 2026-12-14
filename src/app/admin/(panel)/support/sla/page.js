@@ -14,6 +14,7 @@ import { SlaTicketActions } from "@/components/admin/workflows/sla-actions";
 import { cn } from "@/lib/utils";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 
+import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
 export const metadata = { title: "Departments & SLA" };
 
 const TITLE = "Departments & SLA";
@@ -193,6 +194,7 @@ export default async function SupportSlaPage({ searchParams }) {
         <CardHeader title={stateLabel} description={`${meta?.total ?? tickets.length} ticket${(meta?.total ?? tickets.length) === 1 ? "" : "s"} · most urgent first`} />
         <CardBody className="border-b border-line">
           <form method="get" action="/admin/support/sla" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8">
+            <ResetFiltersOnReload keys={["agentId", "priority", "q", "state", "status", "team", "page"]} />
             <label className="min-w-0 space-y-1 text-small font-medium text-ink-soft">
               <span>SLA</span>
               <Select name="state" defaultValue={state} options={SLA_STATES} />

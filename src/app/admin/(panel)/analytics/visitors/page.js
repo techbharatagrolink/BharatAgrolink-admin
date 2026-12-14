@@ -8,6 +8,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { AnalyticsLoadState, DEVICE_LABELS, LocationCell, RangeNote, Tip, analyticsPage, locationText, rangeParams, sourceLabel } from "@/components/admin/analytics/analytics-parts";
 
+import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
 export const metadata = { title: "Visitor Journey" };
 
 const TYPES = [
@@ -66,6 +67,7 @@ export default async function VisitorJourneyListPage({ searchParams }) {
 
       <Card>
         <form method="get" action="/admin/analytics/visitors" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
+          <ResetFiltersOnReload keys={["ctype", "q", "rto", "type", "page"]} />
           <input type="hidden" name="from" value={range.from} />
           <input type="hidden" name="to" value={range.to} />
           {type !== "all" && <input type="hidden" name="type" value={type} />}

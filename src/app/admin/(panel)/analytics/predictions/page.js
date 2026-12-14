@@ -10,6 +10,7 @@ import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { AnalyticsLoadState, Tip, analyticsPage } from "@/components/admin/analytics/analytics-parts";
 import { cn } from "@/lib/utils";
 
+import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
 export const metadata = { title: "AI Predictions" };
 
 const BANDS = ["high", "medium", "low"];
@@ -258,6 +259,7 @@ export default async function PredictionsPage({ searchParams }) {
           <Card className="mt-4">
             {/* Toolbar: search, the list's own toggle, and the active filters as removable chips. */}
             <form method="get" action="/admin/analytics/predictions" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
+              <ResetFiltersOnReload keys={["active", "band", "open", "q", "page"]} />
               <input type="hidden" name="model" value={model} />
               {band && <input type="hidden" name="band" value={band} />}
               {open && <input type="hidden" name="open" value="1" />}
