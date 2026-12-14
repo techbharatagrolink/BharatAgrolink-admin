@@ -35,6 +35,12 @@ export async function crmLeadTimeline(user, id) {
   return data ?? null;
 }
 
+/** "Add lead" autofill: the existing lead for a mobile, else name / crop / place from the account or last order. */
+export async function leadLookup(user, mobile) {
+  const { data } = await api("admin/crm/leads/lookup", { token: user.token, query: { mobile } });
+  return data ?? null;
+}
+
 export function leadChat(id, user) {
   return read(user, `admin/crm/leads/${encodeURIComponent(id)}/chat`);
 }
