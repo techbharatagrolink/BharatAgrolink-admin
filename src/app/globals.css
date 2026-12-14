@@ -785,6 +785,9 @@ html {
   .ba-phone-actions > .relative > button {
     width: 100%;
     padding-inline: 0.5rem;
+    /* links and plain buttons centre their label like <Button> does */
+    justify-content: center;
+    text-align: center;
   }
 }
 /* ---- Phone button groups inside a screen (filter bars, tab-like toggles, card buttons) ------------------
