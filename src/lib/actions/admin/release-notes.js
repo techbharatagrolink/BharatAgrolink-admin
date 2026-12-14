@@ -2,7 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentAdmin } from "@/lib/auth/session";
-import { bulkReleaseNotes, markReleaseNotesSeen, releaseNotesUnseen, syncReleaseNotes, updateReleaseNote } from "@/lib/services/admin/release-notes";
+import {
+  addFeatureDocItems,
+  bulkReleaseNotes,
+  createFeatureDoc,
+  markReleaseNotesSeen,
+  regenerateReleaseDoc,
+  releaseNotesUnseen,
+  syncReleaseNotes,
+  updateReleaseDoc,
+  updateReleaseNote,
+} from "@/lib/services/admin/release-notes";
 
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
 const failed = (error, fallback) => ({ ok: false, message: error?.status === 403 ? "Only a super admin can do this." : error?.message || fallback });
@@ -63,5 +73,55 @@ export async function syncReleaseNotesAction() {
     return { ok: Boolean(result?.ok), ...result };
   } catch (error) {
     return failed(error, "Could not read GitHub.");
+  }
+}
+
+/** Super admin: a feature doc (e.g. Bulk Orders) from changes picked in the audit; OpenAI writes it straight away. */
+export async function createFeatureDocAction(itemIds, title) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  try {
+    const doc = await createFeatureDoc(user, { itemIds, title: title || undefined });
+    revalidatePath("/admin/updates");
+    return { ok: true, doc };
+  } catch (error) {
+    return failed(error, "Could not create the document.");
+  }
+}
+
+export async function addFeatureDocItemsAction(id, itemIds) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  try {
+    const doc = await addFeatureDocItems(user, id, itemIds);
+    revalidatePath("/admin/updates");
+    return { ok: true, doc };
+  } catch (error) {
+    return failed(error, "Could not add the changes.");
+  }
+}
+
+export async function updateReleaseDocAction(id, values) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  try {
+    const doc = await updateReleaseDoc(user, id, values);
+    revalidatePath(`/admin/updates/docs/${id}`);
+    revalidatePath("/admin/updates");
+    return { ok: true, doc };
+  } catch (error) {
+    return failed(error, "Could not save the document.");
+  }
+}
+
+export async function regenerateReleaseDocAction(id) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  try {
+    const doc = await regenerateReleaseDoc(user, id);
+    revalidatePath(`/admin/updates/docs/${id}`);
+    return { ok: true, doc };
+  } catch (error) {
+    return failed(error, "Could not write the document again.");
   }
 }

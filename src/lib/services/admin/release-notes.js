@@ -31,3 +31,35 @@ export async function syncReleaseNotes(user) {
   const { data } = await api("admin/release-notes/sync", { token: user.token, method: "POST", body: {} });
   return data;
 }
+
+/* ---------- docs: release docs (per platform per day, automatic) and feature docs (built from picked changes) ---------- */
+
+export async function listReleaseDocs(user, params = {}) {
+  const { data } = await api("admin/release-notes/docs", { token: user.token, query: params });
+  return data ?? null;
+}
+
+export async function getReleaseDoc(user, id) {
+  const { data } = await api(`admin/release-notes/docs/${encodeURIComponent(id)}`, { token: user.token });
+  return data ?? null;
+}
+
+export async function createFeatureDoc(user, body) {
+  const { data } = await api("admin/release-notes/docs", { token: user.token, method: "POST", body });
+  return data;
+}
+
+export async function addFeatureDocItems(user, id, itemIds) {
+  const { data } = await api(`admin/release-notes/docs/${encodeURIComponent(id)}/items`, { token: user.token, method: "POST", body: { itemIds } });
+  return data;
+}
+
+export async function updateReleaseDoc(user, id, body) {
+  const { data } = await api(`admin/release-notes/docs/${encodeURIComponent(id)}`, { token: user.token, method: "PATCH", body });
+  return data;
+}
+
+export async function regenerateReleaseDoc(user, id) {
+  const { data } = await api(`admin/release-notes/docs/${encodeURIComponent(id)}/regenerate`, { token: user.token, method: "POST", body: {} });
+  return data;
+}

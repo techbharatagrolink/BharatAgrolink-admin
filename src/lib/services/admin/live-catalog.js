@@ -339,6 +339,8 @@ export function isLiveAdminPath(pathname) {
   if (path === "/admin/inventory" || path.startsWith("/admin/inventory/")) return true;
   // Monetization Center: every screen reads the live /admin/monetization API.
   if (path === "/admin/monetization" || path.startsWith("/admin/monetization/")) return true;
+  // Marketplace, App & Seller Updates: every screen reads the live /admin/release-notes API.
+  if (path === "/admin/updates" || path.startsWith("/admin/updates/")) return true;
   // SEO & AI Command Center: every screen reads the live /admin/seo API.
   if (path === "/admin/seo" || path.startsWith("/admin/seo/")) return true;
   // Behaviour Analytics: every screen reads the live /admin/analytics API.

@@ -88,9 +88,9 @@ export function AdminShell({ user, navigation, badges, notifications, children }
         <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm">
           Skip to content
         </a>
-        {embedded ? null : <Sidebar navigation={navigation} badges={badges} rail={rail} onToggleRail={toggleRail} mobileOpen={mobileOpen} onCloseMobile={closeMobile} />}
-        <div className={cn("flex min-h-dvh min-w-0 flex-col transition-[padding] duration-200", embedded ? "" : rail ? "md:pl-16" : "md:pl-[264px]")} inert={mobileOpen || undefined}>
-          {embedded ? null : <Header user={user} navigation={navigation} notifications={notifications} badges={badges} rail={rail} onToggleRail={toggleRail} onOpenMobile={() => setMobileOpen(true)} />}
+        {embedded ? null : <div className="contents print:hidden"><Sidebar navigation={navigation} badges={badges} rail={rail} onToggleRail={toggleRail} mobileOpen={mobileOpen} onCloseMobile={closeMobile} /></div>}
+        <div className={cn("flex min-h-dvh min-w-0 flex-col transition-[padding] duration-200", embedded ? "" : rail ? "md:pl-16 print:pl-0" : "md:pl-[264px] print:pl-0")} inert={mobileOpen || undefined}>
+          {embedded ? null : <div className="contents print:hidden"><Header user={user} navigation={navigation} notifications={notifications} badges={badges} rail={rail} onToggleRail={toggleRail} onOpenMobile={() => setMobileOpen(true)} /></div>}
           {showGap && !embedded && (
             <div className="border-b border-warning-ink/15 bg-warning-bg px-3 py-1.5 text-label text-warning-ink sm:px-5">
               <p className="mx-auto flex max-w-[1600px] items-center gap-2">
