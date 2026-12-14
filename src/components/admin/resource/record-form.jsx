@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -9,6 +10,81 @@ import { FileInput } from "@/components/ui/file-input";
 import { Notice } from "@/components/ui/page";
 import { ProductHtmlEditor } from "@/components/admin/products/product-html-editor";
 import { formFieldsFor, validateForm } from "@/lib/validation/admin/forms";
+import { leadLookupAction } from "@/lib/actions/admin/crm-sheet";
+
+const SOURCE_LABEL = { account: "website / app account", order: "last order" };
+
+/**
+ * `lookup: "crmLead"` on the mobile field of "Add lead": once 10 digits are typed, fill the empty fields from what is
+ * already known (website account, last order) and say if this number already has a lead (one lead per mobile).
+ * Fields the user already typed are never overwritten.
+ */
+function useCrmLeadLookup(enabled, setValues) {
+  const [state, setState] = useState(null);
+  const asked = useRef("");
+  /** Called with every new value of the mobile field. */
+  const check = (mobile) => {
+    const digits = String(mobile ?? "").replace(/\D/g, "").slice(-10);
+    if (!enabled) return;
+    if (!/^[6-9]\d{9}$/.test(digits)) {
+      asked.current = "";
+      setState(null);
+      return;
+    }
+    if (asked.current === digits) return;
+    asked.current = digits;
+    setState({ loading: true });
+    leadLookupAction(digits).then((res) => {
+      if (asked.current !== digits) return; // the number changed meanwhile
+      if (!res?.ok) return setState({ error: res?.message || "Could not look the number up." });
+      const { existingLead, fill = {}, from = {} } = res.data ?? {};
+      setValues((v) => {
+        const next = { ...v };
+        const filled = [];
+        for (const [field, value] of Object.entries(fill)) {
+          if (field in next && !String(next[field] ?? "").trim() && value != null && value !== "") {
+            next[field] = String(value);
+            filled.push(field);
+          }
+        }
+        setState({ existingLead, filled, from });
+        return next;
+      });
+    });
+  };
+  return { state, check };
+}
+
+function LookupNotice({ state, fields }) {
+  if (!state) return null;
+  if (state.loading) return <p className="text-small text-ink-muted">Checking this number…</p>;
+  if (state.error) return <p className="text-small text-ink-muted">{state.error}</p>;
+  const lead = state.existingLead;
+  const label = (name) => fields.find((f) => f.name === name)?.label ?? name;
+  const sources = [...new Set((state.filled ?? []).map((f) => SOURCE_LABEL[state.from?.[f]] ?? state.from?.[f]).filter(Boolean))];
+  return (
+    <div className="space-y-2">
+      {lead ? (
+        <Notice tone="warning">
+          This number already has lead <b>{lead.code || `#${lead.id}`}</b>
+          {lead.name ? ` (${lead.name})` : ""}
+          {lead.agent ? `, agent ${lead.agent}` : ""}. One lead per number:{" "}
+          <Link href={`/admin/crm/leads/${lead.id}`} className="font-medium text-brand-700 underline">
+            open that lead
+          </Link>{" "}
+          instead of adding it again.
+        </Notice>
+      ) : null}
+      {state.filled?.length ? (
+        <p className="text-small text-success-ink">
+          Filled {state.filled.map(label).join(", ")} from the customer&apos;s {sources.join(" and ")}. Check and change if needed.
+        </p>
+      ) : !lead ? (
+        <p className="text-small text-ink-muted">New number: nothing saved about this customer yet.</p>
+      ) : null}
+    </div>
+  );
+}
 
 /** `hidden` fields with `fromQuery` take their value from the page URL (e.g. ?attributeId=12) when the record has none. */
 function initialValues(fields, record, query) {
@@ -39,9 +115,12 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
   const [reason, setReason] = useState("");
   const [formError, setFormError] = useState(null);
   const [saving, startSaving] = useTransition();
+  const lookupField = !record ? fields.find((f) => f.lookup === "crmLead") : null;
+  const lookup = useCrmLeadLookup(Boolean(lookupField), setValues);
 
   const set = (name, value) => {
     setValues((v) => ({ ...v, [name]: value }));
+    if (lookupField && name === lookupField.name) lookup.check(value);
     if (errors[name]) setErrors((e) => ({ ...e, [name]: undefined }));
   };
 
@@ -125,7 +204,8 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
         {fields.map((field) => {
           if (field.type === "hidden") return null;
           const options = optionSets[field.name] ?? field.options ?? [];
-          return (
+          const notice = field === lookupField ? <LookupNotice key={`${field.name}-lookup`} state={lookup.state} fields={fields} /> : null;
+          return [
             <Field key={field.name} label={field.label} required={field.required} error={errors[field.name]} hint={field.hint}>
               {({ id, invalid, describedBy }) => {
                 const common = { id, name: field.name, value: values[field.name], "aria-invalid": invalid || undefined, "aria-describedby": describedBy };
@@ -185,8 +265,9 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
                   />
                 );
               }}
-            </Field>
-          );
+            </Field>,
+            notice,
+          ];
         })}
         {requireReason && (
           <Field label="Reason for change (saved in the audit log)" required error={errors.__reason}>

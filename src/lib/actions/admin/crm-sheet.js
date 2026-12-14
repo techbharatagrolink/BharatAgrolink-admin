@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentAdmin } from "@/lib/auth/session";
-import { crmActivity, crmLeadTimeline, deleteLeadImage, uploadLeadImage } from "@/lib/services/admin/crm-sheet";
+import { crmActivity, crmLeadTimeline, deleteLeadImage, leadLookup, uploadLeadImage } from "@/lib/services/admin/crm-sheet";
 import { getLeadEditForm, getLeadProfile, saveLeadEditForm } from "@/lib/services/admin/pipeline";
 
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
@@ -41,6 +41,19 @@ export async function crmLeadTimelineAction(id) {
     if (error?.status === 403) return { ok: false, message: "Your role has no CRM access." };
     if (error?.status === 404) return { ok: false, message: "This lead was not found (or the backend needs a restart)." };
     return { ok: false, message: error?.message ? `Could not load the lead: ${error.message}` : "Could not load the lead. Try again." };
+  }
+}
+
+/** "Add lead" form: what is already known about a 10-digit mobile (existing lead, account, last order). */
+export async function leadLookupAction(mobile) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  const m = String(mobile ?? "").replace(/\D/g, "").slice(-10);
+  if (!/^[6-9]\d{9}$/.test(m)) return { ok: false, message: "Enter a 10-digit mobile." };
+  try {
+    return { ok: true, data: await leadLookup(user, m) };
+  } catch (error) {
+    return { ok: false, message: error?.message || "Could not look the number up." };
   }
 }
 
