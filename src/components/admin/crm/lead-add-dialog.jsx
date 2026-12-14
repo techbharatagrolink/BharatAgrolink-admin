@@ -113,6 +113,7 @@ export function LeadAddDialog({ fields = [], onSubmit, onClose, onOpenLead }) {
   const [values, setValues] = useState({
     mobile: "",
     customerType: "Farmer",
+    customerTypeOther: "",
     name: "",
     crop: "",
     city: "",
@@ -149,6 +150,7 @@ export function LeadAddDialog({ fields = [], onSubmit, onClose, onOpenLead }) {
   const validate = () => {
     const e = {};
     if (!MOBILE.test(values.mobile)) e.mobile = "Enter a 10-digit mobile number starting 6–9.";
+    if (values.customerType === "Others" && !values.customerTypeOther.trim()) e.customerTypeOther = "Say what this customer is (e.g. FPO, institution).";
     if (!values.name.trim()) e.name = `${nameLabel} is required.`;
     if (!values.crop.trim()) e.crop = "Crop is required.";
     if (!values.source) e.source = "Choose where the lead came from.";
@@ -166,7 +168,8 @@ export function LeadAddDialog({ fields = [], onSubmit, onClose, onOpenLead }) {
     setFormError("");
     if (Object.keys(e).length) return;
     startSaving(async () => {
-      const result = await onSubmit({ ...values, name: values.name.trim(), crop: values.crop.trim(), city: values.city.trim() }, "");
+      const others = values.customerType === "Others";
+      const result = await onSubmit({ ...values, customerTypeOther: others ? values.customerTypeOther.trim() : "", name: values.name.trim(), crop: values.crop.trim(), city: values.city.trim() }, "");
       if (!result?.ok) {
         setErrors(result?.fieldErrors ?? {});
         setFormError(result?.message || "Could not add the lead.");
@@ -226,6 +229,11 @@ export function LeadAddDialog({ fields = [], onSubmit, onClose, onOpenLead }) {
             <Field label="Farmer / Dealer" required>
               <TypePicker value={values.customerType} onChange={set("customerType")} />
             </Field>
+            {values.customerType === "Others" && (
+              <Field label="What is this customer?" required error={errors.customerTypeOther}>
+                <Input value={values.customerTypeOther} onChange={set("customerTypeOther")} maxLength={120} autoFocus placeholder="e.g. FPO, NGO, institution, contractor" />
+              </Field>
+            )}
             <Field label={nameLabel} required error={errors.name}>
               <Input value={values.name} onChange={set("name")} maxLength={160} placeholder={type.value === "Others" ? "Customer's full name" : `${type.value}'s full name`} />
             </Field>
