@@ -25,6 +25,15 @@ export function Popover(props) {
   return <FloatingPopover {...props} />;
 }
 
+/** Whether an ancestor of `el` cuts off overflowing content (overflow hidden / auto / scroll / clip). */
+function clippedBy(el) {
+  for (let node = el?.parentElement; node && node !== document.body; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if (/(hidden|auto|scroll|clip)/.test(`${style.overflowX} ${style.overflowY}`)) return true;
+  }
+  return false;
+}
+
 function FloatingPopover({ id: idProp, trigger, children, align = "right", className, panelClassName, label, sheetOnPhone = false }) {
   // sheetOnPhone: on phone-width screens the panel opens as a bottom sheet (fits the screen, never overlaps the page).
   const phone = usePhone();
@@ -39,11 +48,15 @@ function FloatingPopover({ id: idProp, trigger, children, align = "right", class
   const autoId = useSafeId();
   const id = idProp ?? autoId;
   const isFloating = floating != null;
+  const inGrid = Boolean(floating?.grid);
 
-  // Triggers pass their click event; the clicked button tells us whether we sit inside a grid table.
+  // Triggers pass their click event; the clicked button tells us whether we sit inside a grid table, or inside any
+  // box that cuts off what spills out of it (a card or filter bar with hidden / scrolling overflow): there the
+  // panel is drawn on <body> too, so it is never hidden behind the table under it.
   const toggle = (event) => {
-    const inGrid = Boolean(event?.currentTarget?.closest?.(".ba-grid"));
-    setFloating(inGrid ? { placed: false } : null);
+    const from = event?.currentTarget;
+    const gridCell = Boolean(from?.closest?.(".ba-grid"));
+    setFloating(gridCell ? { placed: false, grid: true } : clippedBy(from) ? { placed: false } : null);
     setOpen((value) => !value);
   };
 
@@ -57,11 +70,11 @@ function FloatingPopover({ id: idProp, trigger, children, align = "right", class
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     const prevOverflow = document.body.style.overflow;
-    if (asSheet) document.body.style.overflow = "hidden";
+    if (asSheet) document.body.style.setProperty("overflow", "hidden");
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
-      if (asSheet) document.body.style.overflow = prevOverflow;
+      if (asSheet) document.body.style.setProperty("overflow", prevOverflow);
     };
   }, [open, asSheet]);
 
@@ -75,21 +88,26 @@ function FloatingPopover({ id: idProp, trigger, children, align = "right", class
       const below = r.bottom + 8 + h <= window.innerHeight - 8 || r.top - 8 - h < 8;
       const vertical = below ? { top: r.bottom + 8 } : { bottom: window.innerHeight - r.top + 8 };
       const horizontal = align === "right" ? { right: Math.max(8, window.innerWidth - r.right) } : { left: Math.max(8, r.left) };
-      setFloating({ placed: true, ...vertical, ...horizontal });
+      setFloating((f) => ({ placed: true, grid: f?.grid, ...vertical, ...horizontal }));
     };
     const frame = requestAnimationFrame(place);
-    // The grid scrolls inside itself; close rather than leave a menu floating away from its row.
-    const close = () => setOpen(false);
-    window.addEventListener("resize", close);
-    window.addEventListener("scroll", close, true);
+    // In a grid the rows scroll inside it: close rather than leave a menu floating away from its row.
+    // Elsewhere the panel follows its button when the page scrolls or resizes (not for scrolls inside the panel).
+    const onMove = (event) => {
+      if (event?.target instanceof Node && panelRef.current?.contains(event.target)) return;
+      if (inGrid) setOpen(false);
+      else requestAnimationFrame(place);
+    };
+    window.addEventListener("resize", onMove);
+    window.addEventListener("scroll", onMove, true);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("resize", close);
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", onMove);
+      window.removeEventListener("scroll", onMove, true);
     };
-  }, [open, isFloating, align]);
+  }, [open, isFloating, inGrid, align]);
 
-  const { placed, ...coords } = floating ?? {};
+  const { placed, grid, ...coords } = floating ?? {};
   const panel = (
     <div
       ref={panelRef}
