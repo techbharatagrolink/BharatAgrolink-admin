@@ -52,6 +52,8 @@ export function DocView({ doc }) {
   const [confirm, setConfirm] = useState(false);
   const [busy, start] = useTransition();
   const feature = doc.kind === "feature";
+  // OpenAI writes only big changes: feature docs and days with a Big change; small-only days stay a plain list
+  const aiDoc = feature || doc.items.some((i) => i.size === "big");
 
   const save = (values) =>
     start(async () => {
@@ -90,9 +92,11 @@ export function DocView({ doc }) {
               <Button size="sm" variant="secondary" onClick={() => setEditing((v) => !v)}>
                 <Pencil className="size-4" aria-hidden /> {editing ? "Close editor" : "Edit"}
               </Button>
+              {aiDoc ? (
               <Button size="sm" variant="secondary" loading={busy} onClick={() => (doc.edited ? setConfirm(true) : rewrite())}>
                 <Sparkles className="size-4" aria-hidden /> Write again
               </Button>
+              ) : null}
               <Button size="sm" variant="ghost" loading={busy} onClick={() => save({ status: doc.status === "hidden" ? "published" : "hidden" })}>
                 {doc.status === "hidden" ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}
                 {doc.status === "hidden" ? "Show" : "Hide"}
@@ -107,7 +111,7 @@ export function DocView({ doc }) {
           {doc.newSinceEdit} change(s) went live after this note was edited and are not in the text. Use <b>Write again</b> to include them (your edits are replaced).
         </Notice>
       ) : null}
-      {doc.editor && doc.writer === "basic" ? (
+      {doc.editor && doc.writer === "basic" && aiDoc ? (
         <Notice tone="info" className="print:hidden">
           This is a plain list of the changes. {doc.lastError ? `The AI could not write it (${doc.lastError}).` : doc.ai ? "" : "OpenAI is not set up on the API server (OPENAI_API_KEY)."} It is written properly automatically once the AI is reachable.
         </Notice>
@@ -153,7 +157,7 @@ export function DocView({ doc }) {
         </div>
 
         <footer className="border-t border-line px-6 py-3 text-micro text-ink-muted sm:px-8">
-          {doc.writer === "ai" ? `Written by AI (${doc.aiModel}) from the commit messages on ${dateTimeLabel(doc.generatedAt)}.` : `Listed from the changes on ${dateTimeLabel(doc.generatedAt)}.`}
+          {doc.writer === "ai" ? `Written by AI (${doc.aiModel}) from the commit messages on ${dateTimeLabel(doc.generatedAt)}.` : aiDoc ? `Listed from the changes on ${dateTimeLabel(doc.generatedAt)}.` : `Small changes only, listed as they went live (no AI). ${dateTimeLabel(doc.generatedAt)}.`}
           {doc.edited ? ` Edited${doc.editedBy ? ` by ${doc.editedBy}` : ""} on ${dateTimeLabel(doc.editedAt)}.` : ""}
         </footer>
       </Card>
