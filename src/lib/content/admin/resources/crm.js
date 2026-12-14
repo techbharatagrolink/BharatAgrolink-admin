@@ -87,10 +87,13 @@ export const crmResources = {
       title: "Add lead",
       fields: [
         // mobile first: a known number fills the rest (existing lead, website account, last order) - record-form.jsx
-        { name: "mobile", label: "Mobile", type: "text", required: true, pattern: "^[6-9][0-9]{9}$", patternMessage: "Enter a 10-digit Indian mobile number.", lookup: "crmLead", hint: "Type the number: name, crop and place fill in if we already know this customer." },
+        { name: "mobile", label: "Mobile", type: "text", required: true, pattern: "^[6-9][0-9]{9}$", patternMessage: "Enter a 10-digit Indian mobile number.", lookup: "crmLead", hint: "Type the number: name, crop, place and land holding fill in if we already know this customer." },
         { name: "name", label: "Farmer name", type: "text", required: true },
         { name: "crop", label: "Crop", type: "text", required: true },
-        { name: "acreage", label: "Acreage", type: "number", min: 0, max: 1000 },
+        // Farmer / Dealer: same choices as the lead sheet's "Farmer / Dealer" filter
+        { name: "customerType", label: "Farmer / Dealer", type: "select", options: ["Farmer", "Retailer", "Distributor"], default: "Farmer", required: true },
+        { name: "landHolding", label: "Land holding", type: "number", min: 0, max: 100000, hint: "How much land the customer farms (leave empty if not known)." },
+        { name: "landUnit", label: "Land unit", type: "select", options: ["Acre", "Hectare", "Bigha"], default: "Acre" },
         { name: "city", label: "District / city", type: "text" },
         { name: "source", label: "Source", type: "select", options: ["Missed Call", "WhatsApp", "Website Engagement", "Bulk Inquiry", "CSV Import"], required: true },
         { name: "priority", label: "Priority", type: "select", options: ["Hot", "Warm", "Cold"], required: true },

@@ -19,7 +19,7 @@ const SOURCE_LABEL = { account: "website / app account", order: "last order" };
  * already known (website account, last order) and say if this number already has a lead (one lead per mobile).
  * Fields the user already typed are never overwritten.
  */
-function useCrmLeadLookup(enabled, setValues) {
+function useCrmLeadLookup(enabled, setValues, fields = []) {
   const [state, setState] = useState(null);
   const asked = useRef("");
   /** Called with every new value of the mobile field. */
@@ -42,7 +42,10 @@ function useCrmLeadLookup(enabled, setValues) {
         const next = { ...v };
         const filled = [];
         for (const [field, value] of Object.entries(fill)) {
-          if (field in next && !String(next[field] ?? "").trim() && value != null && value !== "") {
+          // empty, or still the field's default (e.g. Land unit "Acre"): the known value may replace it
+          const def = fields.find((f) => f.name === field)?.default;
+          const untouched = !String(next[field] ?? "").trim() || (def != null && String(next[field]) === String(def));
+          if (field in next && untouched && value != null && value !== "") {
             next[field] = String(value);
             filled.push(field);
           }
@@ -116,7 +119,7 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
   const [formError, setFormError] = useState(null);
   const [saving, startSaving] = useTransition();
   const lookupField = !record ? fields.find((f) => f.lookup === "crmLead") : null;
-  const lookup = useCrmLeadLookup(Boolean(lookupField), setValues);
+  const lookup = useCrmLeadLookup(Boolean(lookupField), setValues, fields);
 
   const set = (name, value) => {
     setValues((v) => ({ ...v, [name]: value }));
