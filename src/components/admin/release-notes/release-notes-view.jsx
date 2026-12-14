@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, EyeOff, Globe, Pencil, RefreshCw, Smartphone, Sparkles } from "lucide-react";
+import { Check, EyeOff, Globe, Pencil, RefreshCw, Smartphone, Sparkles, Store } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,6 +21,7 @@ const dayLabel = (ymd) => {
 const PLATFORM = {
   website: { label: "Website", icon: Globe, tone: "info" },
   app: { label: "App", icon: Smartphone, tone: "brand" },
+  seller: { label: "Seller panel", icon: Store, tone: "warning" },
 };
 const STATUS_TONE = { draft: "warning", published: "success", hidden: "neutral" };
 
@@ -32,7 +33,7 @@ function href(params, change) {
 
 function FilterChips({ params, editor }) {
   const groups = [
-    { key: "platform", items: [["", "Website + App"], ["website", "Website"], ["app", "App"]] },
+    { key: "platform", items: [["", "All"], ["website", "Website"], ["app", "App"], ["seller", "Seller panel"]] },
     { key: "size", items: [["", "Big + Small"], ["big", "Big"], ["small", "Small"]] },
     ...(editor ? [{ key: "status", items: [["", "Published"], ["draft", "Drafts"], ["hidden", "Hidden"], ["all", "All"]] }] : []),
   ];
@@ -217,7 +218,7 @@ export function ReleaseNotesView({ data, params }) {
             </>
           ) : null}
           {data.github?.connected
-            ? "New website / app changes are read from GitHub every 30 minutes."
+            ? "New website / app / seller panel changes are read from GitHub every 30 minutes."
             : "GitHub is not connected yet (RELEASE_NOTES_GITHUB_TOKEN on the API server), so new changes are added only by the import script."}
           {data.github?.repos?.some((r) => r.error) ? ` Last GitHub error: ${data.github.repos.find((r) => r.error).error}.` : ""}
         </Notice>

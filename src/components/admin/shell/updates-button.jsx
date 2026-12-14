@@ -6,7 +6,7 @@ import { Megaphone } from "lucide-react";
 import { releaseNotesUnseenAction } from "@/lib/actions/admin/release-notes";
 
 /**
- * Top bar: Marketplace & App Updates. The number = Big website / app updates published since this person last
+ * Top bar: Marketplace, App & Seller Updates. The number = Big website / app / seller panel updates published since this person last
  * opened the page (small changes are listed there but never counted, so the badge stays meaningful).
  */
 export function UpdatesButton() {
@@ -31,8 +31,8 @@ export function UpdatesButton() {
     <Link
       href="/admin/updates"
       className="relative flex size-9 items-center justify-center rounded-md text-ink-soft hover:bg-neutral-bg hover:text-ink"
-      aria-label={count ? `Marketplace & App updates: ${count} new` : "Marketplace & App updates"}
-      title={count ? `${count} new website / app update(s)` : "Marketplace & App updates"}
+      aria-label={count ? `Marketplace, App & Seller updates: ${count} new` : "Marketplace, App & Seller updates"}
+      title={count ? `${count} new website / app / seller update(s)` : "Marketplace, App & Seller updates"}
     >
       <Megaphone className="size-[18px]" aria-hidden />
       {count ? (

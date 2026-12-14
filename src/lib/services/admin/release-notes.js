@@ -1,7 +1,7 @@
 import "server-only";
 import { api } from "@/lib/api";
 
-/* Marketplace & App Updates (API /admin/release-notes): release notes of the website and the mobile app. */
+/* Marketplace, App & Seller Updates (API /admin/release-notes): release notes of the website, the mobile app and the seller panel. */
 
 export async function listReleaseNotes(user, params = {}) {
   const { data } = await api("admin/release-notes", { token: user.token, query: params });
