@@ -502,6 +502,9 @@ export const navigation = [
           { key: "settings-integrations", label: "Integrations", href: "/admin/settings/integrations", permission: "settings" },
         ],
       },
+      // Tech > Marketplace, App & Seller Updates (/admin/release-notes API). admin_menus row: API migration
+      // 2026-12-14-002-release-notes-menu.sql. Everyone can also open it from the top-bar megaphone.
+      { key: "release-notes", label: "Marketplace, App & Seller Updates", href: "/admin/updates", page: "release_notes.php", icon: "Megaphone" },
     ],
   },
   {
@@ -696,7 +699,6 @@ export const navigation = [
 /** Routes not shown in the sidebar but needing a breadcrumb label. */
 export const hiddenRoutes = [
   // Marketplace, App & Seller Updates: opened from the megaphone in the top bar, open to every admin (no menu permission)
-  { pattern: /^\/admin\/updates$/, label: "Marketplace, App & Seller Updates" },
   // "My Orders" left the sidebar (Manage Orders took its place); the page stays, reached from the Command Center / Team Dashboard.
   { pattern: /^\/admin\/operations\/team\/assignments$/, label: "Order Assignment", parent: "/admin/operations/team" },
   { pattern: /^\/admin\/orders\/sales-pitch-not-taken$/, label: "Sales Pitch Not Taken", parent: "/admin/orders" },
