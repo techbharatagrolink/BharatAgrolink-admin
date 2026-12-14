@@ -556,7 +556,7 @@ export const coreResources = {
   },
   "crm.followUps": {
     title: "Follow-ups",
-    description: "Leads with a scheduled follow-up, most overdue first. Executives see only their own.",
+    description: "Leads with a scheduled follow-up, most overdue first, with the agent who set each one. Executives see only their own.",
     permission: "crm.leads",
     collection: "leads",
     ownerField: "assignedTo",
@@ -564,8 +564,10 @@ export const coreResources = {
     api: "GET /api/crm_leads/followups",
     search: "Search name, mobile or crop",
     searchFields: ["name", "mobile", "crop"],
-    filterFields: ["assignedTo", "priority", "due"],
+    filterFields: ["assignedTo", "followUpBy", "priority", "due"],
     filters: [
+      { key: "assignedTo", label: "Agent", optionsFrom: "lookup:crm-agents?by=name" },
+      { key: "followUpBy", label: "Set by", optionsFrom: "lookup:crm-agents?by=name" },
       { key: "due", label: "Due", options: [{ value: "overdue", label: "Overdue" }, { value: "upcoming", label: "Upcoming" }] },
       { key: "priority", label: "Priority", options: ["Hot", "Warm", "Cold"] },
     ],
@@ -579,6 +581,9 @@ export const coreResources = {
       { key: "priority", label: "Priority", type: "status" },
       { key: "status", label: "Status", type: "status" },
       { key: "assignedTo", label: "Executive" },
+      // the agent who scheduled this follow-up (last to save the lead's call details)
+      { key: "followUpBy", label: "Set by" },
+      { key: "lastNote", label: "Last discussion" },
       { key: "due", label: "Due", type: "status", labels: { overdue: "Overdue", upcoming: "Upcoming" } },
       { key: "nextFollowUp", label: "Follow-up at", type: "datetime", sortable: true },
     ],

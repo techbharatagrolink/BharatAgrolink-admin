@@ -38,7 +38,7 @@ const STATUS_TONE = { New: "info", Called: "neutral", Interested: "brand", "Foll
 
 /** The sections, their fields (for the filled count and to jump to a field with an error). */
 const SECTIONS = [
-  { key: "customer", label: "Customer", icon: UserRound, fields: ["name", "mobile", "whatsappAvailability", "location"] },
+  { key: "customer", label: "Customer", icon: UserRound, fields: ["name", "mobile", "whatsappAvailability", "customerType", "location", "landHolding"] },
   { key: "status", label: "Lead status", icon: Target, fields: ["status", "stage", "priority", "agentId", "orderValue"] },
   { key: "calls", label: "Calls & follow-up", icon: PhoneCall, fields: ["lastCallDate", "callAttempts", "actionType", "nextFollowUp", "scheduledCallDate", "scheduledCallTime"] },
   { key: "crop", label: "Crop & interest", icon: Sprout, fields: ["currentCrop", "season", "nextSeasonCrop", "productInterest"] },
@@ -243,6 +243,37 @@ export function LeadEditDialog({ leadId, onClose, onSaved }) {
                   </Field>
                   <Field label="On WhatsApp?">
                     <Select value={values.whatsappAvailability} onChange={set("whatsappAvailability")} options={o.whatsapp} />
+                  </Field>
+                  <Field label="Farmer / Dealer">
+                    <Select value={values.customerType || "Farmer"} onChange={set("customerType")} options={o.customerTypes ?? ["Farmer", "Retailer", "Distributor"]} />
+                  </Field>
+                  <Field
+                    label="Land holding"
+                    error={errors.landHolding}
+                    hint={state.data?.landHoldingSaved === false ? "Not saved yet: the database update for land holding has not been run." : "How much land the customer farms."}
+                  >
+                    <div className="flex gap-2">
+                      <Input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        max={100000}
+                        step="any"
+                        value={values.landHolding ?? ""}
+                        onChange={set("landHolding")}
+                        placeholder="e.g. 5"
+                        className="min-w-0 flex-1"
+                        disabled={state.data?.landHoldingSaved === false}
+                      />
+                      <Select
+                        aria-label="Land unit"
+                        value={values.landUnit || "Acre"}
+                        onChange={set("landUnit")}
+                        options={o.landUnits ?? ["Acre", "Hectare", "Bigha"]}
+                        className="w-28 shrink-0"
+                        disabled={state.data?.landHoldingSaved === false}
+                      />
+                    </div>
                   </Field>
                   <Field label="Location" className="sm:col-span-2">
                     <Input value={values.location} onChange={set("location")} maxLength={255} placeholder="Village / district / city" />
