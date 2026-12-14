@@ -219,7 +219,7 @@ export default async function SupportSlaPage({ searchParams }) {
             </div>
             <label className="min-w-0 space-y-1 text-small font-medium text-ink-soft">
               <span>Search</span>
-              <Input type="search" name="q" defaultValue={filters.q ?? ""} placeholder="Ticket #, subject, requester" />
+              <Input type="search" name="q" minLength={2} maxLength={80} title="Type at least 2 letters or numbers" defaultValue={filters.q ?? ""} placeholder="Ticket #, subject, requester" />
             </label>
             <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-4 2xl:col-span-8">
               <button type="submit" className={buttonClasses({ variant: "primary", size: "sm" })}>

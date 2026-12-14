@@ -68,7 +68,7 @@ export default async function ShipmentsPage({ searchParams }) {
             <input type="hidden" name="tab" value={tab} />
             <label className="col-span-2 min-w-0 space-y-1 text-xs text-ink-muted sm:min-w-56 sm:flex-1">
               Search
-              <Input name="q" defaultValue={q} placeholder="Order ID, AWB, invoice, customer, mobile" />
+              <Input name="q" minLength={2} maxLength={80} title="Type at least 2 letters or numbers" defaultValue={q} placeholder="Order ID, AWB, invoice, customer, mobile" />
             </label>
             <div className="col-span-2 min-w-0 space-y-1 text-xs text-ink-muted sm:w-64">
               Date range

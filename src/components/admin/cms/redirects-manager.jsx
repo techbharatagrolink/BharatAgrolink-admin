@@ -212,7 +212,7 @@ export function RedirectsManager({ title, items, metrics, meta, filters, siteUrl
         />
         <CardBody className="border-b border-line">
           <form method="get" action={PATH} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Input type="search" name="q" defaultValue={filters.q} placeholder="Search source, destination or note" aria-label="Search redirects" className="sm:max-w-sm" />
+            <Input type="search" name="q" minLength={2} maxLength={80} title="Type at least 2 letters or numbers" defaultValue={filters.q} placeholder="Search source, destination or note" aria-label="Search redirects" className="sm:max-w-sm" />
             <Select name="status" defaultValue={filters.status} placeholder="All statuses" options={STATUS_FILTERS} aria-label="Status" className="sm:w-44" />
             <span className="flex gap-2">
               <button type="submit" className={buttonClasses({ variant: "primary", size: "sm" })}>

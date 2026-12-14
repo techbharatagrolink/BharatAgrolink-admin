@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { startRouteProgress } from "@/components/admin/shell/route-progress";
 import { useMemo, useState, useTransition, useCallback, useEffect } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Columns3, Copy, Download, FileSpreadsheet, FileText, LayoutGrid, LayoutList, Loader2, MoreHorizontal } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Columns3, Copy, Download, FileSpreadsheet, FileText, LayoutGrid, LayoutList, Loader2, MoreHorizontal, SearchX, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { Cell, formatCellValue, resolveHref } from "./cells";
 import { ClearFiltersButton, FilterBar } from "./filter-bar";
 import { applyColumnFilters, columnFilterActive } from "./column-filter";
 import { useQueryState } from "./use-query-state";
+import { searchHint } from "@/lib/smart-search";
 import { useTableColumns } from "./use-table-columns";
 import { AgDataGrid, isColumnSortable } from "./ag-data-grid";
 import { withKeyColumns } from "@/lib/table/key-columns";
@@ -81,6 +82,47 @@ export function toCsv(columns, rows) {
 
 export function download(filename, text) {
   downloadCsv(filename, text);
+}
+
+/**
+ * Empty list. With a search or filters applied it names them ("No results for “ramesh”") and offers to clear
+ * them, so "nothing found" is never mistaken for "nothing exists".
+ */
+function NoResults({ title, description }) {
+  const { get, setParams, searchParams } = useQueryState();
+  const q = get("q");
+  const filtered = [...searchParams.keys()].filter((k) => !["q", "page", "pageSize", "sort", "tab", "view", "lead"].includes(k));
+  if (!q && !filtered.length) return <EmptyState title={title} description={description} />;
+  const hint = q ? searchHint(q) : null;
+  return (
+    <EmptyState
+      icon={SearchX}
+      title={q ? `No results for “${q}”` : "No records match the filters"}
+      description={
+        q
+          ? `${hint ? `Searched: ${hint}. ` : ""}Check the spelling, or try a mobile number, an ID or fewer words${filtered.length ? ". Filters are applied too: clear them to search everything" : ""}.`
+          : "Change or clear the filters to see more records."
+      }
+      action={
+        <div className="flex flex-wrap justify-center gap-2">
+          {q && (
+            <button type="button" onClick={() => setParams({ q: "" })} className="inline-flex h-8 items-center gap-1 rounded-lg border border-line-strong px-3 text-small font-medium text-ink hover:bg-surface-muted">
+              <X className="size-3.5" aria-hidden /> Clear search
+            </button>
+          )}
+          {filtered.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setParams(Object.fromEntries(filtered.map((k) => [k, ""])))}
+              className="inline-flex h-8 items-center gap-1 rounded-lg px-3 text-small font-medium text-ink-muted hover:bg-neutral-bg hover:text-ink"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      }
+    />
+  );
 }
 
 /**
@@ -742,7 +784,7 @@ export function DataTable({
           (filteredCount === 0 && data.rows.length > 0 ? (
             <EmptyState title="No matching rows" description="No row on this page matches the column filters." />
           ) : (
-            <EmptyState title={emptyTitle} description={emptyDescription} />
+            <NoResults title={emptyTitle} description={emptyDescription} />
           ))}
       </div>
 

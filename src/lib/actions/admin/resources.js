@@ -2,7 +2,8 @@
 
 import { getResource } from "@/lib/content/admin/resources";
 import { assertExport, getCurrentAdmin } from "@/lib/auth/session";
-import { exportResource, getResourceRecord, runResourceAction, saveResourceRecord } from "@/lib/services/admin/resources";
+import { exportResource, getResourceRecord, listResource, runResourceAction, saveResourceRecord } from "@/lib/services/admin/resources";
+import { normalizeSearch, searchProblem, valueMatches } from "@/lib/smart-search";
 
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
 
@@ -59,4 +60,57 @@ export async function resourceRecordAction(key, id) {
   const resourceKey = cleanKey(key);
   if (!resourceKey || (typeof id !== "string" && typeof id !== "number")) return { ok: false, message: "Invalid request." };
   return getResourceRecord(resourceKey, id, user);
+}
+
+const SUGGEST_LIMIT = 8;
+
+const plain = (v) => (v == null || typeof v === "object" ? "" : String(v).trim());
+
+/**
+ * Search suggestions for a list's search box: the first rows the API finds for `q` under the list's current
+ * filters and date (`params`), each shown by the field that matched (name, mobile, ID…) plus what identifies
+ * the row. Same smart rules as the list itself, so a suggestion always leads to a result.
+ */
+export async function resourceSuggestAction(key, q, params) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  const resourceKey = cleanKey(key);
+  if (!resourceKey) return { ok: false, message: "Invalid request." };
+  const text = normalizeSearch(q);
+  const problem = searchProblem(text);
+  if (!text || problem) return { ok: true, items: [], problem };
+  const resource = getResource(resourceKey);
+  const fields = resource.searchFields ?? [];
+  const { q: _q, page: _p, pageSize: _s, ...rest } = cleanParams(params);
+  let data;
+  try {
+    data = await listResource(resourceKey, { ...rest, q: text, pageSize: "10" }, user);
+  } catch {
+    return { ok: false, message: "Could not load suggestions." };
+  }
+  if (data?.unavailable) return { ok: false, message: data.unavailable };
+  const seen = new Set();
+  const items = [];
+  for (const row of data?.rows ?? []) {
+    const values = fields.map((f) => [f, plain(row[f])]).filter(([, v]) => v);
+    const hit = values.find(([, v]) => valueMatches(v, text));
+    // the row matched on a field the list does not show (e.g. an AWB on an order): suggest its main value
+    const [field, value] = hit ?? values[0] ?? [];
+    if (!value) continue;
+    const id = plain(row.id);
+    const detail = values
+      .filter(([f, v]) => f !== field && v !== value)
+      .slice(0, 2)
+      .map(([, v]) => v)
+      .join(" · ");
+    // picking it searches the matched value (the whole name, mobile or ID); a row found through a field the
+    // list does not show keeps the typed text
+    const put = hit ? value : text;
+    const dedupe = `${put.toLowerCase()}|${hit ? "" : id}`;
+    if (seen.has(dedupe)) continue;
+    seen.add(dedupe);
+    items.push({ value: put, label: value, detail: detail || (id && id !== value ? `#${id}` : "") });
+    if (items.length >= SUGGEST_LIMIT) break;
+  }
+  return { ok: true, items, total: data?.total ?? items.length };
 }

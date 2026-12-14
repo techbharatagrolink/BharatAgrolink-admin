@@ -8,6 +8,7 @@ import { Select } from "@/components/ui/form";
 import { Popover } from "@/components/ui/popover";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { useQueryState } from "./use-query-state";
+import { MAX_SEARCH, MIN_SEARCH, normalizeSearch, searchHint, searchProblem } from "@/lib/smart-search";
 
 const DATE_PRESETS = [
   { value: "today", label: "Today" },
@@ -58,7 +59,13 @@ export function presetRange(preset, now = new Date()) {
   }
 }
 
-export function SearchInput({ placeholder = "Search…", className }) {
+/**
+ * List search box (the URL's `q`). Smart rules from lib/smart-search: a phone in any format, an ID, or words
+ * (all must match). Searches once 2+ characters are typed (Enter searches at once, Esc clears); a text that
+ * cannot find anything ("a", "--") is not sent and says why. With `suggest(q)` (a function returning
+ * { ok, items: [{ value, label, detail }] }) it lists matching records as you type, or says nothing matched.
+ */
+export function SearchInput({ placeholder = "Search…", className, suggest }) {
   const { get, setParams } = useQueryState();
   const urlValue = get("q");
   const [value, setValue] = useState(urlValue);
@@ -74,31 +81,189 @@ export function SearchInput({ placeholder = "Search…", className }) {
       setSent(urlValue);
     }
   }
+  const [focused, setFocused] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  // suggestions for `found.q`; `found.error` when the lookup failed
+  const [found, setFound] = useState({ q: "", items: [], error: null });
   const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const suggestTimer = useRef(null);
+  const ask = useRef(0);
+  const listId = useSafeId();
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(suggestTimer.current);
+    },
+    [],
+  );
+
+  const text = normalizeSearch(value);
+  const problem = searchProblem(text);
+  const hint = searchHint(text);
+  const canSuggest = Boolean(suggest) && text.length >= MIN_SEARCH && !problem;
+  const loading = canSuggest && found.q !== text;
+  const items = canSuggest && found.q === text ? found.items : [];
+
+  const apply = (raw) => {
+    clearTimeout(timer.current);
+    const q = normalizeSearch(raw);
+    if (q && searchProblem(q)) return; // nothing useful to search: keep the current results and say why
+    setSent(q);
+    if (q !== urlValue) setParams({ q });
+  };
+
+  const lookUp = (raw) => {
+    clearTimeout(suggestTimer.current);
+    const q = normalizeSearch(raw);
+    if (!suggest || q.length < MIN_SEARCH || searchProblem(q)) return;
+    suggestTimer.current = setTimeout(async () => {
+      const id = ++ask.current;
+      let result;
+      try {
+        result = await suggest(q);
+      } catch {
+        result = { ok: false };
+      }
+      if (id !== ask.current) return; // a newer lookup is on its way
+      setFound(result?.ok ? { q, items: result.items ?? [], error: null } : { q, items: [], error: result?.message || "Could not load suggestions." });
+    }, 250);
+  };
+
   const onChange = (next) => {
     setValue(next);
+    setActive(-1);
+    setOpen(true);
+    lookUp(next);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      setSent(next.trim());
-      setParams({ q: next.trim() });
-    }, 800);
+    timer.current = setTimeout(() => apply(next), 500);
   };
+
+  const pick = (item) => {
+    setValue(item.value);
+    setOpen(false);
+    setActive(-1);
+    apply(item.value);
+  };
+
+  const clear = () => {
+    clearTimeout(suggestTimer.current);
+    ask.current++;
+    setValue("");
+    setActive(-1);
+    apply("");
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!items.length) return;
+      e.preventDefault();
+      setOpen(true);
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      // -1 is the box itself (Enter then searches what was typed)
+      setActive((i) => {
+        const next = i + step;
+        return next >= items.length ? -1 : next < -1 ? items.length - 1 : next;
+      });
+    } else if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      if (open && items[active]) pick(items[active]);
+      else {
+        setOpen(false);
+        apply(value);
+      }
+    } else if (e.key === "Escape") {
+      if (open && (items.length || problem || hint)) {
+        e.preventDefault();
+        setOpen(false);
+      } else if (value) {
+        e.preventDefault();
+        clear();
+      }
+    }
+  };
+
+  // what the panel under the box says
+  const message = problem
+    ? { tone: "danger", text: problem }
+    : found.error && found.q === text && canSuggest
+      ? { tone: "danger", text: found.error }
+      : canSuggest && !loading && !items.length
+        ? { tone: "muted", text: `No matches for “${text}”. Check the spelling, or search a mobile number, ID or another word.` }
+        : hint
+          ? { tone: "muted", text: hint }
+          : null;
+  const showPanel = focused && open && text.length > 0 && (Boolean(message) || loading || items.length > 0);
+
   return (
     <div className={cn("relative min-w-0", className)}>
       <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
       <input
-        type="text"
+        type="search"
+        role="combobox"
+        aria-expanded={showPanel}
+        aria-controls={listId}
+        aria-autocomplete={suggest ? "list" : "none"}
+        aria-activedescendant={showPanel && items[active] ? `${listId}-${active}` : undefined}
+        aria-invalid={problem ? true : undefined}
+        enterKeyHint="search"
         value={value}
+        maxLength={MAX_SEARCH + 20}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
+        onFocus={() => {
+          setFocused(true);
+          setOpen(true);
+          if (canSuggest && found.q !== text) lookUp(text);
+        }}
+        onBlur={() => setFocused(false)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-9 w-full rounded-lg border border-line-strong bg-surface pr-8 pl-9 text-sm text-ink placeholder:text-ink-muted focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:outline-none"
+        autoComplete="off"
+        className={cn(
+          "h-9 w-full rounded-lg border bg-surface pr-8 pl-9 text-sm text-ink placeholder:text-ink-muted focus:ring-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden",
+          problem ? "border-danger focus:border-danger focus:ring-danger/20" : "border-line-strong focus:border-brand-600 focus:ring-brand-600/20",
+        )}
       />
       {value && (
-        <button type="button" onClick={() => onChange("")} className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-ink-muted hover:text-ink" aria-label="Clear search">
+        <button type="button" onClick={clear} className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-ink-muted hover:text-ink" aria-label="Clear search">
           <X className="size-3.5" />
         </button>
+      )}
+      {showPanel && (
+        <div
+          id={listId}
+          className="absolute inset-x-0 top-full z-40 mt-1 min-w-[16rem] overflow-hidden rounded-lg border border-line bg-surface shadow-lg"
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          {items.length > 0 && (
+            <ul role="listbox" aria-label="Suggestions" className="max-h-72 overflow-y-auto py-1">
+              {items.map((item, i) => (
+                <li
+                  key={`${item.value}-${i}`}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => pick(item)}
+                  className={cn("mx-1 flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm", i === active ? "bg-brand-50 text-ink" : "text-ink-soft")}
+                >
+                  <Search className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-ink">{item.label ?? item.value}</span>
+                    {item.detail && <span className="block truncate text-xs text-ink-muted">{item.detail}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {loading && !items.length && <p className="px-3 py-2 text-small text-ink-muted">Looking for “{text}”…</p>}
+          {message && !(loading && !items.length && message.tone === "muted" && !problem) && (
+            <p role={message.tone === "danger" ? "alert" : "status"} className={cn("border-line px-3 py-2 text-small", items.length > 0 && "border-t", message.tone === "danger" ? "text-danger-ink" : "text-ink-muted")}>
+              {message.text}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );
@@ -285,7 +450,13 @@ export function FilterBar({ search, filters = [], dateRange, children, className
     <div className={cn("flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center", className)}>
       {(search || (hasFilters && collapsible)) && (
         <div className="flex min-w-0 gap-2 lg:contents">
-          {search && <SearchInput placeholder={typeof search === "object" && search ? search.placeholder : search} className="flex-1 lg:w-72 lg:flex-none" />}
+          {search && (
+            <SearchInput
+              placeholder={typeof search === "object" && search ? search.placeholder : search}
+              suggest={typeof search === "object" && search ? search.suggest : undefined}
+              className="flex-1 lg:w-72 lg:flex-none"
+            />
+          )}
           {hasFilters && collapsible && (
             <button
               type="button"

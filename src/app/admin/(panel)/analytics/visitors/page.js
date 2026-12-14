@@ -74,7 +74,7 @@ export default async function VisitorJourneyListPage({ searchParams }) {
           <label className="flex min-w-64 flex-1 flex-col gap-1 text-xs font-medium text-ink-soft">
             Search visitor
             <input
-              name="q"
+              name="q" minLength={2} maxLength={80} title="Type at least 2 letters or numbers"
               defaultValue={q}
               placeholder="Customer name, mobile number, customer ID or visitor ID"
               className="h-9 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink outline-none focus:border-brand-600"
