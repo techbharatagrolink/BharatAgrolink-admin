@@ -420,7 +420,7 @@ export function DataTable({
     <div className="min-w-0 rounded-xl border border-line bg-surface shadow-[var(--shadow-card)]">
       {(search || filters.length > 0 || dateRange || toolbar || onExport !== undefined) && (
         // Tablet and up: filters and buttons share one row and wrap onto the next when the screen is narrow.
-        <div className={cn("flex flex-col gap-2 border-b border-line p-3 md:flex-row md:flex-wrap md:items-start", !inlineToolbar && "md:justify-between")}>
+        <div className={cn("relative z-30 flex flex-col gap-2 border-b border-line p-3 md:flex-row md:flex-wrap md:items-start", !inlineToolbar && "md:justify-between")}>
           {/* inlineToolbar: the toolbar sits right after the filters and "Clear filters" gets its own line */}
           {(search || filters.length > 0 || dateRange || !inlineToolbar) && (
             <FilterBar search={search} filters={filters} dateRange={dateRange} hideClear={inlineToolbar} className={cn("min-w-0", !inlineToolbar && "flex-1 md:min-w-[18rem]")} />
@@ -610,7 +610,9 @@ export function DataTable({
         </div>
       )}
 
-      <div className="relative">
+      {/* isolate: the table's own layers (sticky headers, grid pinned columns, loading bar) stay under the
+          filter row above it, so its dropdowns and search suggestions are never covered */}
+      <div className="relative isolate">
         {pending && (
           <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden bg-brand-100" aria-hidden>
             <div className="ui-indeterminate h-full w-2/5 rounded-full bg-brand-600" />

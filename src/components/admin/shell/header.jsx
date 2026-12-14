@@ -422,6 +422,7 @@ function QuickCreate({ navigation, badges = {} }) {
       // the containing block for this fixed panel, so these offsets are measured from the header — which
       // already starts right of the sidebar — and the panel never slides under the sidebar.
       panelClassName="fixed top-[62px] right-3 left-3 mt-0 w-auto max-w-none md:right-5 md:left-5"
+      inPlace
       trigger={({ toggle, props }) => (
         <button
           type="button"
@@ -509,6 +510,7 @@ function Notifications({ items }) {
       id="admin-notifications-panel"
       label={`Notifications${count ? `, ${count} need attention` : ""}`}
       panelClassName={cn("w-80", PHONE_PANEL)}
+      inPlace
       trigger={({ toggle, props }) => (
         <button type="button" onClick={toggle} {...props} className="relative flex size-9 items-center justify-center rounded-md text-ink-soft hover:bg-neutral-bg hover:text-ink">
           <Bell className="size-[18px]" aria-hidden />
@@ -547,6 +549,7 @@ function Help() {
       id="admin-help-panel"
       label="Help"
       panelClassName={PHONE_PANEL}
+      inPlace
       trigger={({ toggle, props }) => (
         <button type="button" onClick={toggle} {...props} className="flex size-9 items-center justify-center rounded-md text-ink-soft hover:bg-neutral-bg hover:text-ink">
           <CircleHelp className="size-[18px]" aria-hidden />
@@ -580,6 +583,7 @@ function AccountMenu({ user }) {
       id="admin-account-panel"
       label="Account menu"
       panelClassName={cn("w-64", PHONE_PANEL)}
+      inPlace
       trigger={({ toggle, props }) => (
         <button type="button" onClick={toggle} {...props} className="flex items-center gap-2 rounded-lg py-1 pr-1.5 pl-1 hover:bg-neutral-bg">
           <span className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-brand-fg">{initials(user.name)}</span>
