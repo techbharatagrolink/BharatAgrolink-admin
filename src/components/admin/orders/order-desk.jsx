@@ -583,7 +583,7 @@ export function OrderDesk({ order, groups, totals, editor, backHref = "/admin/or
 
   const summaryRows = [
     { label: "Taxable value", value: money(selling) },
-    { label: "Discount", value: Number(order.discount) > 0 ? money(order.discount) : "—" },
+    { label: "Coupon discount", value: Number(order.discount) > 0 ? `${money(order.discount)}${order.couponCode ? ` (${order.couponCode})` : ""}` : "—" },
     { label: "Shipping charges", value: whole(shipping) },
     { label: "CGST", value: money(tax("cgst")) },
     { label: "SGST", value: money(tax("sgst")) },
