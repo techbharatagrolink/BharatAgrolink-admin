@@ -49,6 +49,9 @@ export const SOURCE_LABEL = {
   bank: "Bank",
   order: "Orders",
   order_delivery: "Order delivered",
+  order_shipping_fee: "Shipping fee",
+  order_payment: "Online payment",
+  order_advance_kept: "Advance kept (RTO)",
   courier: "Courier",
 };
 

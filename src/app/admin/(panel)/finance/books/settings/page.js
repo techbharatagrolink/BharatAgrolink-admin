@@ -60,8 +60,8 @@ export default async function BooksSettingsPage({ searchParams }) {
       </Card>
       <Card className="mb-4">
         <CardHeader
-          title="Automatic entries: delivered orders"
-          description="Each delivered order line is posted from 1 April 2026 on, with the same amounts as the seller settlement: Dr Order Collection Clearing; Cr Seller Payable, GST TCS, Service Revenue and GST on the service. RTO / cancelled lines are reversed. Runs every 30 minutes while on."
+          title="Automatic entries: orders and online payments"
+          description="From the books start date on: each delivered order line (Dr Order Collection Clearing; Cr Seller Payable, GST TCS, Service Revenue and GST on the service; RTO / cancelled lines reversed), and each Razorpay checkout payment (Dr Razorpay receivable, gateway fee and its GST; Cr Order Collection Clearing). The advance of a partial-payment order that goes fully RTO is moved to RTO Advance Retained. Runs every 30 minutes while on."
         />
         <div className="space-y-4 px-4 pb-4">
           {!rules.ok ? (

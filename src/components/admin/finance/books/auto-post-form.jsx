@@ -8,7 +8,7 @@ import { Field, Input } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { runOrderRuleAction, setAutoPostOrdersAction } from "@/lib/actions/admin/finance-books";
 
-/** Super Admin: switch automatic entries from delivered orders on / off (with a reason), and run the rule now. */
+/** Super Admin: switch automatic entries from orders and online payments on / off (with a reason), and run the rules now. */
 export function AutoPostForm({ on }) {
   const router = useRouter();
   const { notify } = useToast();
