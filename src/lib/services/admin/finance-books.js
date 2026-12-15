@@ -130,19 +130,30 @@ export function saveAccount(id, values, user) {
 
 /* ---------- Items (Accounts > Items) ---------- */
 
-export const ITEM_FILTERS = ["active", "inactive", "sales", "purchases", "all"];
+export const ITEM_FILTERS = ["active", "sales", "purchases", "goods", "services", "inactive", "all"];
+export const ITEM_SORTS = ["name", "rate", "purchase_rate", "hsn", "created"];
 
 export function getItems(searchParams, user) {
   const filter = String(one(searchParams?.filter) ?? "active");
+  const sort = String(one(searchParams?.sort) ?? "name");
   return read("items", user, {
     filter: ITEM_FILTERS.includes(filter) ? filter : "active",
+    sort: ITEM_SORTS.includes(sort) ? sort : "name",
     q: String(one(searchParams?.q) ?? "").trim().slice(0, 100) || undefined,
   }, "the items");
 }
 
 export const getItem = (id, user) => read(`items/${Number.parseInt(id, 10) || 0}`, user, undefined, "the item");
+export const getItemHistory = (id, user) => read(`items/${Number.parseInt(id, 10) || 0}/history`, user, undefined, "the item history");
+export const getItemUnits = (user) => read("items/units", user, undefined, "the units");
+export const getExemptionReasons = (user) => read("items/exemption-reasons", user, undefined, "the exemption reasons");
+export const getInvalidHsnSac = (user) => read("items/hsn-check", user, undefined, "the HSN / SAC check");
 
-/** Items are added / edited with the page's add / edit permission (the API checks it), not Super Admin only. */
+export function searchHsnSac(type, q, user) {
+  return read("items/hsn-search", user, { type: type === "service" ? "service" : "goods", q: String(q ?? "").trim().slice(0, 100) }, "HSN / SAC codes");
+}
+
+/** Items are added / edited with the page's add / edit / delete permission (the API checks it), not Super Admin only. */
 async function writeItem(path, user, method, body, fallback) {
   try {
     const { data } = await api(`${PATH}/${path}`, { token: user.token, method, body });
@@ -157,17 +168,23 @@ async function writeItem(path, user, method, body, fallback) {
   }
 }
 
-/** values: the item form; id empty = new item. */
-export function saveItem(id, values, user) {
+const TAX_PREFS = ["taxable", "non_taxable", "out_of_scope", "non_gst"];
+
+/** The API body for one item from form / CSV values. */
+export function itemBody(values) {
   const text = (v) => (v == null ? null : String(v).trim() || null);
   const amount = (v) => (v === "" || v == null ? null : Number(v));
-  const body = {
+  const taxPreference = TAX_PREFS.includes(values.taxPreference) ? values.taxPreference : "taxable";
+  const taxable = taxPreference === "taxable";
+  return {
     name: String(values.name ?? "").trim(),
     type: values.type === "goods" ? "goods" : "service",
     unit: text(values.unit),
     hsnSac: text(values.hsnSac),
-    taxPreference: text(values.taxPreference) ?? "taxable",
-    gstRate: Number(values.gstRate ?? 18),
+    taxPreference,
+    exemptionReason: taxPreference === "non_taxable" ? text(values.exemptionReason) : null,
+    gstRate: taxable ? Number(values.gstRate ?? 18) : 0,
+    interGstRate: taxable ? Number(values.interGstRate ?? values.gstRate ?? 18) : 0,
     sellable: Boolean(values.sellable),
     sellingPrice: values.sellable ? amount(values.sellingPrice) : null,
     salesAccountCode: values.sellable ? text(values.salesAccountCode) : null,
@@ -176,7 +193,13 @@ export function saveItem(id, values, user) {
     costPrice: values.purchasable ? amount(values.costPrice) : null,
     purchaseAccountCode: values.purchasable ? text(values.purchaseAccountCode) : null,
     purchaseDescription: values.purchasable ? text(values.purchaseDescription) : null,
+    preferredVendor: values.purchasable ? text(values.preferredVendor) : null,
   };
+}
+
+/** values: the item form; id empty = new item. */
+export function saveItem(id, values, user) {
+  const body = itemBody(values);
   if (id) {
     if (typeof values.isActive === "boolean") body.isActive = values.isActive;
     return writeItem(`items/${Number.parseInt(id, 10) || 0}`, user, "PATCH", body, "Could not save the item.");
@@ -186,3 +209,15 @@ export function saveItem(id, values, user) {
 
 export const setItemActive = (id, isActive, user) =>
   writeItem(`items/${Number.parseInt(id, 10) || 0}`, user, "PATCH", { isActive: Boolean(isActive) }, "Could not change the item.");
+
+export const deleteItem = (id, user) =>
+  writeItem(`items/${Number.parseInt(id, 10) || 0}`, user, "DELETE", {}, "Could not delete the item.");
+
+export const addItemUnit = (code, name, user) =>
+  writeItem("items/units", user, "POST", { code: String(code ?? "").trim(), name: String(name ?? "").trim() }, "Could not add the unit.");
+
+export const importItems = (rows, user) =>
+  writeItem("items/import", user, "POST", { rows: rows.map(itemBody) }, "Could not import the items.");
+
+export const updateItemHsn = (id, hsnSac, user) =>
+  writeItem(`items/${Number.parseInt(id, 10) || 0}`, user, "PATCH", { hsnSac: String(hsnSac ?? "").trim() }, "Could not save the code.");

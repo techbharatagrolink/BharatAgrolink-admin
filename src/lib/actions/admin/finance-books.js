@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { assertPermission, getCurrentAdmin } from "@/lib/auth/session";
-import { reverseJournal, runOrderRule, saveAccount, saveItem, setAutoPostOrders, setItemActive, setLockDate } from "@/lib/services/admin/finance-books";
+import {
+  addItemUnit, deleteItem, getInvalidHsnSac, importItems, reverseJournal, runOrderRule, saveAccount, saveItem, searchHsnSac,
+  setAutoPostOrders, setItemActive, setLockDate, updateItemHsn,
+} from "@/lib/services/admin/finance-books";
 
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
 const BASE = "/admin/accounts";
@@ -73,4 +76,53 @@ export async function setItemActiveAction(id, isActive) {
   const result = await setItemActive(id, isActive === true, check.user);
   if (result.ok) revalidatePath(`${BASE}/items`, "layout");
   return result;
+}
+
+/** Deletes an item (not the ones the automatic entries use). Needs the Accounts delete permission. */
+export async function deleteItemAction(id) {
+  const check = await assertPermission("finance.books", "delete");
+  if (!check.ok) return { ok: false, message: check.message };
+  const result = await deleteItem(id, check.user);
+  if (result.ok) revalidatePath(`${BASE}/items`, "layout");
+  return result;
+}
+
+/** HSN (goods) / SAC (services) lookup for the item form's "Find HSN / SAC" popup. */
+export async function searchHsnSacAction(type, q) {
+  const check = await assertPermission("finance.books", "view");
+  if (!check.ok) return { ok: false, message: check.message };
+  if (typeof q !== "string" || q.trim().length < 2) return { ok: true, data: [] };
+  return searchHsnSac(type, q, check.user);
+}
+
+/** "Configure Units": adds a usage unit. Needs the Accounts add permission. */
+export async function addItemUnitAction(code, name) {
+  const check = await assertPermission("finance.books", "add");
+  if (!check.ok) return { ok: false, message: check.message };
+  return addItemUnit(code, name, check.user);
+}
+
+/** Imports items from parsed CSV rows (max 500). Needs the Accounts add permission. */
+export async function importItemsAction(rows) {
+  const check = await assertPermission("finance.books", "add");
+  if (!check.ok) return { ok: false, message: check.message };
+  if (!Array.isArray(rows) || !rows.length || rows.length > 500) return { ok: false, message: "Upload between 1 and 500 rows." };
+  const result = await importItems(rows, check.user);
+  if (result.ok) revalidatePath(`${BASE}/items`, "layout");
+  return result;
+}
+
+/** Saves the corrected HSN / SAC codes from "Validate HSN/SAC" ({ id, hsnSac } pairs). Needs the Accounts edit permission. */
+export async function fixHsnSacAction(fixes) {
+  const check = await assertPermission("finance.books", "edit");
+  if (!check.ok) return { ok: false, message: check.message };
+  if (!Array.isArray(fixes)) return { ok: false, message: "Invalid request." };
+  const errors = [];
+  for (const f of fixes) {
+    const r = await updateItemHsn(f?.id, f?.hsnSac, check.user);
+    if (!r.ok) errors.push(`${f?.name ?? f?.id}: ${r.message}`);
+  }
+  revalidatePath(`${BASE}/items`, "layout");
+  const left = await getInvalidHsnSac(check.user);
+  return errors.length ? { ok: false, message: errors.join(" · "), data: left.data } : { ok: true, data: left.data };
 }
