@@ -48,7 +48,7 @@ export default async function ItemsPage({ searchParams }) {
             <ItemsToolbar
               items={items}
               sort={sort}
-              sortHref={(s) => href(filter, s)}
+              sortLinks={Object.fromEntries(ITEM_SORTS.map((s) => [s, href(filter, s)]))}
               invalid={invalid.ok ? invalid.data ?? [] : []}
               canAdd={canAdd}
               canEdit={can(user, BOOKS_PERMISSION, "edit")}

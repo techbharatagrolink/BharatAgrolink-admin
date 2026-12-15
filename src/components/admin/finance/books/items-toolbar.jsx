@@ -188,7 +188,7 @@ function ValidateDialog({ open, onClose, invalid, canEdit }) {
 }
 
 /** The ⋯ menu on the Items list, like Zoho: Sort by, Import, Export, Validate HSN/SAC. */
-export function ItemsToolbar({ items, sort, sortHref, invalid, canAdd, canEdit }) {
+export function ItemsToolbar({ items, sort, sortLinks, invalid, canAdd, canEdit }) {
   const [menu, setMenu] = useState(false);
   const [dialog, setDialog] = useState(null);
   const SORTS = [["name", "Name"], ["rate", "Rate"], ["purchase_rate", "Purchase Rate"], ["hsn", "HSN/SAC"], ["created", "Last Created"]];
@@ -199,7 +199,7 @@ export function ItemsToolbar({ items, sort, sortHref, invalid, canAdd, canEdit }
         <div className="absolute right-0 top-11 z-30 w-56 rounded-md border border-line bg-canvas py-1 shadow-lg" onMouseLeave={() => setMenu(false)}>
           <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase text-ink-muted">Sort by</p>
           {SORTS.map(([v, l]) => (
-            <a key={v} href={sortHref(v)} className="flex justify-between px-3 py-1.5 text-sm hover:bg-surface">{l}{sort === v && <span className="text-brand-700">✓</span>}</a>
+            <a key={v} href={sortLinks[v]} className="flex justify-between px-3 py-1.5 text-sm hover:bg-surface">{l}{sort === v && <span className="text-brand-700">✓</span>}</a>
           ))}
           <div className="my-1 border-t border-line" />
           {canAdd && <button type="button" onClick={() => { setMenu(false); setDialog("import"); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-surface">Import Items</button>}
