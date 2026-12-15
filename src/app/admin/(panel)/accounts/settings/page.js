@@ -9,9 +9,9 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { LockDateForm } from "@/components/admin/finance/books/lock-date-form";
 import { AutoPostForm } from "@/components/admin/finance/books/auto-post-form";
-import { BOOKS, BOOKS_PERMISSION, BooksTable, BooksTabs, td, th } from "@/components/admin/finance/books/books-parts";
+import { BOOKS, BOOKS_PERMISSION, BooksTable, td, th } from "@/components/admin/finance/books/books-parts";
 
-export const metadata = { title: "Books lock & audit" };
+export const metadata = { title: "Transaction Locking" };
 
 const ACTION_TONE = { post: "success", create: "info", reverse: "warning", void: "danger", lock: "warning", unlock: "neutral", update: "info", approve: "success", auto_post_on: "success", auto_post_off: "warning" };
 
@@ -20,6 +20,7 @@ function summary(a) {
   if (a.entity === "setting" && a.entityId === "auto_post_orders") return `Automatic order entries ${after?.autoPostOrders ? "on" : "off"}`;
   if (a.entity === "setting") return `Lock date ${a.before?.lockDate || "none"} → ${after?.lockDate || "none"}`;
   if (a.entity === "account") return after ? `${after.code} ${after.name}${after.isActive === false ? " (inactive)" : ""}` : "";
+  if (a.entity === "item") return after ? `Item ${after.name ?? ""}${after.isActive === false ? " (inactive)" : ""}` : "";
   if (after?.reversedBy) return `Reversed by ${after.reversedBy} on ${after.date}`;
   if (after?.reverses) return `Reverses ${after.reverses}`;
   if (after?.total != null) return `₹${after.total} · ${after.lines} lines · ${after.source}${after.sourceRef ? ` ${after.sourceRef}` : ""}`;
@@ -28,7 +29,7 @@ function summary(a) {
 
 export default async function BooksSettingsPage({ searchParams }) {
   const { user, allowed } = await checkPermission(BOOKS_PERMISSION);
-  if (!allowed) return (<><PageHeader title="Lock & Audit" /><PermissionDenied module="Books" /></>);
+  if (!allowed) return (<><PageHeader title="Transaction Locking" /><PermissionDenied module="Books" /></>);
   const params = await searchParams;
   const superAdmin = Boolean(user.role?.superAdmin);
   const [settings, audit, rules, exceptions] = await Promise.all([
@@ -38,8 +39,8 @@ export default async function BooksSettingsPage({ searchParams }) {
 
   return (
     <>
-      <PageHeader title="Lock & Audit" description="Close finished periods and see every change made to the books." />
-      <BooksTabs active="settings" />
+      <PageHeader title="Transaction Locking" description="Close finished periods and see every change made to the books." />
+      
       <Card className="mb-4">
         <CardHeader title="Period lock" description="Entries dated on or before the lock date cannot be posted or reversed. Corrections then go in an open period." />
         <div className="space-y-4 px-4 pb-4">

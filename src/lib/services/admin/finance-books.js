@@ -83,7 +83,7 @@ export function getGeneralLedger(searchParams, user) {
 export function getAudit(searchParams, user) {
   const entity = String(one(searchParams.entity) ?? "");
   return read("audit", user, {
-    entity: ["journal", "account", "setting"].includes(entity) ? entity : undefined,
+    entity: ["journal", "account", "setting", "item"].includes(entity) ? entity : undefined,
     page: intParam(searchParams.page),
     limit: 50,
   }, "the audit log");
@@ -127,3 +127,62 @@ export function saveAccount(id, values, user) {
   }
   return write("accounts", user, "POST", { ...body, isGroup: Boolean(values.isGroup) }, "Could not create the account.");
 }
+
+/* ---------- Items (Accounts > Items) ---------- */
+
+export const ITEM_FILTERS = ["active", "inactive", "sales", "purchases", "all"];
+
+export function getItems(searchParams, user) {
+  const filter = String(one(searchParams?.filter) ?? "active");
+  return read("items", user, {
+    filter: ITEM_FILTERS.includes(filter) ? filter : "active",
+    q: String(one(searchParams?.q) ?? "").trim().slice(0, 100) || undefined,
+  }, "the items");
+}
+
+export const getItem = (id, user) => read(`items/${Number.parseInt(id, 10) || 0}`, user, undefined, "the item");
+
+/** Items are added / edited with the page's add / edit permission (the API checks it), not Super Admin only. */
+async function writeItem(path, user, method, body, fallback) {
+  try {
+    const { data } = await api(`${PATH}/${path}`, { token: user.token, method, body });
+    return { ok: true, data };
+  } catch (error) {
+    if (!(error instanceof ApiError)) return { ok: false, message: fallback };
+    const fieldErrors = {};
+    for (const issue of Array.isArray(error.details) ? error.details : []) {
+      if (issue?.path) fieldErrors[String(issue.path)] ??= issue.message;
+    }
+    return { ok: false, message: error.message, ...(Object.keys(fieldErrors).length ? { fieldErrors } : {}) };
+  }
+}
+
+/** values: the item form; id empty = new item. */
+export function saveItem(id, values, user) {
+  const text = (v) => (v == null ? null : String(v).trim() || null);
+  const amount = (v) => (v === "" || v == null ? null : Number(v));
+  const body = {
+    name: String(values.name ?? "").trim(),
+    type: values.type === "goods" ? "goods" : "service",
+    unit: text(values.unit),
+    hsnSac: text(values.hsnSac),
+    taxPreference: text(values.taxPreference) ?? "taxable",
+    gstRate: Number(values.gstRate ?? 18),
+    sellable: Boolean(values.sellable),
+    sellingPrice: values.sellable ? amount(values.sellingPrice) : null,
+    salesAccountCode: values.sellable ? text(values.salesAccountCode) : null,
+    salesDescription: values.sellable ? text(values.salesDescription) : null,
+    purchasable: Boolean(values.purchasable),
+    costPrice: values.purchasable ? amount(values.costPrice) : null,
+    purchaseAccountCode: values.purchasable ? text(values.purchaseAccountCode) : null,
+    purchaseDescription: values.purchasable ? text(values.purchaseDescription) : null,
+  };
+  if (id) {
+    if (typeof values.isActive === "boolean") body.isActive = values.isActive;
+    return writeItem(`items/${Number.parseInt(id, 10) || 0}`, user, "PATCH", body, "Could not save the item.");
+  }
+  return writeItem("items", user, "POST", body, "Could not create the item.");
+}
+
+export const setItemActive = (id, isActive, user) =>
+  writeItem(`items/${Number.parseInt(id, 10) || 0}`, user, "PATCH", { isActive: Boolean(isActive) }, "Could not change the item.");

@@ -532,20 +532,6 @@ export const navigation = [
         ],
       },
       {
-        // Our own double-entry books (task #140): every screen on menu link finance_ledger.php.
-        key: "finance-books",
-        label: "Books (Ledger)",
-        icon: "BookOpen",
-        sensitive: true,
-        children: [
-          { key: "books-accounts", label: "Chart of Accounts", href: "/admin/finance/books/accounts", page: "finance_ledger.php", permission: "finance.books" },
-          { key: "books-journals", label: "Journals", href: "/admin/finance/books/journals", page: "finance_ledger.php", permission: "finance.books" },
-          { key: "books-trial-balance", label: "Trial Balance", href: "/admin/finance/books/trial-balance", page: "finance_ledger.php", permission: "finance.books" },
-          { key: "books-general-ledger", label: "General Ledger", href: "/admin/finance/books/general-ledger", page: "finance_ledger.php", permission: "finance.books" },
-          { key: "books-settings", label: "Lock & Audit", href: "/admin/finance/books/settings", page: "finance_ledger.php", permission: "finance.books" },
-        ],
-      },
-      {
         key: "seller-settlement",
         label: "Seller Settlement",
         icon: "Wallet",
@@ -584,6 +570,36 @@ export const navigation = [
         label: "Risk",
         icon: "ShieldAlert",
         children: [{ key: "finance-fraud", label: "Fraud Analysis Dashboard", href: "/admin/finance/fraud", page: "fraud_analysis_dashboard.php", permission: "finance.fraud" }],
+      },
+    ],
+  },
+  {
+    // Our own double-entry books (task #140), laid out like Zoho Books. Every screen sits on menu link finance_ledger.php.
+    section: "Accounts",
+    icon: "BookOpen",
+    items: [
+      { key: "accounts-home", label: "Home", icon: "LayoutDashboard", href: "/admin/accounts", page: "finance_ledger.php", permission: "finance.books" },
+      { key: "accounts-items", label: "Items", icon: "Package", href: "/admin/accounts/items", page: "finance_ledger.php", permission: "finance.books" },
+      {
+        key: "accounts-accountant",
+        label: "Accountant",
+        icon: "BookOpen",
+        sensitive: true,
+        children: [
+          { key: "books-accounts", label: "Chart of Accounts", href: "/admin/accounts/chart-of-accounts", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-journals", label: "Journals", href: "/admin/accounts/journals", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-settings", label: "Transaction Locking", href: "/admin/accounts/settings", page: "finance_ledger.php", permission: "finance.books" },
+        ],
+      },
+      {
+        key: "accounts-reports",
+        label: "Reports",
+        icon: "FileBarChart",
+        sensitive: true,
+        children: [
+          { key: "books-trial-balance", label: "Trial Balance", href: "/admin/accounts/trial-balance", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-general-ledger", label: "General Ledger", href: "/admin/accounts/general-ledger", page: "finance_ledger.php", permission: "finance.books" },
+        ],
       },
     ],
   },

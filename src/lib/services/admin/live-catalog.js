@@ -237,6 +237,7 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/inventory/history",
   "/admin/finance/ledger",
   "/admin/finance/books",
+  "/admin/accounts",
   "/admin/finance/hold-ledger",
   "/admin/finance/cod",
   "/admin/finance/gst",
@@ -340,8 +341,8 @@ export function isLiveAdminPath(pathname) {
   if (path.startsWith("/admin/dashboard/cards/")) return true;
   // Inventory Management: every screen reads the live /admin/stock API.
   if (path === "/admin/inventory" || path.startsWith("/admin/inventory/")) return true;
-  // Books (task #140): every screen reads the live /admin/finance/ledger API.
-  if (path.startsWith("/admin/finance/books/")) return true;
+  // Accounts (own books, task #140): every screen reads the live /admin/finance/ledger API.
+  if (path.startsWith("/admin/finance/books/") || path.startsWith("/admin/accounts/")) return true;
   // Monetization Center: every screen reads the live /admin/monetization API.
   if (path === "/admin/monetization" || path.startsWith("/admin/monetization/")) return true;
   // SEO & AI Command Center: every screen reads the live /admin/seo API.

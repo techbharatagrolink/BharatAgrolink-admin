@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { PermissionDenied } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 import { AccountDialog } from "@/components/admin/finance/books/account-dialog";
-import { BOOKS, BOOKS_PERMISSION, BooksTable, BooksTabs, CLASS_LABEL, balanceText, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
+import { BOOKS, BOOKS_PERMISSION, BooksTable, CLASS_LABEL, balanceText, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 
 export const metadata = { title: "Chart of Accounts" };
 
@@ -39,7 +39,7 @@ export default async function AccountsPage({ searchParams }) {
         description="Our own books (task #140). COA v1 is a DRAFT until the CA signs it; names and codes can change, entries are kept."
         actions={superAdmin ? <AccountDialog groups={groups} /> : null}
       />
-      <BooksTabs active="accounts" />
+      
       {!result.ok ? (
         <Notice tone="warning">{result.message}</Notice>
       ) : (

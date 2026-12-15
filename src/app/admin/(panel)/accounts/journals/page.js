@@ -9,7 +9,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState, PermissionDenied } from "@/components/ui/states";
 import { formatDate, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, BooksTabs, SOURCE_LABEL, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
+import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, SOURCE_LABEL, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 
 export const metadata = { title: "Journals" };
 
@@ -36,7 +36,7 @@ export default async function JournalsPage({ searchParams }) {
   return (
     <>
       <PageHeader title="Journals" description="Every entry in the books. Entries are made by system rules only; a wrong entry is reversed, never edited." />
-      <BooksTabs active="journals" />
+      
       <Card>
         <form method="get" className="grid gap-2 border-b border-line px-4 py-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
           <label className="text-xs text-ink-muted lg:col-span-2">Search<Input name="q" defaultValue={params.q ?? ""} placeholder="JV no, reference, narration" className="mt-1" /></label>

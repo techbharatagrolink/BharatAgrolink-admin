@@ -34,7 +34,7 @@ function isActive(pathname, href, leafHrefs) {
   // Prefix match only if no other registered leaf matches the path
   const base = pathOf(href);
   if (!pathname.startsWith(`${base}/`) || leafHrefs.has(pathname)) return false;
-  // A deeper leaf owns the path (e.g. /admin/finance/books/journals/2 is Journals, not /admin/finance).
+  // A deeper leaf owns the path (e.g. /admin/accounts/journals/2 is Journals, not /admin/finance).
   for (const leaf of leafHrefs) if (leaf.length > base.length && pathname.startsWith(`${leaf}/`)) return false;
   return true;
 }

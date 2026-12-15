@@ -9,7 +9,7 @@ import { PermissionDenied } from "@/components/ui/states";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ReverseButton } from "@/components/admin/finance/books/reverse-button";
-import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, BooksTabs, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
+import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 
 export const metadata = { title: "Journal entry" };
 
@@ -20,7 +20,7 @@ export default async function JournalPage({ params }) {
   if (!allowed) return (<><PageHeader title="Journal entry" /><PermissionDenied module="Books" /></>);
   const { id } = await params;
   const result = await getJournal(id, user);
-  if (!result.ok) return (<><PageHeader title="Journal entry" /><BooksTabs active="journals" /><Notice tone="warning">{result.message}</Notice></>);
+  if (!result.ok) return (<><PageHeader title="Journal entry" /><Notice tone="warning">{result.message}</Notice></>);
   const j = result.data;
   const canReverse = user.role?.superAdmin && j.status === "posted" && !j.reversedById && !j.reversesId;
   const dr = j.lines.reduce((s, l) => s + l.debit, 0);
@@ -39,7 +39,7 @@ export default async function JournalPage({ params }) {
           </>
         }
       />
-      <BooksTabs active="journals" />
+      
       {j.reversedById && (
         <Notice tone="warning" className="mb-4">This entry was reversed by <Link className="font-semibold underline" href={`${BOOKS}/journals/${j.reversedById}`}>entry #{j.reversedById}</Link>.</Notice>
       )}

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, BooksTabs, balanceText, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
+import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, balanceText, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 
 export const metadata = { title: "General Ledger" };
 
@@ -24,7 +24,7 @@ export default async function GeneralLedgerPage({ searchParams }) {
   return (
     <>
       <PageHeader title="General Ledger" description="Every posted line of one account, with the opening balance and a running balance. Default period: this financial year." />
-      <BooksTabs active="general-ledger" />
+      
       <Card className="mb-4">
         <form method="get" className="grid gap-2 px-4 py-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
           <label className="text-xs text-ink-muted lg:col-span-2">Account<Select name="accountId" defaultValue={params.accountId ?? ""} options={options} placeholder="Choose an account" className="mt-1" /></label>

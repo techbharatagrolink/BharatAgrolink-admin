@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, BooksTabs, CLASS_LABEL, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
+import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, CLASS_LABEL, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 
 export const metadata = { title: "Trial Balance" };
 
@@ -25,7 +25,7 @@ export default async function TrialBalancePage({ searchParams }) {
   return (
     <>
       <PageHeader title="Trial Balance" description="Posted balance of every account up to the chosen date. Total debits must equal total credits." />
-      <BooksTabs active="trial-balance" />
+      
       <Card>
         <form method="get" className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
           <label className="text-xs text-ink-muted">As of<Input type="date" name="asOf" defaultValue={params.asOf ?? ""} className="mt-1 w-40" /></label>

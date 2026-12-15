@@ -1,21 +1,7 @@
-import { BookOpen, FileText, ListTree, Scale, Settings } from "lucide-react";
-import { LinkTabs } from "@/components/ui/page";
 import { cn } from "@/lib/utils";
 
-export const BOOKS = "/admin/finance/books";
+export const BOOKS = "/admin/accounts";
 export const BOOKS_PERMISSION = "finance.books";
-
-const TABS = [
-  { value: "accounts", label: "Chart of Accounts", href: `${BOOKS}/accounts`, icon: ListTree },
-  { value: "journals", label: "Journals", href: `${BOOKS}/journals`, icon: FileText },
-  { value: "trial-balance", label: "Trial Balance", href: `${BOOKS}/trial-balance`, icon: Scale },
-  { value: "general-ledger", label: "General Ledger", href: `${BOOKS}/general-ledger`, icon: BookOpen },
-  { value: "settings", label: "Lock & Audit", href: `${BOOKS}/settings`, icon: Settings },
-];
-
-export function BooksTabs({ active }) {
-  return <LinkTabs tabs={TABS} active={active} />;
-}
 
 const money2 = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

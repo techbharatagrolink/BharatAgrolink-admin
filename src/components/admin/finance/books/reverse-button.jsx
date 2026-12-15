@@ -25,7 +25,7 @@ export function ReverseButton({ journalId, journalNo, entryDate, today }) {
     if (!result.ok) return setMessage(result.message);
     notify(`Reversed as ${result.data?.journalNo ?? "a new entry"}.`);
     setOpen(false);
-    if (result.data?.id) router.push(`/admin/finance/books/journals/${result.data.id}`);
+    if (result.data?.id) router.push(`/admin/accounts/journals/${result.data.id}`);
     else router.refresh();
   });
 
