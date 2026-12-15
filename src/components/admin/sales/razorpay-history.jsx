@@ -12,6 +12,7 @@ import { RazorpayExport } from "@/components/admin/sales/razorpay-export";
 /*
  * Razorpay payment history on the Sales Dashboard (super admins only). Server-rendered: the filters are a
  * plain GET form on the host page (`path`) with rzp_* query params, so the rest of the dashboard is unaffected.
+ * The dates are the page's plain ?from=&to=, the same as the top bar's date for all pages, so the two never disagree.
  * Clicking a row opens every column in the quick view; "Export all" downloads every matching payment.
  */
 
@@ -31,15 +32,15 @@ export function razorpayParams(sp = {}) {
     const v = sp[`rzp_${k}`];
     return (Array.isArray(v) ? v[0] : v) ?? "";
   };
-  // its own dates win; otherwise the page's from / to (the global date in the top bar)
+  // the dates are the page's from / to (shared with the top bar's date); rzp_from / rzp_to only from older links
   const plain = (k) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]) ?? "";
-  const own = one("from") || one("to");
-  return { from: own ? one("from") : plain("from"), to: own ? one("to") : plain("to"), status: one("status"), method: one("method"), q: one("q"), page: one("page") };
+  const shared = plain("from") || plain("to");
+  return { from: shared ? plain("from") : one("from"), to: shared ? plain("to") : one("to"), status: one("status"), method: one("method"), q: one("q"), page: one("page") };
 }
 
 function hrefFor(path, filters, page) {
   const q = new URLSearchParams();
-  for (const [k, v] of Object.entries({ ...filters, page: page > 1 ? String(page) : "" })) if (v) q.set(`rzp_${k}`, v);
+  for (const [k, v] of Object.entries({ ...filters, page: page > 1 ? String(page) : "" })) if (v) q.set(k === "from" || k === "to" ? k : `rzp_${k}`, v);
   const s = q.toString();
   return `${path}${s ? `?${s}` : ""}#${ANCHOR}`;
 }
@@ -104,7 +105,7 @@ function Filters({ path, filters, range }) {
       </label>
       <div className="flex w-full flex-col gap-1 text-xs text-ink-muted sm:w-64">
         Date range (max 92 days)
-        <DateRangePicker fromName="rzp_from" toName="rzp_to" defaultFrom={filters.from || range?.from || ""} defaultTo={filters.to || range?.to || ""} applyLabel="Done" />
+        <DateRangePicker fromName="from" toName="to" defaultFrom={filters.from || range?.from || ""} defaultTo={filters.to || range?.to || ""} applyLabel="Done" />
       </div>
       <label className="flex flex-col gap-1 text-xs text-ink-muted">
         Status
@@ -121,8 +122,46 @@ function Filters({ path, filters, range }) {
         </select>
       </label>
       <button type="submit" className="h-9 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white">Apply</button>
-      <Link href={`${path}#${ANCHOR}`} className="h-9 px-2 text-sm leading-9 text-ink-muted hover:text-ink">Clear</Link>
+      {/* clears search / status / method; the dates stay (they are the top bar's date) */}
+      <Link href={hrefFor(path, { from: filters.from || range?.from || "", to: filters.to || range?.to || "" }, 1)} className="h-9 px-2 text-sm leading-9 text-ink-muted hover:text-ink">Clear</Link>
     </form>
+  );
+}
+
+const istToday = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const daysBefore = (ymd, n) => new Date(Date.parse(`${ymd}T00:00:00Z`) - n * 86400e3).toISOString().slice(0, 10);
+const fmtDay = (ymd) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Nothing found: says which days were searched (often just today, from the top bar) and offers wider ranges. */
+function Empty({ path, filters, range }) {
+  const today = istToday();
+  const same = range.from === range.to;
+  const filtered = Boolean(filters.q || filters.status || filters.method);
+  const wider = [
+    { label: "Yesterday", from: daysBefore(today, 1), to: daysBefore(today, 1) },
+    { label: "Last 7 days", from: daysBefore(today, 6), to: today },
+    { label: "Last 30 days", from: daysBefore(today, 29), to: today },
+  ].filter((w) => !(w.from === range.from && w.to === range.to));
+  return (
+    <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
+      <p className="text-sm text-ink-soft">
+        No Razorpay payments {same ? `on ${fmtDay(range.from)}` : `from ${fmtDay(range.from)} to ${fmtDay(range.to)}`}
+        {filtered ? " for these filters" : ""}.
+        {range.to === today && same && !filtered ? " None have come in yet today." : ""}
+      </p>
+      <div className="flex flex-wrap justify-center gap-2">
+        {wider.map((w) => (
+          <ButtonLink key={w.label} size="sm" variant="secondary" href={hrefFor(path, { ...filters, from: w.from, to: w.to }, 1)}>
+            {w.label}
+          </ButtonLink>
+        ))}
+        {filtered && (
+          <ButtonLink size="sm" variant="secondary" href={hrefFor(path, { from: range.from, to: range.to }, 1)}>
+            Clear filters
+          </ButtonLink>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -178,7 +217,11 @@ export function RazorpayHistory({ data, error, filters, path = DEFAULT_PATH }) {
               <Notice tone="warning">Razorpay returned more payments than can be read at once for this range; only the newest are shown. Pick a shorter date range.</Notice>
             </div>
           )}
-          <MiniTable columns={COLUMNS} rows={data?.rows ?? []} empty="No Razorpay payments for these filters." columnsButton remember />
+          {data && !data.rows?.length ? (
+            <Empty path={path} filters={filters} range={data.range} />
+          ) : (
+            <MiniTable columns={COLUMNS} rows={data?.rows ?? []} empty="No Razorpay payments for these filters." columnsButton remember />
+          )}
           <Pager path={path} meta={data?.meta} filters={exportFilters} />
         </>
       )}
