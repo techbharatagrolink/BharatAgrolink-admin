@@ -52,6 +52,8 @@ export const SOURCE_LABEL = {
   order_shipping_fee: "Shipping fee",
   order_payment: "Online payment",
   order_advance_kept: "Advance kept (RTO)",
+  order_courier: "COD + courier",
+  order_rto_freight: "RTO freight",
   courier: "Courier",
 };
 
