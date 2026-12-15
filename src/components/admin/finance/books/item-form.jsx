@@ -18,8 +18,26 @@ const TAX_PREFERENCES = [
   { value: "non_gst", label: "Non-GST Supply" },
 ];
 const RATES = [0, 0.1, 0.25, 1, 1.5, 3, 5, 6, 7.5, 12, 18, 28, 40];
-const INTRA = RATES.map((r) => ({ value: String(r), label: `GST${r} (${r} %)` }));
-const INTER = RATES.map((r) => ({ value: String(r), label: `IGST${r} (${r} %)` }));
+// GST 2.0 (22 Sep 2025): 12% and 28% are gone for goods; kept for older items and for some services.
+const OLD_GOODS_RATES = [12, 28];
+const ORDERED = [...RATES.filter((r) => !OLD_GOODS_RATES.includes(r)), ...OLD_GOODS_RATES];
+const rateOptions = (prefix) => ORDERED.map((r) => ({
+  value: String(r), label: `${prefix}${r} (${r} %)${OLD_GOODS_RATES.includes(r) ? " – old for goods" : ""}`,
+}));
+const INTRA = rateOptions("GST");
+const INTER = rateOptions("IGST");
+
+function RateCell({ r }) {
+  if (r.rates?.length) return <span title={r.rateNote ?? ""}>{r.rates.map((x) => `${x}%`).join(" / ")}</span>;
+  if (r.stale) return <span className="text-warning-ink" title={r.rateNote ?? ""}><s className="text-ink-muted">{r.oldRate}%</s> check</span>;
+  if (r.gstRate == null) return "—";
+  return (
+    <span title={r.rateNote ?? ""}>
+      {r.oldRate != null && <s className="mr-1 text-ink-muted">{r.oldRate}%</s>}
+      <span className={r.oldRate != null ? "font-semibold text-success-ink" : ""}>{r.gstRate}%</span>
+    </span>
+  );
+}
 
 const blank = {
   name: "", type: "goods", unit: "", hsnSac: "", taxPreference: "taxable", exemptionReason: "", gstRate: "18", interGstRate: "18",
@@ -109,8 +127,11 @@ function HsnSearchDialog({ open, onClose, type, onPick }) {
                   <td className="px-3 py-2">
                     <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => { onPick(r); onClose(); }}>{r.code}</button>
                   </td>
-                  <td className="px-3 py-2 text-ink-soft">{r.description ?? <span className="text-ink-muted">(code in the GST HSN list)</span>}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-right">{r.gstRate == null ? "—" : `${r.gstRate}%`}</td>
+                  <td className="px-3 py-2 text-ink-soft">
+                    {r.description ?? <span className="text-ink-muted">(code in the GST HSN list)</span>}
+                    {r.rateNote && <p className={`mt-0.5 text-xs ${r.stale ? "text-warning-ink" : "text-ink-muted"}`}>{r.rateNote}</p>}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2 text-right"><RateCell r={r} /></td>
                 </tr>
               ))}
             </tbody>
@@ -172,6 +193,7 @@ export function ItemForm({ item, clone = false, accounts, units: initialUnits = 
   const [units, setUnits] = useState(initialUnits);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
+  const [rateHint, setRateHint] = useState(null);
   const [hsnOpen, setHsnOpen] = useState(false);
   const [unitsOpen, setUnitsOpen] = useState(false);
   const [pending, start] = useTransition();
@@ -185,11 +207,16 @@ export function ItemForm({ item, clone = false, accounts, units: initialUnits = 
   const taxable = values.taxPreference === "taxable";
   const codeLabel = values.type === "goods" ? "HSN Code" : "SAC";
 
-  const pickCode = (r) => setValues((v) => ({
-    ...v,
-    hsnSac: r.code,
-    ...(r.gstRate != null && RATES.includes(r.gstRate) && v.taxPreference === "taxable" ? { gstRate: String(r.gstRate), interGstRate: String(r.gstRate) } : {}),
-  }));
+  const pickCode = (r) => {
+    setRateHint(r.stale || r.rates?.length ? r.rateNote : null);
+    setValues((v) => ({
+      ...v,
+      hsnSac: r.code,
+      ...(r.gstRate != null && RATES.includes(r.gstRate) && v.taxPreference === "taxable" ? { gstRate: String(r.gstRate), interGstRate: String(r.gstRate) } : {}),
+    }));
+  };
+  const oldRatePicked = values.type === "goods"
+    && (OLD_GOODS_RATES.includes(Number(values.gstRate)) || OLD_GOODS_RATES.includes(Number(values.interGstRate)));
 
   const submit = (e) => {
     e.preventDefault();
@@ -282,6 +309,11 @@ export function ItemForm({ item, clone = false, accounts, units: initialUnits = 
       {taxable && (
         <Card className="mt-4 px-5 py-4">
           <h3 className="text-base font-semibold text-ink">Default Tax Rates</h3>
+          {(rateHint || oldRatePicked) && (
+            <p className="mt-2 rounded-md bg-warning-bg px-3 py-2 text-xs text-warning-ink">
+              {rateHint ?? "12% and 28% are no longer GST rates for goods (from 22 Sep 2025). Check the rate for this item."}
+            </p>
+          )}
           <Row label="Intra State Tax Rate" error={errors.gstRate} hint="Within the state: split into CGST + SGST.">
             <Select value={values.gstRate} onChange={set("gstRate")} options={INTRA} />
           </Row>
