@@ -249,8 +249,11 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
     setCustomerOpen(false);
     setUseWallet(false);
     setWalletAmount("");
+    // address.source "order": the account has no saved address, so the API sent its newest order's details
+    // (guest accounts are named "Guest - 044303"; the order holds the real name).
+    const fromOrder = address.source === "order";
     const fromAccount = {
-      name: row.fullname || "",
+      name: (fromOrder && address.name) || row.fullname || "",
       address1: address.address1 || address.fulladdress || "",
       address2: address.address2 || "",
       pincode: digits(address.pincode, 6),
@@ -258,7 +261,7 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
       city: address.city || address.district || row.city || "",
       state: address.state || row.state || "",
       phone: digits(row.phone, 10),
-      alternateMobile: digits(row.alternatePhone, 10),
+      alternateMobile: digits(row.alternatePhone || (fromOrder ? address.alternateMobile : ""), 10),
     };
     // A looked-up lead's details win over the account's saved address (once, for the lead's customer).
     const fromLead = leadShippingRef.current;
