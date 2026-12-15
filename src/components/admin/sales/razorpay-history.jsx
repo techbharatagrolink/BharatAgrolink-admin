@@ -179,8 +179,13 @@ function Pager({ path, meta, filters }) {
 }
 
 /** data: the API payload, or null with `error` when it could not be loaded. */
-export function RazorpayHistory({ data, error, filters, path = DEFAULT_PATH }) {
-  const s = data?.summary;
+// super admin only (the sales team's list leaves them out): Razorpay's fee and the net
+const FULL_ONLY = new Set(["fee", "net"]);
+const SALES_COLUMNS = COLUMNS.filter((c) => !FULL_ONLY.has(c.key));
+
+/** full: super admin (totals, fee / net, Export); else the sales team's list and filters only. */
+export function RazorpayHistory({ data, error, filters, path = DEFAULT_PATH, full = true }) {
+  const s = full ? data?.summary : null;
   // Export uses the range the API settled on, so "Export all" matches the table even with default dates.
   const exportFilters = { ...filters, from: data?.range?.from ?? filters.from, to: data?.range?.to ?? filters.to, page: "" };
   return (
@@ -190,9 +195,9 @@ export function RazorpayHistory({ data, error, filters, path = DEFAULT_PATH }) {
         description={
           data
             ? `Live from Razorpay · ${data.range.from} to ${data.range.to} · updated ${formatDateTime(data.fetchedAt)} (refreshes every 2 minutes). Click a row for all details.`
-            : "Live from Razorpay. Super admins only."
+            : "Live from Razorpay."
         }
-        actions={data ? <RazorpayExport filters={exportFilters} /> : null}
+        actions={data && full ? <RazorpayExport filters={exportFilters} /> : null}
       />
       <Filters path={path} filters={filters} range={data?.range} />
       {error ? (
@@ -220,7 +225,7 @@ export function RazorpayHistory({ data, error, filters, path = DEFAULT_PATH }) {
           {data && !data.rows?.length ? (
             <Empty path={path} filters={filters} range={data.range} />
           ) : (
-            <MiniTable columns={COLUMNS} rows={data?.rows ?? []} empty="No Razorpay payments for these filters." columnsButton remember />
+            <MiniTable columns={full ? COLUMNS : SALES_COLUMNS} rows={data?.rows ?? []} empty="No Razorpay payments for these filters." columnsButton remember />
           )}
           <Pager path={path} meta={data?.meta} filters={exportFilters} />
         </>

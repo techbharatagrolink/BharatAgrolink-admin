@@ -290,7 +290,8 @@ export const navigation = [
         icon: "LayoutDashboard",
         children: [
           { key: "dashboard-orders", label: "Sales Dashboard", href: "/admin/dashboards/orders", page: "order_management_dashboard.php", permission: "dashboard.orders" },
-          // super admins only: the API adds it to their sidebar (razorpay-menu.js); no role can be granted it
+          // super admins and the sales team: the API adds it to their sidebar (razorpay-menu.js); no role can be granted it.
+          // superAdminOnly applies only to this static fallback sidebar (when the API menu cannot load)
           { key: "sales-razorpay-payments", label: "Razorpay Payment", href: "/admin/sales/razorpay-payments", permission: "dashboard.orders", superAdminOnly: true, icon: "Wallet" },
         ],
       },
