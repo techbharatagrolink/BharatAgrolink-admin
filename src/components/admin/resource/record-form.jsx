@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { unstable_isUnrecognizedActionError, usePathname, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -105,6 +105,39 @@ function initialValues(fields, record, query) {
   return values;
 }
 
+/*
+ * Unsaved form kept across a reload. A save fails without reaching the server when the admin was deployed again
+ * while the form was open (the page's save action no longer exists): the typed values are kept in this tab, the
+ * page reloads onto the new version, and opening the same record's form fills them back in. Kept 2 hours.
+ */
+const DRAFT_PREFIX = "ba_form_draft:";
+const DRAFT_TTL_MS = 2 * 3600e3;
+const draftKey = (pathname, record) => `${DRAFT_PREFIX}${pathname}:${record?.id ?? "new"}`;
+
+function takeDraft(key) {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return null;
+    window.sessionStorage.removeItem(key);
+    const draft = JSON.parse(raw);
+    return draft && Date.now() - Number(draft.at) < DRAFT_TTL_MS && draft.values && typeof draft.values === "object" ? draft.values : null;
+  } catch {
+    return null;
+  }
+}
+
+function keepDraft(key, values) {
+  try {
+    window.sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), values }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
  * Drawer form driven by a resource `form` config. Validates in the browser for
  * quick feedback; the server action validates again and is authoritative.
@@ -112,7 +145,11 @@ function initialValues(fields, record, query) {
 export function RecordFormDrawer({ open, onClose, title, description, fields: allFields, record, optionSets = {}, requireReason, onSubmit }) {
   const baseFields = formFieldsFor(allFields, !record);
   const query = useSearchParams();
-  const [values, setValues] = useState(() => initialValues(baseFields, record, query));
+  const pathname = usePathname();
+  const storeKey = draftKey(pathname, record);
+  // values typed before the page had to reload (see takeDraft), else the record's own
+  const [restored] = useState(() => takeDraft(storeKey));
+  const [values, setValues] = useState(() => (restored ? { ...initialValues(baseFields, record, query), ...restored } : initialValues(baseFields, record, query)));
   // `labelBy: { field, labels }`: a label that follows another field's value (Add lead: "Farmer name" /
   // "Retailer name" / "Distributor name" from Farmer / Dealer), in the form and in its error messages
   const fields = baseFields.map((f) => {
@@ -175,11 +212,32 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
     setFormError(null);
     startSaving(async () => {
       let result;
-      try {
-        result = await onSubmit(payload(), reason.trim());
-      } catch {
-        // Network drop or server error: keep the form open with what was typed.
-        result = { ok: false, message: "Could not reach the server, nothing was saved. Your form is kept — please press Save again." };
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          result = await onSubmit(payload(), reason.trim());
+          break;
+        } catch (error) {
+          // The admin was deployed again while this form was open: this page's save no longer exists on the server.
+          // Keep what was typed, reload onto the new version; opening this record's form again fills it back in.
+          if (unstable_isUnrecognizedActionError(error)) {
+            const kept = keepDraft(storeKey, values);
+            const pickedFile = Object.values(files).some(Boolean);
+            setFormError(
+              kept
+                ? `The admin panel was just updated, so this page is reloading. Nothing was saved yet: open this record's Edit again and your changes will be filled back in, then press Save.${pickedFile ? " Pick the file again." : ""}`
+                : "The admin panel was just updated. Nothing was saved: copy your changes, reload the page and save again.",
+            );
+            if (kept) setTimeout(() => window.location.reload(), 2500);
+            return;
+          }
+          // A network drop (or the admin restarting during a deploy): try once more before giving up.
+          if (attempt < 2) {
+            await wait(1500);
+            continue;
+          }
+          result = { ok: false, message: "Could not reach the server, nothing was saved. Your form is kept — check your connection and press Save again." };
+          break;
+        }
       }
       if (result?.ok) return;
       setFormError(result?.message || "Could not save.");
@@ -210,6 +268,7 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
     >
       <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
         {formError && <Notice tone="danger">{formError}</Notice>}
+        {restored && !formError && <Notice tone="info">Your unsaved changes from before the page reloaded are filled back in. Check them and press Save.</Notice>}
         {fields.map((field) => {
           if (field.type === "hidden") return null;
           const options = optionSets[field.name] ?? field.options ?? [];
