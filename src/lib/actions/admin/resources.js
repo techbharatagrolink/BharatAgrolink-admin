@@ -49,7 +49,8 @@ export async function resourceSaveAction(key, id, input, reason) {
     return await saveResourceRecord(resourceKey, recordId, input, user, typeof reason === "string" ? reason : "");
   } catch (error) {
     console.error(`[resource save] ${key}: ${error?.message}`);
-    return { ok: false, message: "Could not reach the server, nothing was saved. Your form is kept — please press Save again." };
+    // reached the admin, which failed (not a network problem: the browser shows its own message for that)
+    return { ok: false, message: "The save failed on the server, nothing was saved. Your form is kept — please press Save again, and tell the tech team if it keeps failing." };
   }
 }
 
