@@ -1,0 +1,84 @@
+import Link from "next/link";
+import { checkPermission } from "@/lib/auth/session";
+import { PageHeader } from "@/components/ui/page";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { PermissionDenied } from "@/components/ui/states";
+import { BOOKS, BOOKS_PERMISSION } from "@/components/admin/finance/books/books-parts";
+import { REPORTS } from "@/components/admin/finance/books/report-parts";
+
+export const metadata = { title: "Reports" };
+
+/* Zoho Books' Reports Center, by category. href = built; null = comes with a later module (named in `later`). */
+const CATEGORIES = [
+  { name: "Business Overview", reports: [
+    { name: "Profit and Loss", href: `${REPORTS}/profit-and-loss` },
+    { name: "Balance Sheet", href: `${REPORTS}/balance-sheet` },
+    { name: "Cash Flow Statement", href: `${REPORTS}/cash-flow` },
+    { name: "Profit and Loss (Schedule III)", later: "CA format" },
+    { name: "Business Performance Ratios", later: "after Banking" },
+  ] },
+  { name: "Accountant", reports: [
+    { name: "Trial Balance", href: `${BOOKS}/trial-balance` },
+    { name: "General Ledger", href: `${BOOKS}/general-ledger` },
+    { name: "Day Book / Journal Report", href: `${REPORTS}/day-book` },
+    { name: "Account Transactions", href: `${REPORTS}/account-transactions` },
+    { name: "Journals", href: `${BOOKS}/journals` },
+  ] },
+  { name: "Taxes", reports: [
+    { name: "GST Summary (output, input, TCS)", href: `${REPORTS}/gst-summary` },
+    { name: "GSTR-1 / GSTR-3B", later: "GST Filing" },
+    { name: "TCS Payable Summary (GSTR-8)", later: "GST Filing" },
+    { name: "HSN-wise Summary", later: "GST Filing" },
+  ] },
+  { name: "Sales & Receivables", reports: [
+    { name: "Sales by Customer / Item", later: "Sales" },
+    { name: "AR Aging Summary / Details", later: "Sales" },
+    { name: "Invoice Details", later: "Sales" },
+    { name: "Payments Received", later: "Sales" },
+  ] },
+  { name: "Purchases & Payables", reports: [
+    { name: "Expense Details / by Category", later: "Purchases" },
+    { name: "Vendor Balance Summary", later: "Purchases" },
+    { name: "AP Aging Summary / Details", later: "Purchases" },
+    { name: "Bill Details / Payments Made", later: "Purchases" },
+  ] },
+  { name: "Banking", reports: [
+    { name: "Reconciliation Status", later: "Banking" },
+  ] },
+  { name: "Activity", reports: [
+    { name: "Activity Logs & Audit Trail", href: `${BOOKS}/settings` },
+    { name: "Exception Report (posting rules)", href: `${BOOKS}` },
+  ] },
+];
+
+export default async function ReportsCenterPage() {
+  const { allowed } = await checkPermission(BOOKS_PERMISSION);
+  if (!allowed) return (<><PageHeader title="Reports" /><PermissionDenied module="Books" /></>);
+  return (
+    <>
+      <PageHeader title="Reports Center" description="All reports run from the posted ledger entries. Greyed ones arrive with the module named next to them." />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {CATEGORIES.map((c) => (
+          <Card key={c.name} className="px-4 py-3">
+            <h3 className="mb-2 text-sm font-semibold text-ink">{c.name}</h3>
+            <ul className="space-y-1.5 text-sm">
+              {c.reports.map((r) => (
+                <li key={r.name} className="flex items-center justify-between gap-2">
+                  {r.href ? (
+                    <Link href={r.href} className="text-brand-700 hover:underline">{r.name}</Link>
+                  ) : (
+                    <>
+                      <span className="text-ink-muted">{r.name}</span>
+                      <Badge tone="neutral">{r.later}</Badge>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ))}
+      </div>
+    </>
+  );
+}

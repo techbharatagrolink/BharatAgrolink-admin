@@ -8,6 +8,7 @@ import { api, ApiError } from "@/lib/api";
  *   GET  /journals?status&source&from&to&accountId&q&page&limit · GET /journals/:id
  *   POST /journals/:id/reverse { date?, reason }
  *   GET  /reports/trial-balance?asOf · GET /reports/general-ledger?accountId&from&to
+ *   GET  /reports/{profit-and-loss,cash-flow,gst-summary,day-book,account-transactions}?from&to · /reports/balance-sheet?asOf
  *   GET  /audit?entity&entityId&page&limit
  *   GET  /rules · GET /rules/exceptions · POST /rules/order-delivery/run · PUT /settings/auto-post-orders { on, reason }
  * Entries are created only by system rules (no manual journal). Changes are Super Admin only (the API checks too).
@@ -78,6 +79,25 @@ export function getGeneralLedger(searchParams, user) {
   const accountId = intParam(searchParams.accountId);
   if (!accountId) return Promise.resolve({ ok: true, data: null });
   return read("reports/general-ledger", user, { accountId, from: dateParam(searchParams.from), to: dateParam(searchParams.to) }, "the general ledger");
+}
+
+const periodQuery = (sp) => ({ from: dateParam(sp.from), to: dateParam(sp.to) });
+const pageParam = (v) => intParam(v) ?? 1;
+const ACCOUNT_CLASSES = ["asset", "liability", "equity", "income", "expense"];
+
+export const getProfitAndLoss = (sp, user) => read("reports/profit-and-loss", user, periodQuery(sp), "the profit and loss");
+export const getBalanceSheet = (sp, user) => read("reports/balance-sheet", user, { asOf: dateParam(sp.asOf) }, "the balance sheet");
+export const getCashFlow = (sp, user) => read("reports/cash-flow", user, periodQuery(sp), "the cash flow statement");
+export const getGstSummary = (sp, user) => read("reports/gst-summary", user, periodQuery(sp), "the GST summary");
+export const getDayBook = (sp, user) => read("reports/day-book", user, {
+  ...periodQuery(sp), source: String(one(sp.source) ?? "") || undefined, page: pageParam(sp.page),
+}, "the day book");
+export function getAccountTransactions(sp, user) {
+  const cls = String(one(sp.accountClass) ?? "");
+  return read("reports/account-transactions", user, {
+    ...periodQuery(sp), accountClass: ACCOUNT_CLASSES.includes(cls) ? cls : undefined,
+    accountId: intParam(sp.accountId), page: pageParam(sp.page),
+  }, "the account transactions");
 }
 
 export function getAudit(searchParams, user) {
