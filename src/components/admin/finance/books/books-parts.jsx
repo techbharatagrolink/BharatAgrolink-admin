@@ -41,6 +41,9 @@ export const SOURCE_LABEL = {
   order_courier: "COD + courier",
   order_rto_freight: "RTO freight",
   courier: "Courier",
+  expense: "Expense",
+  bill: "Bill",
+  vendor_payment: "Payment made",
 };
 
 export const sourceLabel = (s) => SOURCE_LABEL[s] ?? String(s ?? "").replace(/_/g, " ");

@@ -581,6 +581,18 @@ export const navigation = [
       { key: "accounts-home", label: "Home", icon: "LayoutDashboard", href: "/admin/accounts", page: "finance_ledger.php", permission: "finance.books" },
       { key: "accounts-items", label: "Items", icon: "Package", href: "/admin/accounts/items", page: "finance_ledger.php", permission: "finance.books" },
       {
+        key: "accounts-purchases",
+        label: "Purchases",
+        icon: "ShoppingCart",
+        sensitive: true,
+        children: [
+          { key: "books-vendors", label: "Vendors", href: "/admin/accounts/purchases/vendors", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-expenses", label: "Expenses", href: "/admin/accounts/purchases/expenses", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-bills", label: "Bills", href: "/admin/accounts/purchases/bills", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-payments-made", label: "Payments Made", href: "/admin/accounts/purchases/payments", page: "finance_ledger.php", permission: "finance.books" },
+        ],
+      },
+      {
         key: "accounts-accountant",
         label: "Accountant",
         icon: "BookOpen",
@@ -605,6 +617,8 @@ export const navigation = [
           { key: "books-trial-balance", label: "Trial Balance", href: "/admin/accounts/trial-balance", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-general-ledger", label: "General Ledger", href: "/admin/accounts/general-ledger", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-day-book", label: "Day Book", href: "/admin/accounts/reports/day-book", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-ap-aging", label: "AP Aging Summary", href: "/admin/accounts/reports/ap-aging", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-expenses-category", label: "Expenses by Category", href: "/admin/accounts/reports/expenses-by-category", page: "finance_ledger.php", permission: "finance.books" },
         ],
       },
     ],

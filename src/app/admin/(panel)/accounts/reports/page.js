@@ -38,10 +38,12 @@ const CATEGORIES = [
     { name: "Payments Received", later: "Sales" },
   ] },
   { name: "Purchases & Payables", reports: [
-    { name: "Expense Details / by Category", later: "Purchases" },
-    { name: "Vendor Balance Summary", later: "Purchases" },
-    { name: "AP Aging Summary / Details", later: "Purchases" },
-    { name: "Bill Details / Payments Made", later: "Purchases" },
+    { name: "Expenses by Category", href: `${REPORTS}/expenses-by-category` },
+    { name: "Expense Details", href: `${BOOKS}/purchases/expenses` },
+    { name: "Vendor Balance Summary", href: `${BOOKS}/purchases/vendors` },
+    { name: "AP Aging Summary", href: `${REPORTS}/ap-aging` },
+    { name: "Bill Details", href: `${BOOKS}/purchases/bills` },
+    { name: "Payments Made", href: `${BOOKS}/purchases/payments` },
   ] },
   { name: "Banking", reports: [
     { name: "Reconciliation Status", later: "Banking" },
