@@ -271,6 +271,8 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/sales/payouts",
   "/admin/sales/prepaid-incentive",
   "/admin/sales/team",
+  // super admins only: live from the Razorpay API (GET /admin/sales/razorpay-payments)
+  "/admin/sales/razorpay-payments",
   "/admin/cms/blogs",
   "/admin/cms/events",
   "/admin/cms/faqs",
