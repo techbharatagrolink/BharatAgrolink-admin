@@ -105,6 +105,11 @@ function emptyList(message) {
 }
 
 function fail(error) {
+  // A 403 without the API's own JSON error is Cloudflare's firewall (in front of the API) refusing the request,
+  // usually an uploaded photo whose bytes look like an attack by chance; the form retries it re-encoded.
+  if (error instanceof ApiError && error.status === 403 && !error.code) {
+    return { ok: false, blocked: true, message: "The website's firewall (Cloudflare) refused this upload. Nothing was saved. Try saving the image in another format (e.g. JPG ↔ PNG) and upload it again." };
+  }
   const field = error instanceof ApiError ? error.details?.field : undefined;
   const message = error instanceof ApiError ? error.message : "The admin API could not complete that request.";
   return { ok: false, message, fieldErrors: field ? { [field]: message } : undefined };

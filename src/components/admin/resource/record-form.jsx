@@ -138,6 +138,45 @@ function keepDraft(key, values) {
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/*
+ * Cloudflare's firewall (in front of the admin) scans uploaded files, and the raw bytes of an ordinary photo can
+ * match an attack pattern by chance: that photo is then refused every time and the save fails as "could not reach
+ * the server". The same picture saved again as WebP has different bytes, so a failed save with a photo is retried
+ * with it re-encoded (same size, high quality; WebP keeps PNG transparency). GIF / SVG are left as they are.
+ */
+const REENCODABLE = /^image\/(jpeg|png|webp)$/i;
+const MAX_SIDE = 4096;
+
+async function reencodeImage(file, quality) {
+  if (!file || !REENCODABLE.test(file.type) || typeof createImageBitmap !== "function") return null;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+    if (!blob || blob.type !== "image/webp") return null;
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, "") || "image"}.webp`, { type: "image/webp" });
+  } catch {
+    return null;
+  }
+}
+
+/** The picked files with their photos re-encoded (null when none of them can be). */
+async function reencodedFiles(files, quality) {
+  let changed = false;
+  const out = {};
+  for (const [name, file] of Object.entries(files)) {
+    const again = file ? await reencodeImage(file, quality) : null;
+    if (again) changed = true;
+    out[name] = again ?? file;
+  }
+  return changed ? out : null;
+}
+
 /**
  * Drawer form driven by a resource `form` config. Validates in the browser for
  * quick feedback; the server action validates again and is authoritative.
@@ -182,12 +221,12 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
   /** With file fields the values travel as JSON in a FormData next to the files. */
   // __version: the record version this form was opened with, so the API refuses the save if someone
   // else changed the record in the meantime (edit-conflict check).
-  const payload = () => {
+  const payload = (sentFiles = files) => {
     const sent = record?._version ? { ...values, __version: record._version } : values;
     if (!fields.some((f) => f.type === "file")) return sent;
     const body = new FormData();
     body.set("__values", JSON.stringify(sent));
-    for (const [name, file] of Object.entries(files)) if (file) body.set(name, file, file.name);
+    for (const [name, file] of Object.entries(sentFiles)) if (file) body.set(name, file, file.name);
     return body;
   };
 
@@ -212,9 +251,18 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
     setFormError(null);
     startSaving(async () => {
       let result;
+      let sentFiles = files;
       for (let attempt = 1; ; attempt += 1) {
         try {
-          result = await onSubmit(payload(), reason.trim());
+          result = await onSubmit(payload(sentFiles), reason.trim());
+          // refused by the firewall on the way to the API (see reencodeImage): same picture re-encoded, twice at most
+          if (result?.blocked && attempt < 3) {
+            const again = await reencodedFiles(files, attempt === 1 ? 0.92 : 0.86);
+            if (again) {
+              sentFiles = again;
+              continue;
+            }
+          }
           break;
         } catch (error) {
           // The admin was deployed again while this form was open: this page's save no longer exists on the server.
@@ -230,6 +278,14 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
             if (kept) setTimeout(() => window.location.reload(), 2500);
             return;
           }
+          // A photo refused by the firewall (see reencodeImage): send the same picture re-encoded, twice at most.
+          if (attempt < 3) {
+            const again = await reencodedFiles(files, attempt === 1 ? 0.92 : 0.86);
+            if (again) {
+              sentFiles = again;
+              continue;
+            }
+          }
           // A network drop (or the admin restarting during a deploy): try once more before giving up.
           if (attempt < 2) {
             await wait(1500);
@@ -239,7 +295,13 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
           // shown and logged, so a failure that keeps happening can be traced
           console.error("[record form] save failed", error);
           const why = String(error?.message ?? "").slice(0, 120);
-          result = { ok: false, message: `Could not reach the server, nothing was saved. Your form is kept — check your connection and press Save again.${why ? ` (Details: ${why})` : ""}` };
+          const withImage = Object.values(files).some(Boolean);
+          result = {
+            ok: false,
+            message: withImage
+              ? `Could not save, nothing was saved. The image was probably refused by the website's firewall: save it in another format (e.g. JPG ↔ PNG) or crop it slightly, pick it again and press Save.${why ? ` (Details: ${why})` : ""}`
+              : `Could not reach the server, nothing was saved. Your form is kept — check your connection and press Save again.${why ? ` (Details: ${why})` : ""}`,
+          };
           break;
         }
       }
