@@ -235,7 +235,11 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
             await wait(1500);
             continue;
           }
-          result = { ok: false, message: "Could not reach the server, nothing was saved. Your form is kept — check your connection and press Save again." };
+          // the browser's own reason ("Failed to fetch", "An unexpected response was received from the server"…)
+          // shown and logged, so a failure that keeps happening can be traced
+          console.error("[record form] save failed", error);
+          const why = String(error?.message ?? "").slice(0, 120);
+          result = { ok: false, message: `Could not reach the server, nothing was saved. Your form is kept — check your connection and press Save again.${why ? ` (Details: ${why})` : ""}` };
           break;
         }
       }
