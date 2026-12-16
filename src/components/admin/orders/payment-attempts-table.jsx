@@ -182,6 +182,11 @@ function SyncDialog({ attempt, onClose, onDone }) {
                   The Razorpay amount does not match the order amount. Do not sync this payment.
                 </p>
               )}
+              {preview.amountAdjusted && (
+                <p className="text-sm text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/30 rounded-lg px-3 py-2">
+                  Paid {formatINR(preview.amount)} instead of {formatINR(preview.expectedAmount)} (within ₹5). The order will be placed with {formatINR(preview.amount)} as advance; the rest is collected on delivery.
+                </p>
+              )}
               {preview.willCaptureOnSync && (
                 <p className="text-sm text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 rounded-lg px-3 py-2">
                   This payment is authorized. It will be captured automatically on sync.
