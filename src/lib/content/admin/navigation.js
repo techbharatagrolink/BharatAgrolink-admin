@@ -581,6 +581,28 @@ export const navigation = [
       { key: "accounts-home", label: "Home", icon: "LayoutDashboard", href: "/admin/accounts", page: "finance_ledger.php", permission: "finance.books" },
       { key: "accounts-items", label: "Items", icon: "Package", href: "/admin/accounts/items", page: "finance_ledger.php", permission: "finance.books" },
       {
+        key: "accounts-banking",
+        label: "Banking",
+        icon: "Landmark",
+        sensitive: true,
+        children: [
+          { key: "books-banking", label: "Bank Accounts", href: "/admin/accounts/banking", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-bank-rules", label: "Bank Rules", href: "/admin/accounts/banking/rules", page: "finance_ledger.php", permission: "finance.books" },
+        ],
+      },
+      {
+        key: "accounts-sales",
+        label: "Sales",
+        icon: "Receipt",
+        sensitive: true,
+        children: [
+          { key: "books-customers", label: "Customers", href: "/admin/accounts/sales/customers", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-invoices", label: "Invoices", href: "/admin/accounts/sales/invoices", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-payments-received", label: "Payments Received", href: "/admin/accounts/sales/payments", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-credit-notes", label: "Credit Notes", href: "/admin/accounts/sales/credit-notes", page: "finance_ledger.php", permission: "finance.books" },
+        ],
+      },
+      {
         key: "accounts-purchases",
         label: "Purchases",
         icon: "ShoppingCart",
@@ -617,6 +639,7 @@ export const navigation = [
           { key: "books-trial-balance", label: "Trial Balance", href: "/admin/accounts/trial-balance", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-general-ledger", label: "General Ledger", href: "/admin/accounts/general-ledger", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-day-book", label: "Day Book", href: "/admin/accounts/reports/day-book", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-ar-aging", label: "AR Aging Summary", href: "/admin/accounts/reports/ar-aging", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-ap-aging", label: "AP Aging Summary", href: "/admin/accounts/reports/ap-aging", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-expenses-category", label: "Expenses by Category", href: "/admin/accounts/reports/expenses-by-category", page: "finance_ledger.php", permission: "finance.books" },
         ],

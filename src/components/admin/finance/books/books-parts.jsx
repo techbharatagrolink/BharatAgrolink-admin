@@ -32,7 +32,7 @@ export const SOURCE_LABEL = {
   razorpay: "Razorpay",
   cod: "COD",
   payout: "Seller payout",
-  bank: "Bank",
+  bank: "Bank statement",
   order: "Orders",
   order_delivery: "Order delivered",
   order_shipping_fee: "Shipping fee",
@@ -44,6 +44,12 @@ export const SOURCE_LABEL = {
   expense: "Expense",
   bill: "Bill",
   vendor_payment: "Payment made",
+  seller_payout: "Seller payout",
+  razorpay_settlement: "Razorpay settlement",
+  order_refund: "Refund",
+  courier_wallet: "Delhivery wallet",
+  sales_doc: "Sales invoice",
+  sales_receipt: "Payment received",
 };
 
 export const sourceLabel = (s) => SOURCE_LABEL[s] ?? String(s ?? "").replace(/_/g, " ");

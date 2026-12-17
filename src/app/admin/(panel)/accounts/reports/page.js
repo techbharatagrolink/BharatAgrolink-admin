@@ -32,10 +32,11 @@ const CATEGORIES = [
     { name: "HSN-wise Summary", later: "GST Filing" },
   ] },
   { name: "Sales & Receivables", reports: [
-    { name: "Sales by Customer / Item", later: "Sales" },
-    { name: "AR Aging Summary / Details", later: "Sales" },
-    { name: "Invoice Details", later: "Sales" },
-    { name: "Payments Received", later: "Sales" },
+    { name: "Customer Balance Summary", href: `${BOOKS}/sales/customers` },
+    { name: "AR Aging Summary", href: `${REPORTS}/ar-aging` },
+    { name: "Invoice Details", href: `${BOOKS}/sales/invoices` },
+    { name: "Payments Received", href: `${BOOKS}/sales/payments` },
+    { name: "Credit Note Details", href: `${BOOKS}/sales/credit-notes` },
   ] },
   { name: "Purchases & Payables", reports: [
     { name: "Expenses by Category", href: `${REPORTS}/expenses-by-category` },
@@ -46,7 +47,8 @@ const CATEGORIES = [
     { name: "Payments Made", href: `${BOOKS}/purchases/payments` },
   ] },
   { name: "Banking", reports: [
-    { name: "Reconciliation Status", later: "Banking" },
+    { name: "Reconciliation Status", href: `${BOOKS}/banking` },
+    { name: "Bank Rules", href: `${BOOKS}/banking/rules` },
   ] },
   { name: "Activity", reports: [
     { name: "Activity Logs & Audit Trail", href: `${BOOKS}/settings` },

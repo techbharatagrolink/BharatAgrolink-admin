@@ -1,0 +1,58 @@
+import "server-only";
+import { api, apiForm, ApiError } from "@/lib/api";
+
+/**
+ * Accounts > Banking (task #140) on /admin/finance/ledger/banking: bank & cash accounts, statement lines (matched to
+ * books entries / categorised by rule / in Bank Suspense, all automatic), statement upload, rules.
+ */
+
+const PATH = "admin/finance/ledger/banking";
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const one = (v) => (Array.isArray(v) ? v[0] : v);
+const date = (v) => (DATE.test(String(one(v) ?? "")) ? String(one(v)) : undefined);
+const str = (v) => String(one(v) ?? "").trim() || undefined;
+const int = (v) => { const n = Number.parseInt(one(v), 10); return n > 0 ? n : undefined; };
+
+async function read(path, user, query, what) {
+  try {
+    const { data } = await api(`${PATH}/${path}`, { token: user.token, query });
+    return { ok: true, data };
+  } catch (error) {
+    return { ok: false, message: error instanceof ApiError ? error.message : `Could not load ${what} from the admin API.` };
+  }
+}
+
+async function write(path, user, method, body, fallback) {
+  try {
+    const { data } = await api(`${PATH}/${path}`, { token: user.token, method, body });
+    return { ok: true, data };
+  } catch (error) {
+    return { ok: false, message: error instanceof ApiError ? error.message : fallback };
+  }
+}
+
+export const BANK_STATUSES = ["all", "matched", "categorized", "suspense"];
+
+export const getBankAccounts = (user) => read("accounts", user, {}, "the bank accounts");
+export const getBankLines = (code, sp, user) => {
+  const status = str(sp.status);
+  return read("lines", user, {
+    accountCode: code, status: BANK_STATUSES.includes(status) ? status : "all", from: date(sp.from), to: date(sp.to), q: str(sp.q), page: int(sp.page) ?? 1,
+  }, "the statement");
+};
+export const getBankImports = (code, user) => read("imports", user, { accountCode: code }, "the imports");
+export const getBankRules = (user) => read("rules", user, {}, "the bank rules");
+
+export async function uploadStatement(formData, user) {
+  try {
+    const { data } = await apiForm(`${PATH}/import`, { token: user.token, formData });
+    return { ok: true, data };
+  } catch (error) {
+    return { ok: false, message: error instanceof ApiError ? error.message : "The statement could not be imported." };
+  }
+}
+
+export const runBanking = (user) => write("run", user, "POST", {}, "Could not run the bank matching.");
+export const saveBankRule = (id, body, user) => (id
+  ? write(`rules/${id}`, user, "PATCH", body, "Could not save the rule.")
+  : write("rules", user, "POST", body, "Could not save the rule."));
