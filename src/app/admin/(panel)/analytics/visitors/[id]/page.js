@@ -13,7 +13,7 @@ import { ExportBar } from "@/components/data-table/export-button";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { JourneyVisits } from "./journey-visits";
 import { DashboardTabs } from "@/components/admin/ops-sla/dashboard-tabs";
-import { AnalyticsLoadState, DEVICE_LABELS, EVENT_LABELS, PAGE_LABELS, Tip, TrafficSource, analyticsPage, locationText, originLabel } from "@/components/admin/analytics/analytics-parts";
+import { AnalyticsLoadState, DEVICE_LABELS, EVENT_LABELS, PAGE_LABELS, Tip, analyticsPage, locationText, sourceLabel } from "@/components/admin/analytics/analytics-parts";
 
 
 /** "04:14 pm · " (India time), or "" without a time. */
@@ -202,7 +202,7 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
       no: sessions.length - i,
       start: formatDateTime(s.start),
       duration: duration(s.start, s.end),
-      source: originLabel(s),
+      source: sourceLabel(s.source),
       device: DEVICE_LABELS[s.device] ?? s.device ?? "",
       actions: formatNumber(s.actions),
       outcome: { label, tone },
@@ -393,7 +393,7 @@ export default async function VisitorJourneyPage({ params, searchParams }) {
               ),
             },
             { key: "duration", label: "Duration", render: (r) => duration(r.start, r.end), exportValue: (r) => duration(r.start, r.end) },
-            { key: "source", label: "Traffic Source", render: (r) => <TrafficSource row={r} campaign={r.campaign} />, exportValue: (r) => originLabel(r) + (r.campaign ? ` · ${r.campaign}` : "") },
+            { key: "source", label: "Traffic Source", render: (r) => sourceLabel(r.source) + (r.campaign ? ` · ${r.campaign}` : ""), exportValue: (r) => sourceLabel(r.source) },
             { key: "device", label: "Device", render: (r) => DEVICE_LABELS[r.device] ?? r.device ?? "—" },
             { key: "landingPage", label: "Landing Page", wrap: true, render: (r) => r.landingPage ?? "—" },
             { key: "pageViews", label: "Pages", render: (r) => formatNumber(r.pageViews) },
