@@ -600,6 +600,7 @@ export const navigation = [
           { key: "books-invoices", label: "Invoices", href: "/admin/accounts/sales/invoices", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-payments-received", label: "Payments Received", href: "/admin/accounts/sales/payments", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-credit-notes", label: "Credit Notes", href: "/admin/accounts/sales/credit-notes", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-seller-statements", label: "Seller Statements", href: "/admin/accounts/sales/sellers", page: "finance_ledger.php", permission: "finance.books" },
         ],
       },
       {

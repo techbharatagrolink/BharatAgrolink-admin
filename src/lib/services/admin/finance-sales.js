@@ -7,6 +7,7 @@ import { api, ApiError } from "@/lib/api";
  *   GET  /docs?type=invoice|credit_note&source&status&customerId&q&from&to&page · GET /docs/:id · POST /docs · POST /docs/:id/void
  *   GET  /receipts?source&customerId&q&from&to&page · POST /receipts · POST /receipts/:id/void
  *   GET  /ar-aging?asOf · POST /run
+ *   GET  /sellers (balance per seller vs payout screen) · GET /sellers/:vendorId/statement?from&to&kind&page[&format=csv]
  * Documents come from the payout lines (BAL service charge invoices) and the ads module; offline ad invoices and
  * their receipts are the only ones raised here. The API posts every entry.
  */
@@ -57,6 +58,11 @@ export const getSalesDoc = (id, user) => read(`docs/${id}`, user, {}, "the invoi
 export const getReceipts = (sp, user) => read("receipts", user, {
   source: pick(sp.source, RECEIPT_SOURCES, "all"), customerId: int(sp.customerId), q: str(sp.q), from: date(sp.from), to: date(sp.to), page: int(sp.page) ?? 1,
 }, "the payments received");
+export const getSellerBalances = (user) => read("sellers", user, {}, "the seller balances");
+export const STATEMENT_KINDS = ["all", "opening", "sale", "payout", "other"];
+export const getSellerStatement = (vendorId, sp, user) => read(`sellers/${encodeURIComponent(vendorId)}/statement`, user, {
+  from: date(sp.from), to: date(sp.to), kind: pick(sp.kind, STATEMENT_KINDS, "all"), page: int(sp.page) ?? 1,
+}, "the seller statement");
 export const getArAging = (sp, user) => read("ar-aging", user, { asOf: date(sp.asOf) }, "the AR aging");
 
 export const createSalesDoc = (body, user) => write("docs", user, body, "Could not save the invoice.");
