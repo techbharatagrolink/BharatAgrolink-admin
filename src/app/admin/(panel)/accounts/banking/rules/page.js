@@ -40,7 +40,7 @@ export default async function BankRulesPage() {
                   <td className={td}>{r.name}{r.isSystem && <Badge tone="neutral" className="ml-2">System</Badge>}</td>
                   <td className={td}>{DIR[r.direction]}</td>
                   <td className={cn(td, "text-xs")}>{r.pattern.split("|").join(" · ")}</td>
-                  <td className={td}>{r.accountCode} · {r.accountName}</td>
+                  <td className={td}>{r.accountCode === "EXCLUDE" ? "Excluded (not posted)" : `${r.accountCode} · ${r.accountName ?? ""}`}</td>
                   <td className={tdR}>{r.gstRate ? `${r.gstRate}%` : ""}</td>
                   <td className={tdR}>{r.lines}</td>
                   <td className={td}>{can(user, BOOKS_PERMISSION, "edit") && <RuleToggle rule={r} />}</td>

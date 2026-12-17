@@ -31,7 +31,7 @@ async function write(path, user, method, body, fallback) {
   }
 }
 
-export const BANK_STATUSES = ["all", "matched", "categorized", "suspense"];
+export const BANK_STATUSES = ["all", "matched", "categorized", "suspense", "excluded"];
 
 export const getBankAccounts = (user) => read("accounts", user, {}, "the bank accounts");
 export const getBankLines = (code, sp, user) => {

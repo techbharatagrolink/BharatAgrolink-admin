@@ -89,7 +89,7 @@ export function RuleForm({ accounts }) {
       <label className="text-xs text-ink-muted lg:col-span-3">Words in narration (| between alternatives)<Input value={v.pattern} onChange={set("pattern")} placeholder="RENT|LANDLORD NAME" className="mt-1" required /></label>
       <label className="text-xs text-ink-muted lg:col-span-3">Post to account
         <Select value={v.accountCode} onChange={set("accountCode")} placeholder="Select an account" className="mt-1"
-          options={accounts.map((a) => ({ value: a.code, label: `${a.name} (${a.code})` }))} />
+          options={[{ value: "EXCLUDE", label: "Exclude: not company money, do not post" }, ...accounts.map((a) => ({ value: a.code, label: `${a.name} (${a.code})` }))]} />
       </label>
       <label className="text-xs text-ink-muted">GST inside %<Input type="number" min="0" max="28" value={v.gstRate} onChange={set("gstRate")} className="mt-1" /></label>
       <label className="text-xs text-ink-muted">Priority<Input type="number" min="1" max="999" value={v.priority} onChange={set("priority")} className="mt-1" /></label>

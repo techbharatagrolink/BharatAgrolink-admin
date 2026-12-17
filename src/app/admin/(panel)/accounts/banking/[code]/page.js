@@ -14,8 +14,8 @@ import { listHref, Pager } from "@/components/admin/finance/purchases/purchase-p
 
 export const metadata = { title: "Bank statement" };
 
-const TAB = { all: "All", matched: "Matched", categorized: "By rule", suspense: "Suspense" };
-const TONE = { matched: "success", categorized: "info", suspense: "warning" };
+const TAB = { all: "All", matched: "Matched", categorized: "By rule", suspense: "Suspense", excluded: "Excluded" };
+const TONE = { matched: "success", categorized: "info", suspense: "warning", excluded: "neutral" };
 
 export default async function BankStatementPage({ params, searchParams }) {
   const { user, allowed } = await checkPermission(BOOKS_PERMISSION);

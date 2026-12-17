@@ -63,6 +63,7 @@ export default async function BankingPage() {
                     <Link href={`${BOOKS}/banking/${a.code}?status=matched`}><Badge tone="success">{a.matched} matched to entries</Badge></Link>
                     <Link href={`${BOOKS}/banking/${a.code}?status=categorized`}><Badge tone="info">{a.categorized} posted by rule</Badge></Link>
                     <Link href={`${BOOKS}/banking/${a.code}?status=suspense`}><Badge tone={a.suspense ? "warning" : "neutral"}>{a.suspense} in suspense</Badge></Link>
+                    {a.excluded > 0 && <Link href={`${BOOKS}/banking/${a.code}?status=excluded`}><Badge tone="neutral">{a.excluded} excluded</Badge></Link>}
                   </div>
                 </Card>
               );
