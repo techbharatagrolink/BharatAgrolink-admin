@@ -386,6 +386,8 @@ export const navigation = [
         icon: "Phone",
         children: [
           { key: "crm-ai-calls", label: "AI Calling Agent", href: "/admin/crm/ai-calls", page: "vapi_calls.php", permission: "crm.aiCalls" },
+          // AI Calling Agent service (own database; reads the CRM read-only). Menu Master row link: /admin/crm/ai-agent
+          { key: "crm-ai-agent", label: "AI Sales Calls", href: "/admin/crm/ai-agent", page: "/admin/crm/ai-agent", permission: "crm.aiAgent" },
           { key: "crm-call-audit", label: "AI Call Audit", href: "/admin/crm/call-audit", permission: "crm.callAudit" },
         ],
       },
@@ -719,6 +721,7 @@ export const hiddenRoutes = [
   { pattern: /^\/admin\/b2b\/orders\/[^/]+$/, label: "B2B Order Details", parent: "/admin/b2b/orders" },
   { pattern: /^\/admin\/roles\/[^/]+$/, label: "Edit Role", parent: "/admin/roles" },
   { pattern: /^\/admin\/account$/, label: "My Account" },
+  { pattern: /^\/admin\/help\/manual$/, label: "User Manual", parent: "/admin/help" },
 ];
 
 const pathOf = (href) => (href || "").split(/[?#]/)[0];
