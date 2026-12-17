@@ -24,7 +24,10 @@ export function StaticGrid({ columns, rows, selectable = false, sheet, exportNam
         const text = {};
         for (const c of columns) {
           const cell = row.cells?.[c.key];
-          const value = typeof cell === "number" ? cell : textOf(cell);
+          // the text inside the cell; a component the grid cannot read (e.g. Traffic Source) gives none, so then the
+          // screen's own plain value for it (`texts`, from the column's export value)
+          const shown = typeof cell === "number" ? cell : textOf(cell);
+          const value = shown === "" && row.texts?.[c.key] != null ? row.texts[c.key] : shown;
           text[c.key] = typeof value === "string" && /^-?[\d,]+(\.\d+)?$/.test(value.trim()) ? Number(value.replace(/,/g, "")) : value;
         }
         return { ...text, __key: row.__key, __i: i, cells: row.cells };

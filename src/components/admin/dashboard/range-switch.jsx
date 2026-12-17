@@ -140,6 +140,8 @@ export function MiniTable({ columns, rows, empty = "No records.", exportName, ex
           rows={rows.map((row, i) => ({
             __key: `${row.id ?? "row"}-${i}`,
             cells: Object.fromEntries(columns.map((c) => [c.key, c.render ? c.render(row) : (row[c.key] ?? null)])),
+            // plain text for the header filter / sort where the cell is a component the grid cannot read (e.g. Traffic Source)
+            texts: Object.fromEntries(columns.filter((c) => c.exportValue).map((c) => [c.key, plainValue(c.exportValue(row))])),
           }))}
           selectable={selectable}
           sheet={selectable ? sheet : undefined}
