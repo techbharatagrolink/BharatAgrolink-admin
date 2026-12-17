@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
-import { AnalyticsLoadState, DEVICE_LABELS, LocationCell, RangeNote, Tip, analyticsPage, locationText, rangeParams, sourceLabel } from "@/components/admin/analytics/analytics-parts";
+import { AnalyticsLoadState, DEVICE_LABELS, LocationCell, RangeNote, Tip, analyticsPage, TrafficSource, locationText, originLabel, rangeParams } from "@/components/admin/analytics/analytics-parts";
 
 import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
 export const metadata = { title: "Visitor Journey" };
@@ -155,7 +155,7 @@ export default async function VisitorJourneyListPage({ searchParams }) {
             { key: "cartAdds", label: "Cart Adds", render: (r) => formatNumber(r.cartAdds) },
             { key: "orders", label: "Orders", render: (r) => (r.orders ? <span className="font-medium text-success-ink">{formatNumber(r.orders)}</span> : "0"), exportValue: (r) => r.orders },
             { key: "device", label: "Device", render: (r) => DEVICE_LABELS[r.device] ?? r.device ?? "—", exportValue: (r) => DEVICE_LABELS[r.device] ?? r.device ?? "" },
-            { key: "source", label: "Traffic Source", render: (r) => sourceLabel(r.source), exportValue: (r) => sourceLabel(r.source) },
+            { key: "source", label: "Traffic Source", render: (r) => <TrafficSource row={r} />, exportValue: (r) => originLabel(r) },
             { key: "firstSeen", label: "First Visit", render: (r) => formatDateTime(r.firstSeen), exportValue: (r) => r.firstSeen },
             { key: "lastSeen", label: "Last Activity", render: (r) => formatDateTime(r.lastSeen), exportValue: (r) => r.lastSeen },
             { key: "customerId", label: "Customer ID", render: (r) => r.customerId ?? "—" },
