@@ -266,6 +266,30 @@ export function sourceLabel(source) {
   return source;
 }
 
+/**
+ * A visitor's / visit's traffic source as the API worked it out (`origin`): "Google Ads", "Google Search",
+ * "Meta Ads", "Instagram (free post / page)", "Direct"… Older API answers without it fall back to sourceLabel.
+ */
+export function originLabel(row) {
+  return row?.origin?.label || sourceLabel(row?.source);
+}
+
+const PAID_CHANNELS = new Set(["paid_search", "paid_social", "paid_other"]);
+
+/** The traffic source cell: paid ads stand out; hovering says how it was worked out. */
+export function TrafficSource({ row, campaign }) {
+  const o = row?.origin;
+  const label = originLabel(row);
+  const paid = PAID_CHANNELS.has(o?.channel);
+  const camp = campaign ?? o?.campaign;
+  return (
+    <span className="block min-w-0" title={o?.how || undefined}>
+      <span className={paid ? "font-medium text-warning-ink" : "text-ink"}>{label}</span>
+      {camp && <span className="block truncate text-micro text-ink-muted">{camp}</span>}
+    </span>
+  );
+}
+
 /** "Aurangabad, Maharashtra – 431001" from a location the API returned (city / district / state / pincode). */
 export function locationText(l) {
   if (!l) return null;
