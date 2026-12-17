@@ -153,6 +153,9 @@ const EXTRA_PAGES = {
   "crm.legacy": ["manager_all_leads.php", "sales_agent_leads.php"],
   "crm.whatsapp": ["whatsapp_leads.php"],
   "crm.aiCalls": ["vapi_calls.php"],
+  // AI Sales Calls (AI Calling Agent service): its own Menu Master row
+  // the row's link is the route itself (no PHP page); its grant key is "ai-agent" (pageKey)
+  "crm.aiAgent": ["/admin/crm/ai-agent"],
   "crm.callAudit": ["call_audit.php"],
   sales: ["sales_target_management.php"],
   "sales.targets": ["sales_target_management.php"],
@@ -262,6 +265,7 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/crm/legacy-leads",
   "/admin/crm/whatsapp",
   "/admin/crm/ai-calls",
+  "/admin/crm/ai-agent",
   "/admin/crm/call-audit",
   "/admin/crm/circles",
   "/admin/sales",
@@ -329,6 +333,9 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/finance/expense-limits",
   "/admin/pricing",
   "/admin/sales/geographical-data",
+  // Help and the User Manual are static content: nothing to connect, so no "not connected" banner.
+  "/admin/help",
+  "/admin/help/manual",
   ...parityLivePaths,
   ...portLivePaths,
 ]);

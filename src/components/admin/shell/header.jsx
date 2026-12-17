@@ -560,7 +560,10 @@ function Help() {
       <div className="py-1.5">
         <p className="px-4 pt-1.5 pb-2 text-xs font-semibold tracking-wide text-ink-muted uppercase">Help</p>
         <Link href="/admin/help" className="flex items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-surface-muted">
-          <BookOpen className="size-4 text-ink-muted" aria-hidden /> Admin guide &amp; module map
+          <CircleHelp className="size-4 text-ink-muted" aria-hidden /> Business rules &amp; shortcuts
+        </Link>
+        <Link href="/admin/help/manual" className="flex items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-surface-muted">
+          <BookOpen className="size-4 text-ink-muted" aria-hidden /> User manual
         </Link>
         <a href={`mailto:${site.supportEmail}`} className="flex items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-surface-muted">
           <Mail className="size-4 text-ink-muted" aria-hidden /> Contact tech support

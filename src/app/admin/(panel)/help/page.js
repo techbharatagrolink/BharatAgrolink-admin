@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BookOpen } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { helpTopics, shortcuts } from "@/lib/content/admin/help";
@@ -13,7 +14,22 @@ export default async function HelpPage() {
 
   return (
     <>
-      <PageHeader title="Help" description="Key business rules for the modules you use." />
+      <PageHeader
+        title="Help"
+        description="Key business rules for the modules you use."
+        actions={
+          <Link href="/admin/help/manual" className="inline-flex h-9 items-center gap-2 rounded-md bg-brand-600 px-3.5 text-sm font-medium text-brand-fg hover:bg-brand-700">
+            <BookOpen className="size-4" aria-hidden /> Open user manual
+          </Link>
+        }
+      />
+      <Link href="/admin/help/manual" className="mb-4 flex items-center gap-4 rounded-xl border-b-4 border-[#8A6D1D] bg-[#1F3B57] px-5 py-4 text-white hover:brightness-110">
+        <BookOpen className="size-8 shrink-0 text-[#D9CBA0]" aria-hidden />
+        <span className="min-w-0">
+          <span className="block font-serif text-lg font-semibold">Admin Panel User Manual</span>
+          <span className="block text-sm text-[#D8DEE6]">Everything inside the panel: every module and screen, how to use them, step-by-step guides, business rules and a glossary.</span>
+        </span>
+      </Link>
       <div className="grid gap-4 lg:grid-cols-2">
         {topics.map((t) => (
           <Card key={t.key}>
