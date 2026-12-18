@@ -559,8 +559,17 @@ export function OrderDesk({ order, groups, totals, editor, backHref = "/admin/or
   };
 
   const cancelShipment = async () => {
-    const result = await run("cancel-shipment", () => cancelShipmentsAction([firstTracked.awb], [order.id]));
-    if (result?.ok !== false) setConfirm("");
+    // The API answers 200 even when the courier refuses, so read the per-AWB result instead of showing "Saved.".
+    const result = await run("cancel-shipment", async () => {
+      const res = await cancelShipmentsAction([firstTracked.awb], [order.id]);
+      if (!res?.ok) return res;
+      const failed = res.data?.results?.find((r) => !r.success);
+      if (failed || !res.data?.successCount) {
+        return { ok: false, message: `Shipment not cancelled: ${failed?.error || "the courier did not accept the cancellation."}` };
+      }
+      return { ok: true, message: "Shipment cancelled with the courier." };
+    });
+    if (result?.ok) setConfirm("");
   };
 
   const openLabel = (vendor) =>
