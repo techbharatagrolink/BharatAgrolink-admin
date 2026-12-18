@@ -7,6 +7,8 @@ import { can } from "@/lib/auth/permissions";
 import { navigation } from "@/lib/content/admin/navigation";
 import { shortcuts } from "@/lib/content/admin/help";
 import { ManualHashOpener } from "@/components/admin/help/manual-hash";
+import { ManualToc } from "@/components/admin/help/manual-toc";
+import { C, DocFooter, DocHero, Keys, Num, Rich, Sched } from "@/components/admin/help/doc";
 import { glossary, manualMeta, rules, screenGuide, sectionIntros, tour, workflows } from "@/lib/content/admin/user-manual";
 
 export const metadata = { title: "User Manual" };
@@ -17,22 +19,6 @@ export const metadata = { title: "User Manual" };
  * chips and serif headings, numbered figures (real screenshots), and navy-headed schedules at the end.
  * Light mode uses the agreement's paper palette; dark mode falls back to the panel's theme tokens.
  */
-
-const C = {
-  navy: "bg-[#1F3B57]",
-  deep: "bg-[#152A3E]",
-  head: "text-[#1F3B57] dark:text-[#9DB8D6]",
-  gold: "text-[#8A6D1D] dark:text-[#D9B46A]",
-  line: "border-[#DDD8CC] dark:border-line",
-  paper: "bg-[#FBFAF7] dark:bg-surface",
-  panel: "bg-[#F3F0E7] dark:bg-surface-muted",
-  ink: "text-[#232323] dark:text-ink",
-  soft: "text-[#5B5B5B] dark:text-ink-soft",
-  serif: "[font-family:'Source_Serif_4',Georgia,'Times_New_Roman',serif]",
-  // Links: one deep green (agri), different from the navy headings, so anything clickable stands out.
-  link: "font-semibold text-[#0B7A4B] underline decoration-[#0B7A4B]/40 underline-offset-[3px] transition-colors hover:text-[#075C38] hover:decoration-current dark:text-[#5FD39B] dark:decoration-[#5FD39B]/50 dark:hover:text-[#8BE6B9]",
-  navLink: "text-[#0B7A4B] hover:text-[#075C38] hover:underline underline-offset-2 dark:text-[#5FD39B] dark:hover:text-[#8BE6B9]",
-};
 
 /** public/manual/<name>.png when it exists (with its timestamp so a re-taken picture is not served stale). */
 const SHOT_DIR = path.join(process.cwd(), "public", "manual");
@@ -63,17 +49,6 @@ function moduleSections() {
 }
 
 const canOpen = (user, page) => (page.superAdminOnly ? Boolean(user.role?.superAdmin) : can(user, page.permission));
-
-/** "**bold**" in the manual text → <b>. */
-function Rich({ text }) {
-  return String(text)
-    .split(/(\*\*[^*]+\*\*)/g)
-    .map((part, i) => (part.startsWith("**") ? <b key={i} className="font-semibold">{part.slice(2, -2)}</b> : part));
-}
-
-function Num({ children }) {
-  return <span className="shrink-0 rounded-[3px] bg-[#8A6D1D] px-2 py-[3px] font-sans text-[13px] font-bold text-white">{children}</span>;
-}
 
 /** A chapter: gold number chip + serif navy heading, separated by a hairline like the agreement's clauses. */
 function Clause({ id, num, title, meta, children }) {
@@ -108,30 +83,6 @@ function Figure({ name, num, caption, tall = false }) {
   );
 }
 
-/** Navy-headed schedule table. data-no-clean keeps the panel-wide table style from greying the header text. */
-function Sched({ head, widths = [], children }) {
-  return (
-    <div className="overflow-x-auto" data-no-stack data-no-clean>
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr>
-            {head.map((h, i) => (
-              <th key={h || i} style={widths[i] ? { width: widths[i] } : undefined} className={`${C.navy} px-3 py-2.5 text-left text-[12.5px] font-semibold tracking-[.02em] text-white`}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody
-          className={`[&>tr>td]:border-b [&>tr>td]:px-3 [&>tr>td]:py-2.5 [&>tr>td]:align-top [&>tr>td]:border-[#DDD8CC] dark:[&>tr>td]:border-line [&>tr:nth-child(even)>td]:bg-[#F3F0E7] dark:[&>tr:nth-child(even)>td]:bg-surface-muted`}
-        >
-          {children}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 function SchedTitle({ id, children, intro }) {
   return (
     <div id={id} className="scroll-mt-24">
@@ -156,45 +107,27 @@ export default async function UserManualPage() {
   const firstHow = tour.length + 1;
 
   const schedules = [
-    { id: "schedA", label: "Schedule A — Every screen" },
-    { id: "schedB", label: "Schedule B — Business rules" },
-    { id: "schedC", label: "Schedule C — Glossary" },
-    { id: "schedD", label: "Schedule D — Keyboard shortcuts" },
+    { id: "schedA", mark: "A", label: "Every screen" },
+    { id: "schedB", mark: "B", label: "Business rules" },
+    { id: "schedC", mark: "C", label: "Glossary" },
+    { id: "schedD", mark: "D", label: "Keyboard shortcuts" },
   ];
 
   return (
     <article className={`-mt-1 overflow-hidden rounded-xl border ${C.line} ${C.paper} ${C.ink}`}>
       <ManualHashOpener />
-      {/* ---------- identity strip ---------- */}
-      <div className={`${C.deep} flex flex-wrap items-center justify-between gap-1.5 px-6 py-3.5 text-[13px] tracking-[.02em] text-[#EDE8DA]`}>
-        <span>
-          <b className="font-semibold text-white">Bharat Agrolink</b> · {manualMeta.company}
-        </span>
-        <span className="text-[#D9CBA0]">Admin panel · Help</span>
-      </div>
-
-      {/* ---------- hero ---------- */}
-      <header className={`${C.navy} border-b-[5px] border-[#8A6D1D] px-6 pt-14 pb-12 text-white`}>
-        <div className="mx-auto max-w-[760px]">
-          <p className="mb-2.5 text-[13px] font-semibold text-[#C7B888] uppercase">Admin panel user manual</p>
-          <h1 className={`mb-3.5 text-[clamp(30px,5vw,42px)] leading-[1.15] font-semibold ${C.serif}`}>Bharat Agrolink Admin Panel Manual</h1>
-          <p className="mb-5.5 max-w-[52ch] text-base text-[#D8DEE6]">How to find your way around the panel, the step-by-step jobs staff do every day, and what every screen is for.</p>
-          <div className="mt-1.5 flex flex-wrap gap-x-5.5 gap-y-1.5 border-t border-white/20 pt-4 text-[13px] text-[#B9C3CE]">
-            <span>
-              <b className="font-semibold text-white">Version</b> {manualMeta.version}
-            </span>
-            <span>
-              <b className="font-semibold text-white">Updated</b> {manualMeta.updated}
-            </span>
-            <span>
-              <b className="font-semibold text-white">Your role</b> {user.role?.name || "—"}
-            </span>
-            <span>
-              <b className="font-semibold text-white">Screens you can open</b> {openable} of {allPages.length}
-            </span>
-          </div>
-        </div>
-      </header>
+      <DocHero
+        strip="Admin panel · Help"
+        eyebrow="Admin panel user manual"
+        title="Bharat Agrolink Admin Panel Manual"
+        sub="How to find your way around the panel, the step-by-step jobs staff do every day, and what every screen is for."
+        meta={[
+          ["Version", manualMeta.version],
+          ["Updated", manualMeta.updated],
+          ["Your role", user.role?.name || "—"],
+          ["Screens you can open", `${openable} of ${allPages.length}`],
+        ]}
+      />
 
       {/* ---------- how to use (the agreement's amber notice) ---------- */}
       <div className="mx-auto mt-7 max-w-[760px] px-6">
@@ -216,36 +149,15 @@ export default async function UserManualPage() {
 
       <div className="mx-auto mt-11 mb-20 grid max-w-[1100px] items-start gap-12 px-6 lg:grid-cols-[230px_minmax(0,1fr)]">
         {/* ---------- contents ---------- */}
-        <nav aria-label="Manual contents" className={`border-b pb-5 text-[13.5px] lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0 ${C.line}`}>
-          <p className={`mb-3 text-[11px] font-semibold tracking-[.06em] uppercase ${C.soft}`}>On this page</p>
-          <p className={`mb-1.5 text-[11px] font-semibold tracking-[.04em] uppercase ${C.gold}`}>Getting started</p>
-          <ol className="mb-3.5 columns-2 gap-5 sm:columns-3 lg:columns-1">
-            {chapters.slice(0, tour.length).map((c) => (
-              <li key={c.id} className="mb-1.5 break-inside-avoid">
-                <a href={`#${c.id}`} className={`block py-0.5 ${C.navLink}`}>
-                  {c.num}. {c.title}
-                </a>
-              </li>
-            ))}
-          </ol>
-          <p className={`mb-1.5 text-[11px] font-semibold tracking-[.04em] uppercase ${C.gold}`}>How do I…</p>
-          <ol className="columns-2 gap-5 sm:columns-3 lg:columns-1">
-            {chapters.slice(tour.length).map((c) => (
-              <li key={c.id} className="mb-1.5 break-inside-avoid">
-                <a href={`#${c.id}`} className={`block py-0.5 ${C.navLink}`}>
-                  {c.num}. {c.title}
-                </a>
-              </li>
-            ))}
-          </ol>
-          <ol className={`mt-3.5 border-t pt-3.5 ${C.line}`}>
-            {schedules.map((s) => (
-              <li key={s.id} className="mb-1.5">
-                <a href={`#${s.id}`} className={`block py-0.5 ${C.navLink}`}>{s.label}</a>
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <div className={`border-b pb-6 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0 ${C.line}`}>
+          <ManualToc
+            groups={[
+              { title: "Getting started", items: chapters.slice(0, tour.length).map((c) => ({ id: c.id, mark: c.num, label: c.title })) },
+              { title: "How do I…", items: chapters.slice(tour.length).map((c) => ({ id: c.id, mark: c.num, label: c.title })) },
+              { title: "Schedules", items: schedules.map((s) => ({ id: s.id, mark: s.mark, label: s.label })) },
+            ]}
+          />
+        </div>
 
         <main className="max-w-[760px] min-w-0 text-[15.5px] leading-[1.65]">
           {/* ---------- chapters ---------- */}
@@ -386,11 +298,7 @@ export default async function UserManualPage() {
             {shortcuts.map((s) => (
               <tr key={s.action}>
                 <td>
-                  <span className="flex flex-wrap gap-1">
-                    {s.keys.map((k) => (
-                      <kbd key={k} className={`rounded border bg-white px-1.5 py-0.5 font-mono text-xs dark:bg-surface ${C.line}`}>{k}</kbd>
-                    ))}
-                  </span>
+                  <Keys keys={s.keys} />
                 </td>
                 <td>{s.action}</td>
               </tr>
@@ -399,10 +307,9 @@ export default async function UserManualPage() {
         </main>
       </div>
 
-      {/* ---------- footer ---------- */}
-      <footer className={`${C.deep} px-6 py-7 text-center text-[12.5px] text-[#B9C3CE]`}>
+      <DocFooter>
         © {new Date().getFullYear()} {manualMeta.company}, operating Bharat Agrolink · Manual v{manualMeta.version} · Questions? Open the <b className="text-[#D9CBA0]">?</b> menu → Contact tech support.
-      </footer>
+      </DocFooter>
     </article>
   );
 }
