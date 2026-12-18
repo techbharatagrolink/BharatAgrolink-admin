@@ -106,3 +106,83 @@ export function TotalRow({ label, value, strong = true }) {
     </tr>
   );
 }
+
+/* ---------- Horizontal (T-format) Profit and Loss, as in Zoho Books ---------- */
+
+const NON_OPERATING_INCOME = "4200";
+
+const tRow = "flex items-baseline justify-between gap-4 py-2";
+const tAmt = "tabular text-right";
+
+function TAmount({ value, href }) {
+  const n = Number(value) || 0;
+  const text = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  return href
+    ? <Link href={href} className={cn(tAmt, "text-brand-700 hover:underline")}>{text}</Link>
+    : <span className={cn(tAmt, n < 0 && "text-danger-ink")}>{text}</span>;
+}
+
+/** A plain line with an amount (Opening stock ...). */
+function TLine({ label, value, href }) {
+  return <div className={cn(tRow, "pl-3")}><span className="text-sm uppercase">{label}</span><TAmount value={value} href={href} /></div>;
+}
+
+/** A section: heading, its accounts as bullets (amounts open the general ledger), and its total. */
+function TSection({ title, groups, total, from, to }) {
+  const accounts = groups.flatMap((g) => g.accounts.map((a) => ({ ...a, group: g.name })));
+  return (
+    <div className="mt-4">
+      <div className="border-b border-line pb-2 text-sm font-semibold uppercase">{title}</div>
+      {accounts.map((a) => (
+        <div key={`${a.group}-${a.code || a.name}`} className={cn(tRow, "border-b border-line/60 pl-3 text-sm")}>
+          <span>&bull; {a.name}</span>
+          <TAmount value={a.amount} href={a.id ? glHref(a.id, from, to) : undefined} />
+        </div>
+      ))}
+      <div className={cn(tRow, "justify-end gap-6 text-sm uppercase")}>
+        <span>Total {title}</span><TAmount value={total} />
+      </div>
+    </div>
+  );
+}
+
+const groupsOf = (head, pick = () => true) => (head?.groups ?? []).filter(pick);
+const sumOf = (groups) => Math.round(groups.reduce((s, g) => s + (Number(g.total) || 0), 0) * 100) / 100;
+
+/** Zoho's "Horizontal Profit and Loss": Expense on the left, Income on the right, net profit / loss under the expenses. */
+export function HorizontalProfitAndLoss({ data, from, to }) {
+  const cogs = groupsOf(data.costOfSales);
+  const opex = groupsOf(data.operatingExpenses);
+  const other = groupsOf(data.otherExpenses);
+  const opIncome = groupsOf(data.income, (g) => g.code !== NON_OPERATING_INCOME);
+  const nonOpIncome = groupsOf(data.income, (g) => g.code === NON_OPERATING_INCOME);
+  return (
+    <div className="px-4 pb-6">
+      <div className="mx-auto grid max-w-6xl overflow-hidden rounded-lg border border-line md:grid-cols-2">
+        <div className="border-line px-5 pb-5 md:border-r">
+          <h3 className="border-b border-line py-3 text-lg font-semibold italic">Expense</h3>
+          <div className="mt-1">
+            <TLine label="Opening Stock" value={0} />
+            <TLine label="Purchases" value={0} />
+          </div>
+          <TSection title="Cost of Goods Sold" groups={cogs} total={sumOf(cogs)} from={from} to={to} />
+          <TSection title="Operating Expense" groups={opex} total={sumOf(opex)} from={from} to={to} />
+          <TSection title="Non Operating Expense" groups={other} total={sumOf(other)} from={from} to={to} />
+          <div className={cn(tRow, "mt-5 rounded border border-line bg-surface px-3 py-3 text-sm font-semibold uppercase")}>
+            <span>Net Profit/Loss</span><TAmount value={data.netProfit} />
+          </div>
+        </div>
+        <div className="px-5 pb-5">
+          <h3 className="border-b border-line py-3 text-lg font-semibold italic">Income</h3>
+          <TSection title="Operating Income" groups={opIncome} total={sumOf(opIncome)} from={from} to={to} />
+          <div className="mt-1"><TLine label="Closing Stock" value={0} /></div>
+          <TSection title="Non Operating Income" groups={nonOpIncome} total={sumOf(nonOpIncome)} from={from} to={to} />
+          <div className="mt-5 space-y-1 rounded border border-line bg-surface px-3 py-3 text-sm">
+            <div className="flex justify-between"><span className="text-ink-muted">Gross profit</span><TAmount value={data.grossProfit} /></div>
+            <div className="flex justify-between"><span className="text-ink-muted">Operating profit</span><TAmount value={data.operatingProfit} /></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
