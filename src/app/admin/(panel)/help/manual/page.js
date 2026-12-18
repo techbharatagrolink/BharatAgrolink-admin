@@ -190,8 +190,8 @@ export default async function UserManualPage() {
                     {(() => {
                       const page = allPages.find((p) => p.href === c.href);
                       return !page || canOpen(user, page) ? (
-                        <Link href={c.href} className={C.link}>
-                          Open screen →
+                        <Link href={c.href} target="_blank" rel="noopener noreferrer" title="Opens in a new tab" className={C.link}>
+                          Open screen ↗
                         </Link>
                       ) : (
                         <i>Your role cannot open this screen</i>
@@ -248,7 +248,9 @@ export default async function UserManualPage() {
                               <td className={C.soft}>{screenGuide[page.key] || "—"}</td>
                               <td className="text-right whitespace-nowrap">
                                 {page.href && canOpen(user, page) ? (
-                                  <Link href={page.href} className={C.link}>Open →</Link>
+                                  <Link href={page.href} target="_blank" rel="noopener noreferrer" title="Opens in a new tab" className={C.link}>
+                                    Open ↗
+                                  </Link>
                                 ) : (
                                   <span className={`text-xs italic ${C.soft}`}>No access</span>
                                 )}

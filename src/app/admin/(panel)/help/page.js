@@ -113,8 +113,8 @@ export default async function HelpPage() {
                 {canOpenHref(user, w.href) && (
                   <>
                     <span className={`mx-2 ${C.soft}`}>·</span>
-                    <Link href={w.href} className={C.link}>
-                      Open screen →
+                    <Link href={w.href} target="_blank" rel="noopener noreferrer" title="Opens in a new tab" className={C.link}>
+                      Open screen ↗
                     </Link>
                   </>
                 )}
@@ -142,8 +142,8 @@ export default async function HelpPage() {
                   </li>
                 ))}
               </ul>
-              <Link href={t.href} className={`text-sm ${C.link}`}>
-                Open screen →
+              <Link href={t.href} target="_blank" rel="noopener noreferrer" title="Opens in a new tab" className={`text-sm ${C.link}`}>
+                Open screen ↗
               </Link>
             </section>
           ))}
