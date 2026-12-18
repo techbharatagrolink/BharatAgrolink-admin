@@ -316,7 +316,7 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
       const amount = Number(advance) || 0;
       if (amount < quote.minimumAdvance) return `Partial advance must be at least Rs. ${Math.round(quote.minimumAdvance)}.`;
       if (amount > quote.total) return `Partial advance cannot be more than Rs. ${Math.round(quote.total)}.`;
-      if (amount > quote.minimumAdvance && !advanceNote.trim()) return "Add a note when the advance is above 10%.";
+      if (amount > quote.minimumAdvance && !advanceNote.trim()) return "Add a note when the advance is above the minimum advance.";
     }
     return "";
   }
@@ -668,10 +668,10 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
 
           {payMode === "partial" && (
             <div className="grid gap-3 rounded-lg border border-line bg-surface-muted p-3 md:grid-cols-2">
-              <Field label="Advance amount" hint={`Min 10%: ${formatINR(quote.minimumAdvance)} · Balance ${formatINR(Math.max(0, quote.total - (Number(advance) || 0)))}`}>
+              <Field label="Advance amount" hint={`Min advance (₹99 or 10%, whichever is more): ${formatINR(quote.minimumAdvance)} · Balance ${formatINR(Math.max(0, quote.total - (Number(advance) || 0)))}`}>
                 {({ id }) => <Input id={id} inputMode="decimal" value={advance} onChange={(event) => { setAdvanceEdited(true); setAdvance(event.target.value.replace(/[^0-9.]/g, "")); }} />}
               </Field>
-              <Field label="Advance note" hint="Required if the advance is above 10%">
+              <Field label="Advance note" hint="Required if the advance is above the minimum advance">
                 {({ id }) => <Textarea id={id} rows={2} maxLength={500} value={advanceNote} onChange={(event) => setAdvanceNote(event.target.value)} />}
               </Field>
             </div>
