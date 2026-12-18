@@ -61,7 +61,9 @@ export function LeadSheetBar({ target, canSync = true }) {
     <section className="mb-4 rounded-xl border border-line bg-surface shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface-muted px-4 py-3">
         <div>
-          <h2 className="text-sm font-semibold text-ink">{target.name} · Daily Sales Target</h2>
+          <h2 className="text-sm font-semibold text-ink">
+            <span data-pii>{target.name}</span> · Daily Sales Target
+          </h2>
           <p className="text-xs text-ink-muted">Today {target.date}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-2">

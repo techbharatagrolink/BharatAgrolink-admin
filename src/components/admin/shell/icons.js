@@ -1,5 +1,6 @@
 import {
   BadgeCheck,
+  BookOpen,
   Boxes,
   Briefcase,
   Building2,
@@ -49,6 +50,7 @@ import {
 
 const icons = {
   BadgeCheck,
+  BookOpen,
   Boxes,
   Briefcase,
   Building2,

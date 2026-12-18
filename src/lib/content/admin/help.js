@@ -74,5 +74,8 @@ export const helpTopics = [
 export const shortcuts = [
   { keys: ["/"], action: "Focus global search" },
   { keys: ["Ctrl", "K"], action: "Focus global search (from anywhere)" },
-  { keys: ["Esc"], action: "Close dialogs, drawers and the mobile menu" },
+  { keys: ["↑", "↓"], action: "Move through search suggestions, dropdowns and menus" },
+  { keys: ["Enter"], action: "Open the highlighted suggestion or menu item" },
+  { keys: ["Home", "End"], action: "First / last item of an open menu" },
+  { keys: ["Esc"], action: "Close suggestions, dialogs, drawers and the mobile menu" },
 ];

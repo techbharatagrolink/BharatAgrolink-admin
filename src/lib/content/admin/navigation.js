@@ -695,7 +695,10 @@ export const navigation = [
   {
     section: "Help",
     icon: "CircleHelp",
-    items: [{ key: "help", label: "Help & Guide", icon: "CircleHelp", href: "/admin/help" }],
+    items: [
+      { key: "help-manual", label: "User Manual", icon: "BookOpen", href: "/admin/help/manual" },
+      { key: "help", label: "Help & Guide", icon: "CircleHelp", href: "/admin/help" },
+    ],
   },
 ];
 
@@ -721,7 +724,6 @@ export const hiddenRoutes = [
   { pattern: /^\/admin\/b2b\/orders\/[^/]+$/, label: "B2B Order Details", parent: "/admin/b2b/orders" },
   { pattern: /^\/admin\/roles\/[^/]+$/, label: "Edit Role", parent: "/admin/roles" },
   { pattern: /^\/admin\/account$/, label: "My Account" },
-  { pattern: /^\/admin\/help\/manual$/, label: "User Manual", parent: "/admin/help" },
 ];
 
 const pathOf = (href) => (href || "").split(/[?#]/)[0];

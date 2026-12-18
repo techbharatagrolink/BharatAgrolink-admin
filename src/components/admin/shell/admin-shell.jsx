@@ -11,6 +11,7 @@ import { useProfitabilityAlerts } from "./use-profitability-alerts";
 import { AdminUserProvider } from "./admin-user";
 import { StackTables } from "./stack-tables";
 import { trackPath } from "@/lib/nav-history";
+import { useMenuArrowKeys } from "@/lib/list-keys";
 
 const TABLET_QUERY = "(max-width: 1023px)";
 
@@ -54,6 +55,7 @@ const noopSubscribe = () => () => {};
 export function AdminShell({ user, navigation, badges, notifications, children }) {
   const mainRef = useRef(null);
   useProfitabilityAlerts();
+  useMenuArrowKeys();
   const pathname = usePathname();
   const showGap = !isLiveAdminPath(pathname) && pathname !== "/admin/not-ported";
   const isTablet = useSyncExternalStore(subscribe, () => window.matchMedia(TABLET_QUERY).matches, () => false);
@@ -85,7 +87,7 @@ export function AdminShell({ user, navigation, badges, notifications, children }
   return (
     <AdminUserProvider user={user}>
       <div className="min-h-dvh">
-        <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm">
+        <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-80 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm">
           Skip to content
         </a>
         {embedded ? null : <div className="contents print:hidden"><Sidebar navigation={navigation} badges={badges} rail={rail} onToggleRail={toggleRail} mobileOpen={mobileOpen} onCloseMobile={closeMobile} /></div>}

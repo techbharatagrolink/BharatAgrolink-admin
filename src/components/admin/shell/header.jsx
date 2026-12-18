@@ -18,6 +18,8 @@ import { globalSearchAction } from "@/lib/actions/admin/search";
 import { MIN_SEARCH, normalizeSearch, searchHint, searchProblem } from "@/lib/smart-search";
 import { RouteProgress, startRouteProgress } from "./route-progress";
 import { NavIcon } from "./icons";
+import { ScreenHelp } from "./screen-help";
+import { pointerMoved, useScrollActiveIntoView } from "@/lib/list-keys";
 
 // On phones the header panels (notifications, help, account) span the screen width just below the bar,
 // instead of hanging off their button and running past the left edge.
@@ -168,6 +170,7 @@ const RECORD_HITS = 3;
 function GlobalSearch({ navigation }) {
   const router = useRouter();
   const inputRef = useRef(null);
+  const listRef = useRef(null);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -200,6 +203,7 @@ function GlobalSearch({ navigation }) {
         : null;
   const showList = open && q.length > 0 && (options.length > 0 || Boolean(message) || loading);
   const current = Math.min(activeIndex, options.length - 1);
+  useScrollActiveIntoView(listRef, current, showList);
 
   const lookUp = (raw) => {
     clearTimeout(timer.current);
@@ -310,6 +314,7 @@ function GlobalSearch({ navigation }) {
       <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line bg-surface px-1.5 text-micro text-ink-muted lg:block">Ctrl K</kbd>
       {showList && (
         <div
+          ref={listRef}
           className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[min(70vh,30rem)] overflow-y-auto rounded-xl border border-line bg-surface py-1.5 shadow-lg"
           onMouseDown={(e) => e.preventDefault()}
         >
@@ -324,7 +329,8 @@ function GlobalSearch({ navigation }) {
                   id={`gs-opt-${option.key}`}
                   role="option"
                   aria-selected={i === current}
-                  onMouseEnter={() => setActiveIndex(i)}
+                  data-active={i === current || undefined}
+                  onMouseMove={(e) => pointerMoved(e) && setActiveIndex(i)}
                   onClick={() => choose(option)}
                   className={cn("mx-1.5 flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm", i === current ? "bg-brand-50 text-ink" : "text-ink-soft", option.type === "search" && "mt-1")}
                 >
@@ -590,17 +596,17 @@ function AccountMenu({ user }) {
       inPlace
       trigger={({ toggle, props }) => (
         <button type="button" onClick={toggle} {...props} className="flex items-center gap-2 rounded-lg py-1 pr-1.5 pl-1 hover:bg-neutral-bg">
-          <span className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-brand-fg">{initials(user.name)}</span>
+          <span data-pii className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-brand-fg">{initials(user.name)}</span>
           <span className="hidden min-w-0 text-left leading-tight xl:block">
-            <span className="block max-w-36 truncate text-small font-medium text-ink">{user.name}</span>
+            <span data-pii className="block max-w-36 truncate text-small font-medium text-ink">{user.name}</span>
             <span className="block max-w-36 truncate text-micro text-ink-muted">{user.role.name}</span>
           </span>
         </button>
       )}
     >
       <div className="border-b border-line px-4 py-3">
-        <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
-        <p className="truncate text-xs text-ink-muted">{user.email}</p>
+        <p data-pii className="truncate text-sm font-semibold text-ink">{user.name}</p>
+        <p data-pii className="truncate text-xs text-ink-muted">{user.email}</p>
         <p className="mt-1.5 inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-micro font-medium text-brand-700">{user.role.name}</p>
       </div>
       <div className="py-1">
@@ -659,8 +665,9 @@ export function Header({ user, navigation = [], notifications, badges = {}, rail
               <PanelLeftOpen className="size-[18px]" aria-hidden />
             </button>
           )}
-          <div className="hidden min-w-0 lg:block">
+          <div className="hidden min-w-0 items-center gap-1 lg:flex">
             <Breadcrumbs wide navigation={navigation} />
+            <ScreenHelp />
           </div>
         </div>
         <div
@@ -691,7 +698,10 @@ export function Header({ user, navigation = [], notifications, badges = {}, rail
         </div>
       </div>
       <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2 sm:px-5 lg:hidden">
-        <Breadcrumbs navigation={navigation} />
+        <div className="flex min-w-0 items-center gap-1">
+          <Breadcrumbs navigation={navigation} />
+          <ScreenHelp />
+        </div>
         <GlobalDate className="w-44 shrink-0 md:hidden" />
       </div>
       <RouteProgress />

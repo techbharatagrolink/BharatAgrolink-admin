@@ -9,6 +9,7 @@ import { Popover } from "@/components/ui/popover";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { useQueryState } from "./use-query-state";
 import { MAX_SEARCH, MIN_SEARCH, normalizeSearch, searchHint, searchProblem } from "@/lib/smart-search";
+import { moveFocusInList, pointerMoved, useScrollActiveIntoView } from "@/lib/list-keys";
 
 const DATE_PRESETS = [
   { value: "today", label: "Today" },
@@ -84,6 +85,7 @@ export function SearchInput({ placeholder = "Search…", className, suggest }) {
   const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const listRef = useRef(null);
   // suggestions for `found.q`; `found.error` when the lookup failed
   const [found, setFound] = useState({ q: "", items: [], error: null });
   const timer = useRef(null);
@@ -194,6 +196,7 @@ export function SearchInput({ placeholder = "Search…", className, suggest }) {
           ? { tone: "muted", text: hint }
           : null;
   const showPanel = focused && open && text.length > 0 && (Boolean(message) || loading || items.length > 0);
+  useScrollActiveIntoView(listRef, active, showPanel);
 
   return (
     <div className={cn("relative min-w-0", className)}>
@@ -237,14 +240,15 @@ export function SearchInput({ placeholder = "Search…", className, suggest }) {
           onMouseDown={(e) => e.preventDefault()}
         >
           {items.length > 0 && (
-            <ul role="listbox" aria-label="Suggestions" className="max-h-72 overflow-y-auto py-1">
+            <ul ref={listRef} role="listbox" aria-label="Suggestions" className="max-h-72 overflow-y-auto py-1">
               {items.map((item, i) => (
                 <li
                   key={`${item.value}-${i}`}
                   id={`${listId}-${i}`}
                   role="option"
                   aria-selected={i === active}
-                  onMouseEnter={() => setActive(i)}
+                  data-active={i === active || undefined}
+                  onMouseMove={(e) => pointerMoved(e) && setActive(i)}
                   onClick={() => pick(item)}
                   className={cn("mx-1 flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm", i === active ? "bg-brand-50 text-ink" : "text-ink-soft")}
                 >
@@ -383,7 +387,7 @@ export function MultiSelectFilter({ name, label, options }) {
         </button>
       )}
     >
-      <div className="max-h-80 overflow-y-auto p-1.5" role="group" aria-label={label}>
+      <div className="max-h-80 overflow-y-auto p-1.5" role="group" aria-label={label} onKeyDown={(e) => moveFocusInList(e, e.currentTarget)}>
         {items.map((item) => {
           const on = selected.includes(item.value);
           return (

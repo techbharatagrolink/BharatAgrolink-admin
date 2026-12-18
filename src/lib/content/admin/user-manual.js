@@ -1,96 +1,91 @@
 /**
  * Admin Panel User Manual (/admin/help/manual).
  *
- * Part A (`basics`) explains the panel itself. Part B is built from navigation.js: every sidebar section,
- * group and page is listed in sidebar order, and `screenGuide[key]` (the leaf's navigation key) says what
- * the screen is for and how to use it. A page added to navigation.js shows up in the manual on its own;
- * add a line here to describe it. Part C (`workflows`) and the schedules (`rules`, `glossary`) are fixed text.
+ * `tour`: short "getting started" topics, each with a screenshot. Module directory: built from navigation.js,
+ * with `screenGuide[key]` (the leaf's navigation key) saying what each screen is for, so a page added to
+ * navigation.js shows up on its own. `workflows`: step-by-step task guides. `rules`, `glossary`: reference.
+ *
+ * Screenshots live in public/manual/<name>.png and are re-taken with scripts/manual-screenshots.mjs.
+ * A missing picture is simply left out of the page.
  */
 
 export const manualMeta = {
-  title: "Bharat Agrolink Admin Panel — User Manual",
-  version: "1.0",
-  updated: "17 December 2026",
+  title: "Admin Panel User Manual",
+  version: "2.0",
+  updated: "18 December 2026",
   company: "Agrolink Manufacturing Private Limited",
 };
 
-/* ------------------------------------------------------------------ Part A: using the panel */
+/* ------------------------------------------------------------------ Getting started */
 
-export const basics = [
+export const tour = [
   {
-    id: "a1",
-    title: "Signing in and your account",
-    paragraphs: [
-      "Open the admin panel and sign in with the email and password created for you by an administrator (Admin › User & Staff › Add Staff). The same password works for the new panel and the older PHP admin.",
-      "Open My Account from your initials at the top right to see your profile, your role, the modules your role can access, the devices signed in to your account and your recent activity.",
-      "Change your password from My Account. Changing it signs out every other session on both panels, so use it if you think someone else knows your password. Use Log out from the same menu when you are done on a shared computer.",
+    id: "sidebar",
+    title: "Find a screen: the sidebar",
+    shot: "sidebar",
+    points: [
+      "Sections (Overview, Seller, Sales, Operation …) hold every screen your role can open. Click a section, then a page.",
+      "Type in **Search** at the top to filter the menu; use ↑ ↓ and Enter to open a result.",
+      "Red numbers are live queues waiting for action. **+** next to a section opens its create pages (Add Seller, Create Order …).",
+      "Collapse the sidebar with the panel button; on a phone, open it with the menu button at the top left.",
     ],
   },
   {
-    id: "a2",
-    title: "Panel layout",
-    paragraphs: [
-      "The left sidebar lists every module your role can open, grouped into sections (Overview, Seller, Marketing, Sales, Operation, Tech, Finance, Support, Admin, Help). Click a group to expand it and a page to open it. A number next to a page is a live count of items waiting in that queue (for example pending products or open tickets). A lock icon marks a sensitive module.",
-      "The search box at the top of the sidebar filters the menu by page or group name. Collapse the sidebar with its panel button to get more room; the button in the top bar brings it back. On a phone, the menu button at the top left opens the sidebar.",
-      "The top bar shows where you are (breadcrumbs: Admin › group › page). Click a group in the breadcrumb to jump to another page of the same group.",
+    id: "topbar",
+    title: "The top bar",
+    shot: "topbar",
+    points: [
+      "**Breadcrumbs** show where you are; click a group to jump to a sibling page.",
+      "**Date range** is global: every dashboard and report you open uses it until you change it.",
+      "**+ Quick create** lists create actions, queues and the most-used pages.",
+      "**Bell** = queues that need you. **?** = Help, this manual and tech support. Your initials = My Account and Log out.",
     ],
   },
   {
-    id: "a3",
-    title: "Global search and Quick create",
-    paragraphs: [
-      "The search bar in the top bar finds records and pages: type a customer name, mobile number, order ID, AWB number or a page name, then pick a suggestion or press Enter to see all results. Press / (or Ctrl + K) from anywhere to jump into the search box.",
-      "The + button opens Quick create: create actions (Add Product, Create Order, Add Lead, Add Staff …), queues that need attention and the most-used pages, grouped by section. Each section in the sidebar also has its own + for its create actions.",
-      "Many create forms open as a pop-up over the current page, so you do not lose your place. Close a pop-up, dialog or drawer with Esc.",
+    id: "search",
+    title: "Search anything",
+    shot: "search",
+    points: [
+      "Press **/** or **Ctrl + K** from anywhere to jump into search.",
+      "Type a name, mobile number, order ID, AWB or page name. Suggestions show pages and matching records.",
+      "Use **↑ ↓** to move through suggestions and **Enter** to open one, or Enter on the last line to see all results.",
     ],
   },
   {
-    id: "a4",
-    title: "Dates, filters and lists",
-    paragraphs: [
-      "The date range in the top bar is global: pick a range once and every dashboard and report you open afterwards uses it, until you change or clear it. Picking a date on a page's own filter also becomes the global date.",
-      "Lists have filters (status, vendor, date, category …), a search box, sorting by column header and paging. Filters are kept in the page address, so you can bookmark or share a filtered view with a colleague who has the same access.",
-      "Open a row to see its full record (order, product, seller, customer, ticket …). Status changes, notes and documents are made from the record page. On a phone, tables turn into cards that show each column as a label and value.",
+    id: "lists",
+    title: "Lists, filters and exports",
+    shot: "list",
+    points: [
+      "Filter by status, date, seller and more; search the list from its own search box. Click a column header to sort.",
+      "Filters stay in the page address, so you can bookmark or share a filtered view.",
+      "**Export** downloads exactly what your filters show (CSV / Excel). Exports are logged.",
+      "Click a dashboard card or chart to open the list behind that number.",
     ],
   },
   {
-    id: "a5",
-    title: "Actions, reasons and the audit trail",
-    paragraphs: [
-      "Buttons on a record (Approve, Reject, Cancel, Hold, Mark paid …) appear only when your role allows that action. Actions that change money, status or customer-facing data ask you to confirm, and many need a reason; the reason is saved and, where relevant, shown to the customer or seller.",
-      "Every sensitive change is written to the audit log with who did it, when, from where and why. Records such as stock history, payouts and approvals cannot be silently edited, so always enter accurate reasons.",
-      "Amounts such as selling price, refund, payout and commission are calculated on the server from the business rules; you do not type them by hand. If a number looks wrong, report it rather than working around it.",
+    id: "records",
+    title: "Records and actions",
+    shot: "record",
+    points: [
+      "Open a row to see the full record: details, status history, notes and documents.",
+      "Action buttons (Approve, Reject, Cancel, Hold, Mark paid …) appear only if your role allows them.",
+      "Money, status and customer-facing changes ask you to confirm, and most need a **reason**. The reason is saved in the audit log and may be shown to the customer or seller.",
+      "Prices, refunds, payouts and commission are calculated by the server. If a number looks wrong, report it; do not work around it.",
     ],
   },
   {
-    id: "a6",
-    title: "Exports and reports",
-    paragraphs: [
-      "Reports and many lists have an Export button for CSV or Excel. Exports run on the server, follow your current filters and are logged. Some exports (Reports module) are restricted to Super Admins.",
-      "Dashboards link to the list behind each number: click a card or chart to open the matching filtered list.",
-    ],
-  },
-  {
-    id: "a7",
-    title: "Roles and access",
-    paragraphs: [
-      "Each staff user has exactly one role. A role grants View, Add, Edit or Delete on each menu page. Pages you cannot view do not appear in your sidebar, and buttons for actions you cannot take are hidden.",
-      "Some roles (for example Sales Executives and Operations Agents) see only the records assigned to them. The server re-checks every request, so hiding a button is not the security boundary.",
-      "Nobody can change their own role. If you need more access, ask a full administrator, who changes it under Admin › Roles & Permissions › Manage Role.",
-    ],
-  },
-  {
-    id: "a8",
-    title: "Notifications, updates and help",
-    paragraphs: [
-      "The bell lists queues that need attention for your role (pending approvals, open escalations, due follow-ups …). Click an item to open the filtered queue.",
-      "The megaphone opens Marketplace, App & Seller Updates: a release note for each day, documentation for big modules and an audit of every change to the website, app and seller panel.",
-      "The ? menu opens Help (key business rules), this manual and a link to email tech support. The sun/moon button switches between light and dark mode.",
+    id: "account",
+    title: "Your account and access",
+    shot: "account",
+    points: [
+      "**My Account** (your initials, top right) shows your role, the modules you can use, signed-in devices and recent activity.",
+      "Change your password there; it signs you out everywhere else. Log out on shared computers.",
+      "One role per user. Missing a screen or button? Ask an administrator (Admin › Roles & Permissions). Nobody can change their own role.",
     ],
   },
 ];
 
-/* ------------------------------------------------------------------ Part B: module guide */
+/* ------------------------------------------------------------------ Module directory */
 
 /** One line per sidebar section, shown under its chapter title. */
 export const sectionIntros = {
@@ -103,7 +98,7 @@ export const sectionIntros = {
   Finance: "Profit & loss, expenses, seller settlement and payouts, refunds, ledgers, tax and fraud risk.",
   Support: "Customer and seller helpdesk, chatbot logs, requirement requests and product review moderation.",
   Admin: "Staff users, roles and the sidebar menu, business rules (shipping, COD, minimums) and general settings.",
-  Help: "Help pages, including this manual.",
+  Help: "This manual and the key business rules.",
   General: "Hiring: job openings on the Careers page and the applications received.",
 };
 
@@ -367,60 +362,63 @@ export const screenGuide = {
   "settings-email-templates": "Transactional email templates for customers and sellers.",
   "settings-login-modal": "Title, subtitle and image of the website's signup / login pop-up.",
   // Help
-  help: "Key business rules for the modules you use, keyboard shortcuts and a link to this manual.",
+  "help-manual": "This manual: getting started, task guides and every screen in the panel.",
+  help: "Key business rules for the modules you use and keyboard shortcuts.",
 };
 
-/* ------------------------------------------------------------------ Part C: step-by-step workflows */
+/* ------------------------------------------------------------------ How do I… */
 
 export const workflows = [
   {
     id: "w-seller",
-    title: "Onboard and approve a seller",
+    title: "Approve a new seller",
     who: "Seller team",
     href: "/admin/vendors/verification",
+    shot: "w-seller",
     steps: [
-      "Seller › Seller Management › Add Seller (or the seller registers themselves).",
-      "Open Seller Approval. Check PAN, GST, bank details and the uploaded documents.",
-      "Approve, or reject with a reason; the seller sees the reason and can upload corrected documents.",
-      "Confirm the seller has accepted the current agreement under Seller Agreements and that a pickup address is registered.",
+      "Open **Seller › Seller Approval** (new sellers: **Add Seller**, or they register themselves).",
+      "Check PAN, GST, bank details and documents.",
+      "**Approve**, or **Reject** with a reason; the seller sees it and can re-upload.",
+      "Confirm the agreement is accepted and a pickup address is registered.",
     ],
   },
   {
     id: "w-product",
-    title: "Add and approve a product",
+    title: "Approve a product",
     who: "Catalog team",
     href: "/admin/products/pending",
+    shot: "w-product",
     steps: [
-      "Seller Catalog › Add Product, or wait for the seller's listing to appear under Pending Products.",
-      "Check category, brand, images, HSN, tax class, return policy and the NRV.",
-      "Check the listing-economics verdict; do not approve Below floor CM or Loss-making listings without a price fix.",
-      "Approve to make the product live, or reject with a reason.",
-      "Set or confirm stock under Inventory Management › All Stock.",
+      "Open **Pending Products** (or **Add Product** to list one yourself).",
+      "Check category, brand, images, HSN, tax and return policy.",
+      "Check the economics verdict: never approve **Below floor CM** or **Loss-making** without a price fix.",
+      "**Approve** to make it live, or **Reject** with a reason. Then set stock in **All Stock**.",
     ],
   },
   {
     id: "w-order",
-    title: "Take an order from placed to delivered",
+    title: "Get an order delivered",
     who: "Operations",
     href: "/admin/operations",
+    shot: "w-order",
     steps: [
-      "New orders appear in B2C Orders and the Operations Center. Each seller's items are a separate order line.",
-      "The seller accepts and packs the line; the line moves Placed → Accepted → Packed.",
-      "In Shipments, book the courier, print the label and schedule pickup.",
-      "Courier sync moves the line through Shipped → In Transit → Out for Delivery → Delivered.",
-      "Watch NDR & Escalations for failed deliveries and call the customer before the parcel goes RTO.",
+      "New orders appear in **B2C Orders** and the **Operations Center**; each seller's items are a separate line.",
+      "The seller accepts and packs: Placed → Accepted → Packed.",
+      "In **Shipments**: book the courier, print the label, schedule pickup.",
+      "Courier sync moves it to Delivered. Watch **NDR & Escalations** and call the customer before it turns RTO.",
     ],
   },
   {
     id: "w-return",
-    title: "Handle a return and refund",
+    title: "Handle a return",
     who: "Operations / Finance",
     href: "/admin/returns",
+    shot: "w-return",
     steps: [
-      "Open Return Shipments and the return request.",
-      "Approve it (or reject with a reason); approved returns move to Awaiting Pickup.",
-      "Track the reverse pickup until the parcel is Received and checked.",
-      "Refund or ship a replacement. The refund amount is calculated by the server; prepaid refunds go back through Razorpay, COD refunds become a bank transfer for Finance.",
+      "Open **Return Shipments** and the request.",
+      "**Approve** (or reject with a reason) → Awaiting Pickup.",
+      "Track the reverse pickup until **Received** and checked.",
+      "Refund or ship a replacement. Prepaid refunds go via Razorpay; COD refunds become a bank transfer for Finance.",
     ],
   },
   {
@@ -428,11 +426,11 @@ export const workflows = [
     title: "Pay sellers",
     who: "Finance",
     href: "/admin/payouts",
+    shot: "w-payout",
     steps: [
-      "Run Payout Items Sync so every delivered line has a payout item.",
-      "Open Payout Vendor for the cycle (1st–15th or 16th–month end).",
-      "Review items; put disputed items on hold.",
-      "Pay the seller by bank, then Mark paid with the unique UTR, payment proof and a note. The seller must be active with verified KYC.",
+      "Run **Payout Items Sync**.",
+      "Open **Payout Vendor** for the cycle (1st–15th or 16th–month end); hold disputed items.",
+      "Pay by bank, then **Mark paid** with the UTR, payment proof and a note (seller must have verified KYC).",
     ],
   },
   {
@@ -440,11 +438,12 @@ export const workflows = [
     title: "Work a sales lead",
     who: "Sales",
     href: "/admin/crm/leads",
+    shot: "w-lead",
     steps: [
-      "Open CRM Lead Sheet (or Follow-ups for today's due calls). Leads are auto-assigned by telecom circle.",
-      "Open the lead and check Customer Tracking for what they searched and viewed.",
-      "Call, log the discussion and set the next follow-up date; mark dead leads with a reason.",
-      "Create the order from Create Order when the customer agrees; credit it to the right sales agent.",
+      "Open **CRM Lead Sheet**, or **Follow-ups** for today's calls.",
+      "Open the lead; check **Customer Tracking** for what they viewed.",
+      "Call, log the discussion and set the next follow-up (or close it with a reason).",
+      "When they agree, **Create Order** and credit the right agent.",
     ],
   },
   {
@@ -452,61 +451,60 @@ export const workflows = [
     title: "Quote a B2B buyer",
     who: "B2B sales",
     href: "/admin/b2b/rfqs",
+    shot: "w-b2b",
     steps: [
-      "Record the buyer's requirement as an RFQ (or open it from Buyers).",
-      "Match sellers and collect their quotes (Procurement RFQs for supplier rates).",
-      "Create Quotation from the chosen seller offers and set buyer rates; the server calculates CM and approval.",
-      "Send the quotation; if approval is needed it waits under Approvals. Revisions create a new version.",
-      "When the buyer accepts, convert it to a B2B order and follow it to delivery and settlement.",
+      "Record the requirement as an **RFQ**.",
+      "Collect seller rates (**Procurement RFQs**).",
+      "**Create Quotation** and set buyer rates; margin and approval are calculated for you.",
+      "Send it (approvals wait under **Approvals**); when accepted, convert it to a **B2B order**.",
     ],
   },
   {
     id: "w-staff",
-    title: "Give a new team member access",
+    title: "Give a colleague access",
     who: "Administrator",
     href: "/admin/users/new",
+    shot: "w-staff",
     steps: [
-      "Check that a suitable role exists under Manage Role; create or edit one if needed (tick only the pages and actions they need).",
-      "Admin › User & Staff › Add Staff: enter name, email, password and role.",
-      "Ask them to sign in and change their password from My Account.",
-      "To add a new screen to the sidebar, use Menu Master and then grant it in the role.",
+      "Check **Manage Role** has a suitable role; tick only the pages and actions they need.",
+      "**Admin › User & Staff › Add Staff**: name, email, password, role.",
+      "Ask them to sign in and change their password in **My Account**.",
     ],
   },
 ];
 
-/* ------------------------------------------------------------------ Schedule A: key business rules */
+/* ------------------------------------------------------------------ Reference: key business rules */
 
 export const rules = [
-  ["Order line status", "Placed → Accepted → Packed → Pending Pickup → Shipped → In Transit → Out for Delivery → Delivered. Status is per seller line; the order shows the highest-priority line status."],
-  ["Reasons", "Cancel, Reject, RTO, Hold and Return need a reason. It is saved in the audit log and shown to the customer or seller where relevant."],
-  ["Returns window", "A delivered line can be returned for 7 days."],
-  ["Refund amount", "Item price + GST (+ forward shipping if refunded) − platform fee if deducted. Calculated by the server."],
-  ["NRV pricing", "Display price = NRV ÷ (1 − take rate), plus GST, capped at MRP. TCS = 1% of taxable value. Seller payout (BSA) = NRV − TCS."],
-  ["Listing economics", "Healthy / Below target CM / Below floor CM / Loss-making. Fix the price before approving the last two."],
-  ["Stock levels", "Out of stock = 0, Low = 1–9, In stock = 10 or more. Manual adjustments always need a reason."],
-  ["Payout cycles", "1st–15th and 16th–month end. Paid only with a unique UTR, proof and note, to an active seller with verified KYC."],
-  ["B2B approvals", "CM 7% or more approves automatically; 5–7% needs a manager; below 5% is blocked. Net shipping above 5% also needs approval."],
-  ["Lead assignment", "One lead per mobile, assigned by telecom circle to the executive with the fewest live leads."],
-  ["Access", "One role per user; View / Add / Edit / Delete per page; the server re-checks every action."],
+  ["Order status", "Placed → Accepted → Packed → Pending Pickup → Shipped → In Transit → Out for Delivery → Delivered. Tracked per seller line."],
+  ["Reasons", "Cancel, Reject, RTO, Hold and Return always need a reason (audit-logged)."],
+  ["Returns", "7 days after delivery."],
+  ["Refund", "Item price + GST (+ forward shipping if refunded) − platform fee if deducted. Server-calculated."],
+  ["Pricing (NRV)", "Display price = NRV ÷ (1 − take rate) + GST, capped at MRP. Seller payout = NRV − 1% TCS."],
+  ["Listing verdict", "Healthy / Below target CM / Below floor CM / Loss-making. Fix the price before approving the last two."],
+  ["Stock", "Out = 0, Low = 1–9, In stock = 10+. Manual adjustments need a reason."],
+  ["Payout cycles", "1st–15th and 16th–month end. Paid only with UTR, proof and note, to a KYC-verified seller."],
+  ["B2B approval", "CM ≥ 7% auto-approved; 5–7% needs a manager; < 5% blocked."],
+  ["Leads", "One lead per mobile, auto-assigned by telecom circle."],
 ];
 
-/* ------------------------------------------------------------------ Schedule B: glossary */
+/* ------------------------------------------------------------------ Reference: glossary */
 
 export const glossary = [
-  ["NRV", "Net Realisable Value: the amount the seller quotes and expects to receive per unit before TCS."],
+  ["NRV", "Net Realisable Value: what the seller expects per unit, before TCS."],
   ["Take rate", "The platform's share of the display price."],
-  ["BSA", "The amount paid to the seller for a line: NRV − TCS."],
-  ["CM", "Contribution Margin: what the platform earns on an order after direct costs."],
-  ["GMV", "Gross Merchandise Value: total value of orders (booked or delivered)."],
-  ["TCS / TDS", "Tax Collected at Source (1% GST TCS on seller sales) / Tax Deducted at Source."],
-  ["HSN", "Harmonised System of Nomenclature code used for GST on a product."],
+  ["BSA", "Amount paid to the seller for a line: NRV − TCS."],
+  ["CM", "Contribution Margin: platform earnings after direct costs."],
+  ["GMV", "Gross Merchandise Value: total order value."],
+  ["TCS / TDS", "Tax Collected / Deducted at Source."],
+  ["HSN", "Product code used for GST."],
   ["KYC", "Seller identity, GST and bank verification."],
-  ["AWB", "Air Waybill: the courier's tracking number for a parcel."],
-  ["NDR", "Non-Delivery Report: the courier could not deliver; needs action before it becomes RTO."],
-  ["RTO", "Return to Origin: an undelivered parcel sent back to the seller."],
+  ["AWB", "The courier's tracking number."],
+  ["NDR", "Non-Delivery Report: delivery failed; act before it becomes RTO."],
+  ["RTO", "Return to Origin: undelivered parcel going back to the seller."],
   ["COD", "Cash on Delivery."],
-  ["SLA", "Service Level Agreement: the time allowed for a step (quote, dispatch, ticket reply …)."],
-  ["RFQ / MOQ", "Request for Quotation / Minimum Order Quantity (B2B)."],
-  ["UTR", "Unique Transaction Reference of a bank transfer, recorded when a payout is paid."],
-  ["CN / DN", "Credit Note / Debit Note in the hold ledger."],
+  ["SLA", "Time allowed for a step (quote, dispatch, ticket reply …)."],
+  ["RFQ / MOQ", "Request for Quotation / Minimum Order Quantity."],
+  ["UTR", "Bank transfer reference, recorded when a payout is paid."],
+  ["CN / DN", "Credit Note / Debit Note."],
 ];
