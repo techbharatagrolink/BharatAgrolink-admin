@@ -381,6 +381,17 @@ export const navigation = [
         ],
       },
       {
+        key: "community",
+        label: "Community",
+        icon: "MessagesSquare",
+        children: [
+          { key: "community-posts", label: "Posts & Blogs", href: "/admin/community/posts", page: "community_posts.php", permission: "community.posts" },
+          { key: "community-comments", label: "Comments", href: "/admin/community/comments", page: "community_comments.php", permission: "community.comments" },
+          { key: "community-reports", label: "Reports", href: "/admin/community/reports", page: "community_reports.php", permission: "community.reports" },
+          { key: "community-members", label: "Members & Badges", href: "/admin/community/members", page: "community_members.php", permission: "community.members" },
+        ],
+      },
+      {
         key: "telesales",
         label: "Telesales",
         icon: "Phone",

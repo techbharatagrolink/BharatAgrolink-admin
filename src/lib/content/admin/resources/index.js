@@ -9,6 +9,7 @@ import { parityResources, parityRoutes } from "./parity";
 import { portResources, portRoutes } from "./port";
 import { sellerServiceResources } from "./seller-services";
 import { myOrderResources } from "./my-orders";
+import { communityResources } from "./community";
 
 const registry = {
   ...coreResources,
@@ -22,6 +23,7 @@ const registry = {
   ...portResources,
   ...sellerServiceResources,
   ...myOrderResources,
+  ...communityResources,
 };
 
 /**
