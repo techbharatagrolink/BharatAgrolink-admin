@@ -73,20 +73,37 @@ function Chapter({ id, num, kind, title, meta, children }) {
   );
 }
 
-/** Screenshot: thin border, no shadow, its own shape; click opens it full size. */
-function Figure({ image, num, caption, className = "" }) {
+/**
+ * Screenshot in a small browser-window frame (title bar with three dots and the screen's address): thin border,
+ * no shadow, its own shape. Shown compact beside the text; click opens it full size.
+ */
+function Figure({ image, num, caption, address, className = "" }) {
   if (!image) return null;
   return (
     <figure className={className}>
-      <a href={image.src} target="_blank" rel="noreferrer" title="Open full size" className={`group relative block overflow-hidden rounded-lg border bg-white dark:bg-surface-muted ${C.line}`}>
+      <a
+        href={image.src}
+        target="_blank"
+        rel="noreferrer"
+        title="Open full size"
+        className={`group block overflow-hidden rounded-xl border transition-colors hover:border-[#8A6D1D] ${C.card} ${C.line}`}
+      >
+        <span className={`flex items-center gap-2 border-b px-3 py-2 ${C.panel} ${C.line}`}>
+          <span className="flex gap-1" aria-hidden>
+            <span className="size-2 rounded-full bg-[#E4A29A]" />
+            <span className="size-2 rounded-full bg-[#E8CB86]" />
+            <span className="size-2 rounded-full bg-[#9CCBA9]" />
+          </span>
+          <span className={`min-w-0 flex-1 truncate rounded-md bg-white px-2 py-0.5 text-center font-mono text-[10.5px] dark:bg-surface ${C.soft}`}>
+            {address || "admin.bharatagrolink.com"}
+          </span>
+          <Maximize2 className={`size-3.5 shrink-0 transition-colors group-hover:text-[#8A6D1D] ${C.soft}`} aria-hidden />
+        </span>
         {/* eslint-disable-next-line @next/next/no-img-element -- static manual screenshots in /public */}
         <img src={image.src} width={image.width} height={image.height} alt={caption} loading="lazy" className="block h-auto w-full" />
-        <span className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-md bg-[#152A3E]/85 px-2 py-1 text-[11px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-          <Maximize2 className="size-3" aria-hidden /> Full size
-        </span>
       </a>
-      <figcaption className={`mt-2 text-[12.5px] ${C.soft}`}>
-        <b className={`font-semibold ${C.head}`}>Figure {num}</b> · {caption}
+      <figcaption className={`mt-2 text-[12px] leading-snug ${C.soft}`}>
+        <b className={`font-semibold ${C.gold}`}>Fig. {num}</b> · {caption} · <span className="whitespace-nowrap">click to enlarge</span>
       </figcaption>
     </figure>
   );
@@ -233,17 +250,10 @@ export default async function UserManualPage() {
               const tall = c.image && c.image.height > c.image.width * 1.4;
               return (
                 <Chapter key={c.id} id={c.id} num={c.num} kind="Getting started" title={c.title}>
-                  {tall ? (
-                    <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_200px] md:grid-cols-[minmax(0,1fr)_230px]">
-                      <Points points={c.points} />
-                      <Figure image={c.image} num={c.figure} caption={c.title} className="mx-auto w-full max-w-[230px]" />
-                    </div>
-                  ) : (
-                    <>
-                      <Points points={c.points} />
-                      <Figure image={c.image} num={c.figure} caption={c.title} className="mt-6" />
-                    </>
-                  )}
+                  <div className={c.image ? `grid items-start gap-6 ${tall ? "sm:grid-cols-[minmax(0,1fr)_180px]" : "md:grid-cols-[minmax(0,1fr)_minmax(0,320px)]"}` : ""}>
+                    <Points points={c.points} />
+                    <Figure image={c.image} num={c.figure} caption={c.title} className={`mx-auto w-full ${tall ? "max-w-[180px]" : "max-w-[420px]"}`} />
+                  </div>
                 </Chapter>
               );
             }
@@ -268,8 +278,10 @@ export default async function UserManualPage() {
                   </div>
                 }
               >
-                <Steps steps={c.steps} />
-                <Figure image={c.image} num={c.figure} caption={`${c.title}: the screen`} className="mt-7" />
+                <div className={c.image ? "grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,320px)]" : ""}>
+                  <Steps steps={c.steps} />
+                  <Figure image={c.image} num={c.figure} caption="The screen" address={c.href} className="mx-auto w-full max-w-[420px]" />
+                </div>
               </Chapter>
             );
           })}
