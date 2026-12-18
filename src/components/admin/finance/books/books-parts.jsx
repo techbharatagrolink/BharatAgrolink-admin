@@ -67,3 +67,29 @@ export const th = "border-b border-line bg-surface px-3 py-2 text-left text-xs f
 export const thR = cn(th, "text-right");
 export const td = "border-b border-line px-3 py-2 align-top text-ink";
 export const tdR = cn(td, "text-right");
+
+/** /admin/accounts/invoice link (src/app/admin/accounts/invoice/route.js): by entry id or by document key. */
+export function invoiceHref({ journal, docKey }, download = false) {
+  const q = new URLSearchParams(docKey ? { key: docKey } : { journal: String(journal) });
+  if (download) q.set("download", "1");
+  return `/admin/accounts/invoice?${q}`;
+}
+
+/**
+ * "View" / "Download" invoice links of an entry (journal id) or of one document (docKey). They open in a new
+ * tab; Download opens the print dialog to save the invoice as a PDF.
+ */
+export function InvoiceLinks({ journal, docKey, compact = false, className }) {
+  if (!journal && !docKey) return null;
+  const link = "font-medium text-brand-700 hover:underline whitespace-nowrap";
+  return (
+    <span className={cn("inline-flex items-center gap-2 text-xs", className)}>
+      <a href={invoiceHref({ journal, docKey })} target="_blank" rel="noopener noreferrer" className={link} title="View invoice">
+        {compact ? "View" : "View invoice"}
+      </a>
+      <a href={invoiceHref({ journal, docKey }, true)} target="_blank" rel="noopener noreferrer" className={link} title="Download invoice (Save as PDF)">
+        {compact ? "Download" : "Download invoice"}
+      </a>
+    </span>
+  );
+}

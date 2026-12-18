@@ -9,7 +9,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState, PermissionDenied } from "@/components/ui/states";
 import { formatDate, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, SOURCE_LABEL, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
+import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, InvoiceLinks, SOURCE_LABEL, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 
 export const metadata = { title: "Journals" };
 
@@ -66,6 +66,7 @@ export default async function JournalsPage({ searchParams }) {
                   <th className={th}>Narration</th>
                   <th className={thR}>Amount (₹)</th>
                   <th className={th}>Status</th>
+                  <th className={th}>Invoice</th>
                 </tr>
               </thead>
               <tbody>
@@ -82,6 +83,7 @@ export default async function JournalsPage({ searchParams }) {
                       {j.reversedById && <Badge tone="warning" className="ml-1">Reversed</Badge>}
                       {j.reversesId && <Badge tone="info" className="ml-1">Reversal</Badge>}
                     </td>
+                    <td className={td}>{j.hasDocuments ? <InvoiceLinks journal={j.id} compact /> : <span className="text-ink-muted">—</span>}</td>
                   </tr>
                 ))}
               </tbody>

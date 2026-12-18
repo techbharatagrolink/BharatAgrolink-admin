@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { checkPermission } from "@/lib/auth/session";
-import { getJournal } from "@/lib/services/admin/finance-books";
+import { getJournal, getJournalDocuments } from "@/lib/services/admin/finance-books";
 import { DescriptionList, Notice, PageHeader } from "@/components/ui/page";
 import { Card, CardHeader } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
@@ -9,7 +9,7 @@ import { PermissionDenied } from "@/components/ui/states";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ReverseButton } from "@/components/admin/finance/books/reverse-button";
-import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
+import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, InvoiceLinks, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 
 export const metadata = { title: "Journal entry" };
 
@@ -22,6 +22,7 @@ export default async function JournalPage({ params }) {
   const result = await getJournal(id, user);
   if (!result.ok) return (<><PageHeader title="Journal entry" /><Notice tone="warning">{result.message}</Notice></>);
   const j = result.data;
+  const docs = j.hasDocuments ? await getJournalDocuments(j.id, user) : { ok: true, data: [] };
   const canReverse = user.role?.superAdmin && j.status === "posted" && !j.reversedById && !j.reversesId;
   const dr = j.lines.reduce((s, l) => s + l.debit, 0);
   const cr = j.lines.reduce((s, l) => s + l.credit, 0);
@@ -62,6 +63,35 @@ export default async function JournalPage({ params }) {
           />
         </div>
       </Card>
+      {j.hasDocuments && (
+        <Card className="mb-4">
+          <CardHeader title="Invoices" />
+          {!docs.ok ? (
+            <div className="px-4 pb-4"><Notice tone="warning">{docs.message}</Notice></div>
+          ) : docs.data.length === 0 ? (
+            <p className="px-4 pb-4 text-sm text-ink-muted">No invoice found for this entry.</p>
+          ) : (
+            <BooksTable>
+              <thead>
+                <tr>
+                  <th className={th}>Invoice</th>
+                  <th className={th}>Number</th>
+                  <th className={th}></th>
+                </tr>
+              </thead>
+              <tbody>
+                {docs.data.map((d) => (
+                  <tr key={d.key}>
+                    <td className={td}>{d.label}</td>
+                    <td className={cn(td, "font-medium")}>{d.no}</td>
+                    <td className={td}><InvoiceLinks docKey={d.key} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </BooksTable>
+          )}
+        </Card>
+      )}
       <Card>
         <CardHeader title="Lines" />
         <BooksTable>

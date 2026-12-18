@@ -9,7 +9,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, money, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
+import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, InvoiceLinks, money, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 import { listHref, Pager } from "@/components/admin/finance/purchases/purchase-parts";
 
 export const metadata = { title: "Bank statement" };
@@ -71,7 +71,8 @@ export default async function BankStatementPage({ params, searchParams }) {
                     <td className={cn(td, "text-xs")}>
                       {l.status && <Badge tone={TONE[l.status] ?? "neutral"}>{TAB[l.status] ?? l.status}</Badge>}
                       {l.matchedJournal && (
-                        <div className="mt-1"><Link href={`${BOOKS}/journals/${l.matchedJournal.id}`} className="text-brand-700 hover:underline">{l.matchedJournal.no ?? `#${l.matchedJournal.id}`}</Link> · {sourceLabel(l.matchedJournal.source)}</div>
+                        <div className="mt-1"><Link href={`${BOOKS}/journals/${l.matchedJournal.id}`} className="text-brand-700 hover:underline">{l.matchedJournal.no ?? `#${l.matchedJournal.id}`}</Link> · {sourceLabel(l.matchedJournal.source)}
+                          {l.matchedJournal.hasDocuments && <InvoiceLinks journal={l.matchedJournal.id} compact className="ml-2" />}</div>
                       )}
                       {l.rule && <div className="mt-1 text-ink-soft">{l.rule.name} → {l.rule.account}</div>}
                       {l.bankJournal && <div className="mt-1"><Link href={`${BOOKS}/journals/${l.bankJournal.id}`} className="text-brand-700 hover:underline">{l.bankJournal.no ?? `#${l.bankJournal.id}`}</Link></div>}

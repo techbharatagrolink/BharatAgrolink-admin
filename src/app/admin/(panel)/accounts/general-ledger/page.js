@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, balanceText, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
+import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, InvoiceLinks, balanceText, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 
 export const metadata = { title: "General Ledger" };
 
@@ -71,7 +71,10 @@ export default async function GeneralLedgerPage({ searchParams }) {
                       <td className={cn(td, "whitespace-nowrap")}>{formatDate(l.date)}</td>
                       <td className={td}><Link href={`${BOOKS}/journals/${l.journalId}`} className="text-brand-700 hover:underline">{l.journalNo}</Link></td>
                       <td className={td}>{sourceLabel(l.source)}</td>
-                      <td className={cn(td, "text-xs text-ink-soft")}>{l.description || l.narration}{l.reference ? ` · ${l.reference}` : ""}</td>
+                      <td className={cn(td, "text-xs text-ink-soft")}>
+                        {l.description || l.narration}{l.reference ? ` · ${l.reference}` : ""}
+                        {l.hasDocuments && <div className="mt-1"><InvoiceLinks journal={l.journalId} /></div>}
+                      </td>
                       <td className={tdR}><Amount value={l.debit} /></td>
                       <td className={tdR}><Amount value={l.credit} /></td>
                       <td className={cn(tdR, "tabular whitespace-nowrap")}>{balanceText(l.balance, nb)}</td>

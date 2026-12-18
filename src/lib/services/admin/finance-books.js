@@ -7,6 +7,8 @@ import { api, ApiError } from "@/lib/api";
  *   GET  /accounts?asOf · POST /accounts · PATCH /accounts/:id
  *   GET  /journals?status&source&from&to&accountId&q&page&limit · GET /journals/:id
  *   POST /journals/:id/reverse { date?, reason }
+ *   GET  /journals/:id/documents · /journals/:id/documents/first/html?print · /documents/html?key&print (invoices, opened by
+ *        src/app/admin/accounts/invoice/route.js)
  *   GET  /reports/trial-balance?asOf · GET /reports/general-ledger?accountId&from&to
  *   GET  /reports/{profit-and-loss,cash-flow,gst-summary,day-book,account-transactions}?from&to · /reports/balance-sheet?asOf
  *   GET  /audit?entity&entityId&page&limit
@@ -71,6 +73,8 @@ export function getJournals(searchParams, user) {
 }
 
 export const getJournal = (id, user) => read(`journals/${Number.parseInt(id, 10) || 0}`, user, undefined, "the entry");
+/** [{ key, no, label }]: the invoices an entry was posted from (View / Download invoice). */
+export const getJournalDocuments = (id, user) => read(`journals/${Number.parseInt(id, 10) || 0}/documents`, user, undefined, "the invoices of the entry");
 
 export const getTrialBalance = (searchParams, user) =>
   read("reports/trial-balance", user, { asOf: dateParam(searchParams.asOf) }, "the trial balance");

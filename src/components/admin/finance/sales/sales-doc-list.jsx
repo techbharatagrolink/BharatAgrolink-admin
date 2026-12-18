@@ -5,7 +5,7 @@ import { Input, Select } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Amount, BooksTable, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
+import { Amount, BooksTable, InvoiceLinks, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 import { JournalLink, listHref, Pager } from "@/components/admin/finance/purchases/purchase-parts";
 import { SALES, SalesStatus, SOURCE_LABEL, SourceBadge } from "@/components/admin/finance/sales/sales-parts";
 
@@ -33,11 +33,11 @@ export function SalesDocList({ result, sp, base, sources, statuses, empty }) {
             <thead>
               <tr>
                 <th className={th}>Date</th><th className={th}>Number</th><th className={th}>Customer</th><th className={th}>Source</th>
-                <th className={th}>Status</th><th className={th}>Entry</th><th className={thR}>Taxable</th><th className={thR}>GST</th><th className={thR}>Total</th><th className={thR}>Due</th>
+                <th className={th}>Status</th><th className={th}>Entry</th><th className={thR}>Taxable</th><th className={thR}>GST</th><th className={thR}>Total</th><th className={thR}>Due</th><th className={th}>Invoice</th>
               </tr>
             </thead>
             <tbody>
-              {d.rows.length === 0 && <tr><td colSpan={10} className={cn(td, "py-8 text-center text-ink-muted")}>{empty}</td></tr>}
+              {d.rows.length === 0 && <tr><td colSpan={11} className={cn(td, "py-8 text-center text-ink-muted")}>{empty}</td></tr>}
               {d.rows.map((x) => (
                 <tr key={x.id} className={cn(x.status === "void" && "opacity-55")}>
                   <td className={td}>{formatDate(x.date)}</td>
@@ -50,6 +50,7 @@ export function SalesDocList({ result, sp, base, sources, statuses, empty }) {
                   <td className={tdR}><Amount value={x.cgst + x.sgst + x.igst} /></td>
                   <td className={tdR}><Amount value={x.total} /></td>
                   <td className={tdR}><Amount value={x.due} /></td>
+                  <td className={td}>{x.status === "void" ? <span className="text-ink-muted">—</span> : <InvoiceLinks docKey={`sales:${x.id}`} compact />}</td>
                 </tr>
               ))}
             </tbody>

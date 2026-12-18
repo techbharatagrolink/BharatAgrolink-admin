@@ -5,11 +5,11 @@ import { can } from "@/lib/auth/permissions";
 import { getSalesDoc } from "@/lib/services/admin/finance-sales";
 import { Notice, PageHeader } from "@/components/ui/page";
 import { Card } from "@/components/ui/card";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Amount, BOOKS_PERMISSION, BooksTable, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
+import { Amount, BOOKS_PERMISSION, BooksTable, invoiceHref, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 import { Field, JournalLink, rupee } from "@/components/admin/finance/purchases/purchase-parts";
 import { SALES, SalesStatus, SourceBadge } from "@/components/admin/finance/sales/sales-parts";
 import { VoidSalesButton } from "@/components/admin/finance/sales/sales-forms";
@@ -31,6 +31,8 @@ export default async function InvoicePage({ params }) {
     <>
       <PageHeader title={title} description={d.description}
         actions={<div className="flex gap-2">
+          {d.status !== "void" && <a href={invoiceHref({ docKey: `sales:${d.id}` })} target="_blank" rel="noopener noreferrer" className={buttonClasses()}>View invoice</a>}
+          {d.status !== "void" && <a href={invoiceHref({ docKey: `sales:${d.id}` }, true)} target="_blank" rel="noopener noreferrer" className={buttonClasses()}>Download invoice</a>}
           {offline && d.type === "invoice" && d.due > 0 && can(user, BOOKS_PERMISSION, "add") && <ButtonLink href={`${SALES}/payments/new?docId=${d.id}`} variant="primary">Record payment</ButtonLink>}
           {offline && can(user, BOOKS_PERMISSION, "delete") && <VoidSalesButton kind="doc" id={d.id} />}
         </div>} />
