@@ -10,6 +10,7 @@ import { portResources, portRoutes } from "./port";
 import { sellerServiceResources } from "./seller-services";
 import { myOrderResources } from "./my-orders";
 import { communityResources } from "./community";
+import { coinQuizResources } from "./coin-quiz";
 
 const registry = {
   ...coreResources,
@@ -24,6 +25,7 @@ const registry = {
   ...sellerServiceResources,
   ...myOrderResources,
   ...communityResources,
+  ...coinQuizResources,
 };
 
 /**

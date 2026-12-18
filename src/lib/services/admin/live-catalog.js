@@ -78,6 +78,7 @@ export const LIVE_RESOURCES = {
   "community.comments": { path: "/community/comments", page: "community_comments.php", permission: "community.comments" },
   "community.reports": { path: "/community/reports", page: "community_reports.php", permission: "community.reports" },
   "community.members": { path: "/community/members", page: "community_members.php", permission: "community.members" },
+  "marketing.quizQuestions": { path: "/marketing/quiz-questions", page: "coin_quiz_questions.php", permission: "marketing.quiz" },
   "crm.aiCalls": { path: "/crm/ai-calls", page: "vapi_calls.php", permission: "crm.aiCalls" },
   "crm.callAudit": { path: "/crm/call-audits", page: "call_audit.php", permission: "crm.callAudit" },
   "sales.targets": { path: "/sales/targets", page: "sales_target_management.php", permission: "sales.targets" },

@@ -241,7 +241,10 @@ export const navigation = [
         key: "offers-promo",
         label: "Offers & Promotions",
         icon: "Tags",
-        children: [{ key: "customers-coupons", label: "Offer & Coupon", href: "/admin/customers/coupons", page: "coupon.php", permission: "customers.coupons" }],
+        children: [
+          { key: "customers-coupons", label: "Offer & Coupon", href: "/admin/customers/coupons", page: "coupon.php", permission: "customers.coupons" },
+          { key: "marketing-quiz", label: "Krishi Quiz Questions", href: "/admin/marketing/quiz-questions", page: "coin_quiz_questions.php", permission: "marketing.quiz" },
+        ],
       },
       {
         key: "website-content",
