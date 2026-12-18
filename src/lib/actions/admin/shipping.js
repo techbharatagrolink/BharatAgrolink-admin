@@ -105,6 +105,15 @@ export async function regenerateLabelAction(orderId, awb, vendorId) {
   return result;
 }
 
+export async function releaseCancelledAwbAction(orderId, awb) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  if (!str(orderId) || !str(awb)) return invalid;
+  const result = await releaseCancelledAwb(str(orderId), str(awb), user);
+  if (result.ok) refresh([str(orderId)]);
+  return result;
+}
+
 export async function shiprocketDocumentAction(orderId, vendorId, doc) {
   const user = await getCurrentAdmin();
   if (!user) return expired;
