@@ -27,6 +27,7 @@ import {
   Phone,
   Printer,
   Receipt,
+  RotateCcw,
   ShoppingBag,
   Truck,
   UserRound,
@@ -41,7 +42,7 @@ import { useToast } from "@/components/ui/toast";
 import { formatDate, formatDateTime, formatINR, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { changeLineStatusAction, updateLineBoxAction } from "@/lib/actions/admin/orders";
-import { cancelShipmentsAction, openLabelAction, regenerateLabelAction } from "@/lib/actions/admin/shipping";
+import { cancelShipmentsAction, openLabelAction, regenerateLabelAction, releaseCancelledAwbAction } from "@/lib/actions/admin/shipping";
 import { OrderAddressDialog, OrderPaymentDialog } from "@/components/admin/orders/order-editor";
 import { OrderVerificationDialog } from "@/components/admin/orders/order-verification-dialog";
 import { CreateShipmentDialog } from "@/components/admin/shipping/create-shipment-dialog";
@@ -559,8 +560,29 @@ export function OrderDesk({ order, groups, totals, editor, backHref = "/admin/or
   };
 
   const cancelShipment = async () => {
-    const result = await run("cancel-shipment", () => cancelShipmentsAction([firstTracked.awb], [order.id]));
-    if (result?.ok !== false) setConfirm("");
+    // The API answers 200 even when the courier refuses, so read the per-AWB result instead of showing "Saved.".
+    const result = await run("cancel-shipment", async () => {
+      const res = await cancelShipmentsAction([firstTracked.awb], [order.id]);
+      if (!res?.ok) return res;
+      const failed = res.data?.results?.find((r) => !r.success);
+      if (failed || !res.data?.successCount) {
+        return { ok: false, message: `Shipment not cancelled: ${failed?.error || "the courier did not accept the cancellation."}` };
+      }
+      return { ok: true, message: "Shipment cancelled with the courier. Use Re-create Shipment to book a new one." };
+    });
+    if (result?.ok) setConfirm("");
+  };
+
+  /** Re-create: the API confirms with the courier that the old AWB is cancelled and clears it, then the courier picker opens. */
+  const recreateShipment = async () => {
+    const result = await run("recreate-shipment", async () => {
+      const res = await releaseCancelledAwbAction(order.id, firstTracked.awb);
+      return res?.ok ? { ok: true, message: `AWB ${firstTracked.awb} cleared. Choose a courier to book the new shipment.` } : res;
+    });
+    if (result?.ok) {
+      setConfirm("");
+      setShipmentOpen(true);
+    }
   };
 
   const openLabel = (vendor) =>
@@ -774,6 +796,12 @@ export function OrderDesk({ order, groups, totals, editor, backHref = "/admin/or
                     Cancel This Shipment
                   </Button>
                 )}
+                {canEdit && canCancelShipment && (
+                  <Button size="sm" variant="secondary" onClick={() => setConfirm("recreate-shipment")}>
+                    <RotateCcw className="size-3.5" aria-hidden />
+                    Re-create Shipment
+                  </Button>
+                )}
               </div>
             )}
           </Panel>
@@ -923,6 +951,16 @@ export function OrderDesk({ order, groups, totals, editor, backHref = "/admin/or
         onAccept={acceptOrder}
         onReject={rejectFromVerification}
         pending={busy === "verify"}
+      />
+
+      <ConfirmDialog
+        open={confirm === "recreate-shipment"}
+        onClose={() => setConfirm("")}
+        onConfirm={recreateShipment}
+        title="Re-create this shipment?"
+        description={`AWB ${firstTracked?.awb || ""} must already be cancelled with ${firstTracked?.courier || "the courier"} (use Cancel This Shipment first). We check that with the courier, clear the old AWB from this order, and then you choose a courier for the new shipment.`}
+        confirmLabel="Re-create Shipment"
+        loading={busy === "recreate-shipment"}
       />
 
       <CreateShipmentDialog

@@ -73,6 +73,11 @@ export function openLabel(orderId, vendorId, user) {
   return call(user, "view", `admin/shipping/orders/${enc(orderId)}/label`, { query: { vendorId } });
 }
 
+/** Re-create shipment, step 1: the API checks with the courier that the AWB is cancelled, then clears it from the order. */
+export function releaseCancelledAwb(orderId, awb, user) {
+  return call(user, "add", `admin/shipping/orders/${enc(orderId)}/release-awb`, { method: "POST", body: { awb } });
+}
+
 export function regenerateLabel(orderId, awb, vendorId, user) {
   return call(user, "edit", `admin/shipping/orders/${enc(orderId)}/label`, { method: "POST", body: { awb, ...(vendorId ? { vendorId } : {}) } });
 }

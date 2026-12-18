@@ -47,6 +47,19 @@ export const SETTINGS_SECTIONS = {
     fields: [
       { name: "minOrderValue", label: "Minimum order value (₹)", type: "number", required: true, min: 0, max: 1000000 },
       { name: "minCodValue", label: "Minimum COD order (₹)", type: "number", required: true, min: 0, max: 1000000 },
+      { name: "partialMinOrder", label: "Part payment from order total (₹) — below this only Prepaid", type: "number", required: true, min: 0, max: 1000000 },
+      { name: "partialMinAdvance", label: "Part payment minimum advance (₹)", type: "number", required: true, min: 0, max: 100000 },
+      { name: "partialAdvancePercent", label: "Part payment advance (% of order total, higher of this or the minimum)", type: "number", required: true, min: 0, max: 100 },
+      {
+        name: "codEnabled",
+        label: "Cash on Delivery at checkout",
+        type: "select",
+        required: true,
+        options: [
+          { value: "0", label: "Off — hidden at checkout" },
+          { value: "1", label: "On" },
+        ],
+      },
     ],
   },
   smtp: {
