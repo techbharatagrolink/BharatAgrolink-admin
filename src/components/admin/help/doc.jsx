@@ -66,29 +66,45 @@ export function Keys({ keys }) {
   );
 }
 
-/** Navy identity strip + hero with the gold rule. */
-export function DocHero({ eyebrow, title, sub, meta = [], strip }) {
+/** One content width for every block of the help pages, so hero, notes, columns and footer line up. */
+export const WRAP = "mx-auto w-full max-w-[1120px] px-5 sm:px-8";
+
+/** Navy identity strip + hero with the gold rule; `children` (e.g. the help search) sits under the subtitle. */
+export function DocHero({ eyebrow, title, sub, meta = [], strip, children }) {
   return (
     <>
-      <div className={`${C.deep} flex flex-wrap items-center justify-between gap-1.5 px-6 py-3.5 text-[13px] tracking-[.02em] text-[#EDE8DA]`}>
-        <span>
-          <b className="font-semibold text-white">Bharat Agrolink</b> · Agrolink Manufacturing Private Limited
-        </span>
-        <span className="text-[#D9CBA0]">{strip}</span>
+      <div className={`${C.deep} text-[12.5px] tracking-[.02em] text-[#EDE8DA]`}>
+        <div className={`${WRAP} flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3`}>
+          <span>
+            <b className="font-semibold text-white">Bharat Agrolink</b>
+            <span className="hidden sm:inline"> · Agrolink Manufacturing Private Limited</span>
+          </span>
+          <span className="text-[#D9CBA0]">{strip}</span>
+        </div>
       </div>
-      <header className={`${C.navy} border-b-[5px] border-[#8A6D1D] px-6 pt-14 pb-12 text-white`}>
-        <div className="mx-auto max-w-[760px]">
-          <p className="mb-2.5 text-[13px] font-semibold text-[#C7B888] uppercase">{eyebrow}</p>
-          <h1 className={`mb-3.5 text-[clamp(30px,5vw,42px)] leading-[1.15] font-semibold ${C.serif}`}>{title}</h1>
-          <p className="mb-5.5 max-w-[52ch] text-base text-[#D8DEE6]">{sub}</p>
+      <header className={`${C.navy} relative overflow-hidden border-b-[5px] border-[#8A6D1D] text-white`}>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_380px_at_100%_0%,rgba(217,180,106,0.24),transparent_70%),radial-gradient(700px_320px_at_0%_100%,rgba(95,211,155,0.12),transparent_70%)]"
+        />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.09)_1px,transparent_1px)] [background-size:22px_22px]" />
+        <div className={`${WRAP} relative pt-11 pb-10 sm:pt-16 sm:pb-14`}>
+          <p className="mb-3 flex items-center gap-2.5 text-[12.5px] font-semibold tracking-[.08em] text-[#D9CBA0] uppercase">
+            <span className="h-px w-8 bg-[#D9B46A]" aria-hidden />
+            {eyebrow}
+          </p>
+          <h1 className={`mb-3 max-w-[22ch] text-[clamp(30px,5.2vw,48px)] leading-[1.1] font-semibold ${C.serif}`}>{title}</h1>
+          <p className="max-w-[58ch] text-[15px] text-[#D8DEE6] sm:text-base">{sub}</p>
+          {children && <div className="mt-7">{children}</div>}
           {meta.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap gap-x-5.5 gap-y-1.5 border-t border-white/20 pt-4 text-[13px] text-[#B9C3CE]">
+            <dl className="mt-8 flex flex-wrap gap-x-8 gap-y-3 border-t border-white/15 pt-5 text-[13px]">
               {meta.map(([label, value]) => (
-                <span key={label}>
-                  <b className="font-semibold text-white">{label}</b> {value}
-                </span>
+                <div key={label}>
+                  <dt className="text-[11px] font-semibold tracking-[.06em] text-[#B9C3CE] uppercase">{label}</dt>
+                  <dd className="mt-0.5 font-semibold text-white">{value}</dd>
+                </div>
               ))}
-            </div>
+            </dl>
           )}
         </div>
       </header>
@@ -96,6 +112,21 @@ export function DocHero({ eyebrow, title, sub, meta = [], strip }) {
   );
 }
 
+/** Section heading used across the help pages: gold eyebrow, serif title, optional intro. */
+export function SectionHead({ id, eyebrow, title, intro, className = "" }) {
+  return (
+    <div id={id} className={`scroll-mt-24 ${className}`}>
+      {eyebrow && <p className={`mb-1.5 text-[11.5px] font-semibold tracking-[.08em] uppercase ${C.gold}`}>{eyebrow}</p>}
+      <h2 className={`text-[26px] leading-tight font-semibold sm:text-[28px] ${C.serif} ${C.head}`}>{title}</h2>
+      {intro && <p className={`mt-1.5 max-w-[68ch] text-[15px] ${C.soft}`}>{intro}</p>}
+    </div>
+  );
+}
+
 export function DocFooter({ children }) {
-  return <footer className={`${C.deep} px-6 py-7 text-center text-[12.5px] text-[#B9C3CE]`}>{children}</footer>;
+  return (
+    <footer className={`${C.deep} border-t-[3px] border-[#8A6D1D] text-[12.5px] text-[#B9C3CE]`}>
+      <div className={`${WRAP} py-7 text-center`}>{children}</div>
+    </footer>
+  );
 }
