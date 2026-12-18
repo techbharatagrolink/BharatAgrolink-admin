@@ -596,7 +596,7 @@ export const navigation = [
         icon: "Receipt",
         sensitive: true,
         children: [
-          { key: "books-customers", label: "Customers", href: "/admin/accounts/sales/customers", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-customers", label: "Vendors", href: "/admin/accounts/sales/customers", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-invoices", label: "Invoices", href: "/admin/accounts/sales/invoices", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-payments-received", label: "Payments Received", href: "/admin/accounts/sales/payments", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-credit-notes", label: "Credit Notes", href: "/admin/accounts/sales/credit-notes", page: "finance_ledger.php", permission: "finance.books" },
@@ -609,7 +609,7 @@ export const navigation = [
         icon: "ShoppingCart",
         sensitive: true,
         children: [
-          { key: "books-vendors", label: "Vendors", href: "/admin/accounts/purchases/vendors", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-vendors", label: "Providers", href: "/admin/accounts/purchases/vendors", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-expenses", label: "Expenses", href: "/admin/accounts/purchases/expenses", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-bills", label: "Bills", href: "/admin/accounts/purchases/bills", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-payments-made", label: "Payments Made", href: "/admin/accounts/purchases/payments", page: "finance_ledger.php", permission: "finance.books" },

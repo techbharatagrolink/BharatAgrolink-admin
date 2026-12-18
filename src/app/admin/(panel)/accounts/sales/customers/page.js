@@ -11,18 +11,18 @@ import { cn } from "@/lib/utils";
 import { Amount, BOOKS_PERMISSION, BooksTable, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 import { SALES } from "@/components/admin/finance/sales/sales-parts";
 
-export const metadata = { title: "Customers" };
+export const metadata = { title: "Vendors" };
 
 export default async function CustomersPage({ searchParams }) {
   const { user, allowed } = await checkPermission(BOOKS_PERMISSION);
-  if (!allowed) return (<><PageHeader title="Customers" /><PermissionDenied module="Accounts" /></>);
+  if (!allowed) return (<><PageHeader title="Vendors" /><PermissionDenied module="Accounts" /></>);
   const sp = await searchParams;
   const result = await getCustomers(sp, user);
   const rows = result.ok ? result.data : [];
 
   return (
     <>
-      <PageHeader title="Customers"
+      <PageHeader title="Vendors"
         description="Who we bill: sellers for the Bharat Agrolink service charge and advertisers for banner ads. Filled automatically from sellers and the ads module." />
       <Card>
         <form method="get" className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
@@ -38,7 +38,7 @@ export default async function CustomersPage({ searchParams }) {
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 && <tr><td colSpan={9} className={cn(td, "py-8 text-center text-ink-muted")}>No customers yet.</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={9} className={cn(td, "py-8 text-center text-ink-muted")}>No vendors yet.</td></tr>}
               {rows.map((c) => (
                 <tr key={c.id}>
                   <td className={td}><Link href={`${SALES}/invoices?customerId=${c.id}`} className="font-medium text-brand-700 hover:underline">{c.name}</Link></td>
