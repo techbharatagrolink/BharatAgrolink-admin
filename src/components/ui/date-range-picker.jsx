@@ -176,6 +176,13 @@ export function DateRangePicker({
 }) {
   const controlled = onChange != null;
   const [own, setOwn] = useState({ from: YMD.test(defaultFrom) ? defaultFrom : "", to: YMD.test(defaultTo) ? defaultTo : "" });
+  // Plain form: when the page's dates change (Clear, a link, back), the box follows instead of keeping its old range.
+  const defaults = `${defaultFrom}_${defaultTo}`;
+  const [lastDefaults, setLastDefaults] = useState(defaults);
+  if (!controlled && lastDefaults !== defaults) {
+    setLastDefaults(defaults);
+    setOwn({ from: YMD.test(defaultFrom) ? defaultFrom : "", to: YMD.test(defaultTo) ? defaultTo : "" });
+  }
   const from = controlled ? fromProp || "" : own.from;
   const to = controlled ? toProp || "" : own.to;
 

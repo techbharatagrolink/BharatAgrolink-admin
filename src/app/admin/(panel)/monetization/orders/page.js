@@ -9,6 +9,7 @@ import { LinkTabs } from "@/components/ui/page";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { monetizationPage, LoadError } from "@/components/admin/monetization/monetization-page";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { FilterForm } from "@/components/data-table/filter-form";
 
 export const metadata = { title: "Banner Orders" };
 
@@ -77,7 +78,7 @@ export default async function BannerOrdersPage({ searchParams }) {
         ]}
       />
       {queue === "all" ? (
-        <form className="mb-4 flex flex-wrap items-end gap-2" action="/admin/monetization/orders">
+        <FilterForm className="mb-4 flex flex-wrap items-end gap-2" action="/admin/monetization/orders">
           <input type="hidden" name="queue" value="all" />
           <label className="flex flex-col gap-1 text-xs text-ink-muted">
             Search
@@ -104,7 +105,7 @@ export default async function BannerOrdersPage({ searchParams }) {
           <Link href="/admin/monetization/orders?queue=all" className="h-9 px-2 text-sm leading-9 text-ink-muted hover:text-ink">
             Clear
           </Link>
-        </form>
+        </FilterForm>
       ) : null}
       {result.error ? (
         <LoadError error={result.error} what="the banner orders" />

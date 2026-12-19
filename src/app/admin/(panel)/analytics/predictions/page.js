@@ -11,6 +11,7 @@ import { AnalyticsLoadState, Tip, analyticsPage } from "@/components/admin/analy
 import { cn } from "@/lib/utils";
 
 import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
+import { FilterForm } from "@/components/data-table/filter-form";
 export const metadata = { title: "AI Predictions" };
 
 const BANDS = ["high", "medium", "low"];
@@ -258,7 +259,7 @@ export default async function PredictionsPage({ searchParams }) {
 
           <Card className="mt-4">
             {/* Toolbar: search, the list's own toggle, and the active filters as removable chips. */}
-            <form method="get" action="/admin/analytics/predictions" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
+            <FilterForm method="get" action="/admin/analytics/predictions" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
               <ResetFiltersOnReload keys={["active", "band", "open", "q", "page"]} />
               <input type="hidden" name="model" value={model} />
               {band && <input type="hidden" name="band" value={band} />}
@@ -288,7 +289,7 @@ export default async function PredictionsPage({ searchParams }) {
                   Ordered in last {d.activeDays ?? 180} days
                 </ButtonLink>
               )}
-            </form>
+            </FilterForm>
 
             <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2 text-xs">
               <span className="text-ink-muted">

@@ -10,6 +10,7 @@ import { monetizationPage, LoadError } from "@/components/admin/monetization/mon
 import { ReconcilePayment } from "@/components/admin/monetization/reconcile-payment";
 import { InvoiceProfileEditor } from "@/components/admin/monetization/invoice-profile";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { FilterForm } from "@/components/data-table/filter-form";
 
 export const metadata = { title: "Payments & Invoices" };
 
@@ -22,7 +23,7 @@ const PAYMENT_LABEL = { CAPTURED: "Captured", FAILED: "Failed", CREATED: "Starte
 
 function Filters({ tab, values }) {
   return (
-    <form className="mb-4 flex flex-wrap items-end gap-2" action="/admin/monetization/payments">
+    <FilterForm className="mb-4 flex flex-wrap items-end gap-2" action="/admin/monetization/payments">
       <input type="hidden" name="tab" value={tab} />
       <label className="flex flex-col gap-1 text-xs text-ink-muted">
         Search
@@ -51,7 +52,7 @@ function Filters({ tab, values }) {
       <Link href={`/admin/monetization/payments?tab=${tab}`} className="h-9 px-2 text-sm leading-9 text-ink-muted hover:text-ink">
         Clear
       </Link>
-    </form>
+    </FilterForm>
   );
 }
 

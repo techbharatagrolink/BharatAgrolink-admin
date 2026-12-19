@@ -139,7 +139,8 @@ export function DeliveredFilters({ query, options }) {
           <Button type="submit" variant="primary">
             Apply
           </Button>
-          <Button type="button" onClick={() => router.push(pathname)}>
+          {/* empties the boxes too (they hold their own values), not only the URL */}
+          <Button type="button" onClick={() => { setValues(Object.fromEntries(FIELDS.map((k) => [k, ""]))); router.push(pathname); }}>
             Reset
           </Button>
         </div>

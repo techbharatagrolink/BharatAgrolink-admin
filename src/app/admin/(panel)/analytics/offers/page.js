@@ -11,6 +11,7 @@ import { Insight, KpiTiles } from "@/components/admin/analytics/kpi-tiles";
 import { cn } from "@/lib/utils";
 
 import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
+import { FilterForm } from "@/components/data-table/filter-form";
 export const metadata = { title: "Welcome Offer" };
 
 const STATUSES = [
@@ -128,7 +129,7 @@ export default async function AnalyticsOffersPage({ searchParams }) {
       )}
 
       <Card className="mt-4 scroll-mt-4" id="customers">
-        <form method="get" action="/admin/analytics/offers" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
+        <FilterForm method="get" action="/admin/analytics/offers" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
           <ResetFiltersOnReload keys={["q", "status", "step", "page"]} />
           {status && <input type="hidden" name="status" value={status} />}
           {step && <input type="hidden" name="step" value={step} />}
@@ -157,7 +158,7 @@ export default async function AnalyticsOffersPage({ searchParams }) {
               </ButtonLink>
             ))}
           </div>
-        </form>
+        </FilterForm>
 
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2 text-xs">
           <span className="text-ink-muted">
