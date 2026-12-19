@@ -24,8 +24,9 @@ export const crmResources = {
         options: ["Book an Expert", "Krishi Salahkar (AI)", "Krishi Assistant", "WhatsApp (AiSensy)", "Bulk Enquiry", "Meta", "ORGANIC", "Engagement", "Cart Tracking", "Recently Viewed", "Delivered", "IMPORTED", "CRM", "Model Login", "new-landing-page form", "Manual Customer", "AI Call (VAPI)", "Missed Call", "CSV Import"],
       },
       { key: "assignedTo", label: "Executive", optionsFrom: "lookup:crm-agents?by=name" },
-      // customers of existing leads back on the website after a day or more, not called since (API site-activity.js)
-      { key: "cameBack", label: "Came back", options: ["Came back"] },
+      // customers of existing leads back on the website after a day or more, not called since (API site-activity.js),
+      // or who booked an expert in the app ("Expert booked", API channel-leads.js noteExpertBooking)
+      { key: "cameBack", label: "Came back", options: ["Expert booked", "Came back"] },
     ],
     tabs: { field: "status", values: ["New", "Called", "Interested", "Follow Up", "Not Interested", "Converted"] },
     dateField: "createdAt",
@@ -37,7 +38,7 @@ export const crmResources = {
     columns: [
       { key: "code", label: "Lead ID", type: "mono" },
       { key: "createdAt", label: "Create Date", type: "datetime", sortable: true },
-      { key: "cameBack", label: "Came back", type: "badge", titleKey: "cameBackBasis", tones: { "Came back": "warning" } },
+      { key: "cameBack", label: "Came back", type: "badge", titleKey: "cameBackBasis", tones: { "Came back": "warning", "Expert booked": "danger" } },
       { key: "lastActiveAt", label: "Last on site", type: "datetime", sortable: true },
       { key: "name", label: "Customer", width: 180 },
       // who they are, from the website account + orders (API lead-profile.js customerLabel); hover for the numbers
