@@ -213,7 +213,8 @@ export function RazorpayHistory({ data, error, filters, path = DEFAULT_PATH, ful
   const recent = Boolean(data?.range?.recent);
   // Export uses the range the API settled on (none when it listed the newest payments), so it matches the table.
   const exportFilters = recent ? { ...filters, page: "" } : { ...filters, from: data?.range?.from ?? filters.from, to: data?.range?.to ?? filters.to, page: "" };
-  const shown = recent ? `newest payments first (${fmtDay(data.range.from)} – ${fmtDay(data.range.to)})` : data ? `${data.range.from} to ${data.range.to}` : "";
+  // no dates picked: say "all payments" (no range), so it does not read as a filter that was applied
+  const shown = recent ? "all payments, newest first" : data ? `${fmtDay(data.range.from)} to ${fmtDay(data.range.to)}` : "";
   return (
     <Card className="mt-4 scroll-mt-20" id={ANCHOR}>
       <CardHeader
