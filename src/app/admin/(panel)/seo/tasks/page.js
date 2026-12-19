@@ -10,6 +10,7 @@ import { EditTaskButton, MilestoneButton, NewTaskButton } from "@/components/adm
 import { MODULE_OPTIONS, PRIORITY_OPTIONS, STATUS_OPTIONS } from "@/lib/content/admin/seo-tasks";
 import { ExportButton } from "@/components/data-table/export-button";
 import { exportMatrix } from "@/lib/csv";
+import { FilterForm } from "@/components/data-table/filter-form";
 
 // Export rows are turned into plain values here: a server page cannot pass functions (column
 // value getters) to the client ExportButton, and doing so crashed the whole page.
@@ -94,7 +95,7 @@ export default async function SeoTasksPage({ searchParams }) {
               </div>
             }
           />
-          <form method="get" className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-2.5 text-xs">
+          <FilterForm method="get" className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-2.5 text-xs">
             <FilterSelect name="status" label="Status" value={filters.status} options={STATUS_OPTIONS} />
             <FilterSelect name="priority" label="Priority" value={filters.priority} options={PRIORITY_OPTIONS} />
             <FilterSelect name="module" label="Module" value={filters.module} options={MODULE_OPTIONS} />
@@ -111,7 +112,7 @@ export default async function SeoTasksPage({ searchParams }) {
                 Clear
               </Link>
             )}
-          </form>
+          </FilterForm>
           {list.length ? (
             <div className="overflow-x-auto">
               <table className={cn("w-full text-sm", inhouseOn ? "min-w-[940px]" : "min-w-[720px]")}>

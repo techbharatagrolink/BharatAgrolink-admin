@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { formatDateTime, formatINR } from "@/lib/format";
 import { RAZORPAY_METHODS, RAZORPAY_STATUSES } from "@/lib/services/admin/razorpay-history";
@@ -8,11 +9,13 @@ import { Notice, StatCard, StatGrid } from "@/components/ui/page";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { RazorpayExport } from "@/components/admin/sales/razorpay-export";
+import { RazorpayReloadReset } from "@/components/admin/sales/razorpay-reload-reset";
 
 /*
  * Razorpay payment history on the Sales Dashboard (super admins only). Server-rendered: the filters are a
  * plain GET form on the host page (`path`) with rzp_* query params, so the rest of the dashboard is unaffected.
- * The dates are the page's plain ?from=&to=, the same as the top bar's date for all pages, so the two never disagree.
+ * The dates are its own ?rzp_from=&rzp_to=, apart from the top bar's date: never remembered, dropped by Clear and
+ * by a reload. With none picked the API lists the newest payments (range.recent), and the filters search those.
  * Clicking a row opens every column in the quick view; "Export all" downloads every matching payment.
  */
 
@@ -32,15 +35,14 @@ export function razorpayParams(sp = {}) {
     const v = sp[`rzp_${k}`];
     return (Array.isArray(v) ? v[0] : v) ?? "";
   };
-  // the dates are the page's from / to (shared with the top bar's date); rzp_from / rzp_to only from older links
-  const plain = (k) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]) ?? "";
-  const shared = plain("from") || plain("to");
-  return { from: shared ? plain("from") : one("from"), to: shared ? plain("to") : one("to"), status: one("status"), method: one("method"), q: one("q"), page: one("page") };
+  // own rzp_from / rzp_to, not the top bar's from / to: the dates here are not remembered, so Clear and a
+  // reload (RazorpayReloadReset) drop them and the API's default range applies
+  return { from: one("from"), to: one("to"), status: one("status"), method: one("method"), q: one("q"), page: one("page") };
 }
 
 function hrefFor(path, filters, page) {
   const q = new URLSearchParams();
-  for (const [k, v] of Object.entries({ ...filters, page: page > 1 ? String(page) : "" })) if (v) q.set(k === "from" || k === "to" ? k : `rzp_${k}`, v);
+  for (const [k, v] of Object.entries({ ...filters, page: page > 1 ? String(page) : "" })) if (v) q.set(`rzp_${k}`, v);
   const s = q.toString();
   return `${path}${s ? `?${s}` : ""}#${ANCHOR}`;
 }
@@ -98,14 +100,23 @@ const COLUMNS = [
 
 function Filters({ path, filters, range }) {
   return (
-    <form className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3" action={`${path}#${ANCHOR}`}>
+    // keyed on the filters: the inputs keep their own state, so Clear (same page, new URL) must remount them
+    <form key={JSON.stringify(filters)} className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3" action={`${path}#${ANCHOR}`}>
       <label className="flex flex-col gap-1 text-xs text-ink-muted">
         Search
         <input name="rzp_q" defaultValue={filters.q} placeholder="Payment / order ID, UTR, UPI ID, phone, email" className="h-9 w-72 max-w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink" />
       </label>
       <div className="flex w-full flex-col gap-1 text-xs text-ink-muted sm:w-64">
         Date range (max 92 days)
-        <DateRangePicker fromName="from" toName="to" defaultFrom={filters.from || range?.from || ""} defaultTo={filters.to || range?.to || ""} applyLabel="Done" />
+        {/* only dates the user picked; with none, the newest payments are listed (no date filter) */}
+        <DateRangePicker
+          fromName="rzp_from"
+          toName="rzp_to"
+          defaultFrom={filters.from}
+          defaultTo={filters.to}
+          placeholder="All dates (newest first)"
+          applyLabel="Done"
+        />
       </div>
       <label className="flex flex-col gap-1 text-xs text-ink-muted">
         Status
@@ -122,8 +133,8 @@ function Filters({ path, filters, range }) {
         </select>
       </label>
       <button type="submit" className="h-9 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white">Apply</button>
-      {/* clears search / status / method; the dates stay (they are the top bar's date) */}
-      <Link href={hrefFor(path, { from: filters.from || range?.from || "", to: filters.to || range?.to || "" }, 1)} className="h-9 px-2 text-sm leading-9 text-ink-muted hover:text-ink">Clear</Link>
+      {/* clears everything, dates included */}
+      <Link href={hrefFor(path, {}, 1)} className="h-9 px-2 text-sm leading-9 text-ink-muted hover:text-ink">Clear</Link>
     </form>
   );
 }
@@ -134,9 +145,22 @@ const fmtDay = (ymd) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString("en-IN",
 
 /** Nothing found: says which days were searched (often just today, from the top bar) and offers wider ranges. */
 function Empty({ path, filters, range }) {
+  const filtered = Boolean(filters.q || filters.status || filters.method);
+  if (range.recent) {
+    // no dates picked: the newest payments were searched
+    return (
+      <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
+        <p className="text-sm text-ink-soft">No Razorpay payments{filtered ? " match these filters among the newest payments. Pick a date range to search older ones" : " yet"}.</p>
+        {filtered && (
+          <ButtonLink size="sm" variant="secondary" href={hrefFor(path, {}, 1)}>
+            Clear filters
+          </ButtonLink>
+        )}
+      </div>
+    );
+  }
   const today = istToday();
   const same = range.from === range.to;
-  const filtered = Boolean(filters.q || filters.status || filters.method);
   const wider = [
     { label: "Yesterday", from: daysBefore(today, 1), to: daysBefore(today, 1) },
     { label: "Last 7 days", from: daysBefore(today, 6), to: today },
@@ -156,7 +180,7 @@ function Empty({ path, filters, range }) {
           </ButtonLink>
         ))}
         {filtered && (
-          <ButtonLink size="sm" variant="secondary" href={hrefFor(path, { from: range.from, to: range.to }, 1)}>
+          <ButtonLink size="sm" variant="secondary" href={hrefFor(path, {}, 1)}>
             Clear filters
           </ButtonLink>
         )}
@@ -186,19 +210,24 @@ const SALES_COLUMNS = COLUMNS.filter((c) => !FULL_ONLY.has(c.key));
 /** full: super admin (totals, fee / net, Export); else the sales team's list and filters only. */
 export function RazorpayHistory({ data, error, filters, path = DEFAULT_PATH, full = true }) {
   const s = full ? data?.summary : null;
-  // Export uses the range the API settled on, so "Export all" matches the table even with default dates.
-  const exportFilters = { ...filters, from: data?.range?.from ?? filters.from, to: data?.range?.to ?? filters.to, page: "" };
+  const recent = Boolean(data?.range?.recent);
+  // Export uses the range the API settled on (none when it listed the newest payments), so it matches the table.
+  const exportFilters = recent ? { ...filters, page: "" } : { ...filters, from: data?.range?.from ?? filters.from, to: data?.range?.to ?? filters.to, page: "" };
+  const shown = recent ? `newest payments first (${fmtDay(data.range.from)} – ${fmtDay(data.range.to)})` : data ? `${data.range.from} to ${data.range.to}` : "";
   return (
     <Card className="mt-4 scroll-mt-20" id={ANCHOR}>
       <CardHeader
         title="Razorpay payment history"
         description={
           data
-            ? `Live from Razorpay · ${data.range.from} to ${data.range.to} · updated ${formatDateTime(data.fetchedAt)} (refreshes every 2 minutes). Click a row for all details.`
+            ? `Live from Razorpay · ${shown} · updated ${formatDateTime(data.fetchedAt)} (refreshes every 2 minutes). Click a row for all details.`
             : "Live from Razorpay."
         }
         actions={data && full ? <RazorpayExport filters={exportFilters} /> : null}
       />
+      <Suspense fallback={null}>
+        <RazorpayReloadReset />
+      </Suspense>
       <Filters path={path} filters={filters} range={data?.range} />
       {error ? (
         <div className="p-4">
@@ -219,7 +248,11 @@ export function RazorpayHistory({ data, error, filters, path = DEFAULT_PATH, ful
           )}
           {data?.truncated && (
             <div className="px-4 pt-3">
-              <Notice tone="warning">Razorpay returned more payments than can be read at once for this range; only the newest are shown. Pick a shorter date range.</Notice>
+              <Notice tone={recent ? "info" : "warning"}>
+                {recent
+                  ? "Showing the newest 1,000 Razorpay payments. Pick a date range to see older ones."
+                  : "Razorpay returned more payments than can be read at once for this range; only the newest are shown. Pick a shorter date range."}
+              </Notice>
             </div>
           )}
           {data && !data.rows?.length ? (

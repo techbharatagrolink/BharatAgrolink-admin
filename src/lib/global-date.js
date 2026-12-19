@@ -78,7 +78,8 @@ export function writeGlobalDate(range) {
 }
 
 /* Pages the proxy leaves alone: login, forms that create / edit, and pages opened with their own date choice. */
-const SKIP_PATH = /^\/admin\/(login|logout)(\/|$)|\/(new|edit|print|label|invoice)(\/|$)/;
+// Razorpay payments: its own date (rzp_from / rzp_to), not remembered, so Clear and a reload go back to the API default
+const SKIP_PATH = /^\/admin\/(login|logout|sales\/razorpay-payments)(\/|$)|\/(new|edit|print|label|invoice)(\/|$)/;
 const OWN_DATE_PARAMS = ["from", "to", "range", "preset", "fy", "season", "cycle"];
 
 /**

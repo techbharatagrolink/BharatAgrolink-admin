@@ -11,6 +11,7 @@ import { inventoryPage, LoadError } from "@/components/admin/inventory/inventory
 import { Pager, itemHref } from "@/components/admin/inventory/stock-views";
 import { cn } from "@/lib/utils";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { FilterForm } from "@/components/data-table/filter-form";
 
 export const metadata = { title: "Activity Log" };
 
@@ -61,7 +62,7 @@ export default async function InventoryActivityPage({ searchParams }) {
       {header}
       <Card>
         <CardBody className="border-b border-line">
-          <form method="get" action="/admin/inventory/activity" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+          <FilterForm method="get" action="/admin/inventory/activity" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
             <label className={label}>
               <span>Who</span>
               <Select name="actorType" defaultValue={filters.actorType ?? "people"} options={ACTOR_OPTIONS} />
@@ -91,7 +92,7 @@ export default async function InventoryActivityPage({ searchParams }) {
                 Reset
               </Link>
             </div>
-          </form>
+          </FilterForm>
         </CardBody>
 
         {log.error ? (

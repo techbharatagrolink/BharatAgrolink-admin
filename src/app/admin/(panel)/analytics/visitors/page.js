@@ -9,6 +9,7 @@ import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { AnalyticsLoadState, DEVICE_LABELS, LocationCell, RangeNote, Tip, analyticsPage, TrafficSource, locationText, originLabel, rangeParams } from "@/components/admin/analytics/analytics-parts";
 
 import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
+import { FilterForm } from "@/components/data-table/filter-form";
 export const metadata = { title: "Visitor Journey" };
 
 const TYPES = [
@@ -66,7 +67,7 @@ export default async function VisitorJourneyListPage({ searchParams }) {
       <RangeNote range={{ ...range, comparison: null }} />
 
       <Card>
-        <form method="get" action="/admin/analytics/visitors" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
+        <FilterForm method="get" action="/admin/analytics/visitors" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
           <ResetFiltersOnReload keys={["ctype", "q", "rto", "type", "page"]} />
           <input type="hidden" name="from" value={range.from} />
           <input type="hidden" name="to" value={range.to} />
@@ -91,7 +92,7 @@ export default async function VisitorJourneyListPage({ searchParams }) {
               Clear
             </ButtonLink>
           )}
-        </form>
+        </FilterForm>
         {/* Customer type: the counts are for the period and search, before this filter. */}
         <div className="ba-btn-row flex flex-wrap items-center gap-1 border-b border-line px-4 py-2" role="group" aria-label="Customer type">
           <span className="ba-row-full mr-1 text-xs font-medium text-ink-soft">Customer type</span>

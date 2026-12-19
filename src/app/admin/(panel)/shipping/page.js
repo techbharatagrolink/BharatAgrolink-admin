@@ -14,6 +14,7 @@ import { ShiprocketOrdersTable } from "@/components/admin/shipping/shiprocket-or
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 
 import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
+import { FilterForm } from "@/components/data-table/filter-form";
 export const metadata = { title: "Shipments" };
 
 const LIMIT = 25;
@@ -65,7 +66,7 @@ export default async function ShipmentsPage({ searchParams }) {
         {shiprocket ? (
           <ShiprocketFilters values={{ q, ...sr, from: dateFrom, to: dateTo }} statuses={result.ok ? result.data.statuses : []} />
         ) : (
-          <form className="grid grid-cols-2 items-end gap-2 border-b border-line px-4 py-3 sm:flex sm:flex-wrap" action="/admin/shipping">
+          <FilterForm className="grid grid-cols-2 items-end gap-2 border-b border-line px-4 py-3 sm:flex sm:flex-wrap" action="/admin/shipping">
             <ResetFiltersOnReload keys={["q", "page"]} />
             <input type="hidden" name="tab" value={tab} />
             <label className="col-span-2 min-w-0 space-y-1 text-xs text-ink-muted sm:min-w-56 sm:flex-1">
@@ -78,7 +79,7 @@ export default async function ShipmentsPage({ searchParams }) {
             </div>
             <Button type="submit" size="md" className={q || dateFrom || dateTo ? undefined : "col-span-2 sm:col-span-1"}>Filter</Button>
             {(q || dateFrom || dateTo) && <ButtonLink href={`/admin/shipping?tab=${tab}`} variant="ghost">Reset</ButtonLink>}
-          </form>
+          </FilterForm>
         )}
         {result.ok ? (
           shiprocket ? (

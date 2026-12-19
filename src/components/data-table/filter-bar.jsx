@@ -442,7 +442,7 @@ export function ClearFiltersButton({ className }) {
  * The filters applied right now, as chips ("Priority: Hot ×"): each one is removed with its ×, all of them with
  * "Clear all". Changes show at once (the list catches up), with "Updating…" while it loads.
  */
-export function AppliedFilters({ search, filters = [], className }) {
+export function AppliedFilters({ search, filters = [], dateRange, className }) {
   const { get, setParams, pending } = useQueryState();
   const labelOf = (f, value) => {
     const o = (f.options ?? []).map((x) => (typeof x === "object" ? x : { value: x, label: x })).find((x) => String(x.value) === value);
@@ -451,6 +451,12 @@ export function AppliedFilters({ search, filters = [], className }) {
   const chips = [];
   const q = get("q");
   if (search && q) chips.push({ key: "q", text: `Search: “${q}”`, remove: () => setParams({ q: "" }) });
+  // the date is a filter too: shown as a chip and removed by "Clear all" with the rest
+  const [from, to] = [get("from"), get("to")];
+  if (dateRange && (from || to)) {
+    const label = typeof dateRange === "string" ? dateRange : "Date";
+    chips.push({ key: "from", also: ["to", "range"], text: `${label}: ${from && to && from !== to ? `${from} – ${to}` : from || to}`, remove: () => setParams({ range: "", from: "", to: "" }) });
+  }
   for (const f of filters) {
     const value = get(f.key);
     if (!value) continue;
@@ -476,7 +482,7 @@ export function AppliedFilters({ search, filters = [], className }) {
         </span>
       ))}
       {chips.length > 1 && (
-        <button type="button" onClick={() => setParams(Object.fromEntries(chips.map((c) => [c.key.split(":")[0], ""])))} className="rounded-full px-2 py-0.5 text-xs font-medium text-ink-muted hover:bg-neutral-bg hover:text-ink">
+        <button type="button" onClick={() => setParams(Object.fromEntries(chips.flatMap((c) => [c.key.split(":")[0], ...(c.also ?? [])]).map((k) => [k, ""])))} className="rounded-full px-2 py-0.5 text-xs font-medium text-ink-muted hover:bg-neutral-bg hover:text-ink">
           Clear all
         </button>
       )}
@@ -553,7 +559,7 @@ export function FilterBar({ search, filters = [], dateRange, children, className
       )}
       {children}
       {!hideClear && <ClearFiltersButton />}
-      <AppliedFilters search={search} filters={filters} />
+      <AppliedFilters search={search} filters={filters} dateRange={dateRange} />
     </div>
   );
 }
