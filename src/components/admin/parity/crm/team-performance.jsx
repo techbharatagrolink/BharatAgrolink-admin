@@ -16,6 +16,8 @@ import { formatDate, formatINR, formatNumber } from "@/lib/format";
 import { agentPerformanceAction, salesByLeadsAction } from "@/lib/actions/admin/parity/crm";
 import { GridTable } from "@/components/data-table/grid-table";
 import { ExportButton } from "@/components/data-table/export-button";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
+import { smartMatch } from "@/lib/smart-search";
 
 const STATUS_TONE = { Excellent: "success", Good: "info", Average: "warning", "Low Performance": "danger" };
 const rateTone = (rate) => (rate >= 20 ? "brand" : rate >= 10 ? "info" : rate >= 5 ? "warning" : "danger");
@@ -239,7 +241,7 @@ export function TeamPerformance({ rows, summary }) {
   const [agent, setAgent] = useState(null);
   const [sales, setSales] = useState(null);
   const needle = search.trim().toLowerCase();
-  const visible = needle ? rows.filter((r) => `${r.name} ${r.role ?? ""} ${r.status}`.toLowerCase().includes(needle)) : rows;
+  const visible = needle ? rows.filter((r) => smartMatch([r.name, r.role, r.status], needle)) : rows;
   const chartRows = rows.map((r) => ({ label: r.name, leads: r.totalLeads, converted: r.converted }));
 
   const kpi = (label, value, onClick) => (
@@ -294,8 +296,7 @@ export function TeamPerformance({ rows, summary }) {
             <div className="flex items-center gap-2">
               <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-                <input
-                  type="search"
+                <SmartSearchField
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search agent..."

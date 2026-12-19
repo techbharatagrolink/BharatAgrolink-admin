@@ -11,6 +11,8 @@ import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { Chips, updatesHref } from "./docs-list";
 import { PLATFORM, PlatformBadge, TYPE, TypeBadge, dayLabel } from "./shared";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
+import { smartMatch } from "@/lib/smart-search";
 
 /*
  * Prompts: every change that goes live on the marketplace website, the mobile app or the seller panel becomes a
@@ -209,12 +211,8 @@ export function PromptsView({ rows, params, from, to, today, weekAgo, total, tru
   const t = task.trim();
 
   const shown = useMemo(() => {
-    const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return rows;
-    return rows.filter((n) => {
-      const hay = [n.title, n.details, n.rawSubject, n.sha, n.author, ...files(n)].join(" ").toLowerCase();
-      return words.every((w) => hay.includes(w));
-    });
+    if (!find.trim()) return rows;
+    return rows.filter((n) => smartMatch([n.title, n.details, n.rawSubject, n.sha, n.author, ...files(n)], find));
   }, [rows, find]);
 
   // newest day first, then the platforms in a fixed order
@@ -266,7 +264,7 @@ export function PromptsView({ rows, params, from, to, today, weekAgo, total, tru
           <Chips params={params} name="platform" items={[["", "All"], ["website", "Website"], ["app", "Mobile app"], ["seller", "Seller panel"]]} />
           <label className="relative w-full sm:w-60">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-            <input
+            <SmartSearchField
               value={find}
               onChange={(e) => setFind(e.target.value)}
               placeholder="Find a change, file or commit"

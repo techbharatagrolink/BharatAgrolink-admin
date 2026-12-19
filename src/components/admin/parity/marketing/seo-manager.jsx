@@ -12,6 +12,7 @@ import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { CardField } from "./social-shared";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 
 const PER_PAGE = ["10", "25", "50"];
 const EMPTY = { pageTitle: "", pageHeading: "", pageSlug: "", metaTags: "", metaDescription: "", metaKeywords: "", canonicalUrl: "", content: "" };
@@ -104,7 +105,7 @@ export function SeoManager({ items, meta, q, can, siteUrl }) {
               go({ q: search.trim(), page: null });
             }}
           >
-            <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title, heading or slug" aria-label="Search pages" className="h-8 w-64 max-sm:h-9 max-sm:w-auto max-sm:flex-1" />
+            <SmartSearchField value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title, heading or slug" aria-label="Search pages" className="h-8 w-64 max-sm:h-9 max-sm:w-auto max-sm:flex-1" />
             <Button size="sm" type="submit" variant="outline" aria-label="Search" className="max-sm:size-9 max-sm:px-0">
               <Search className="size-4" aria-hidden />
               <span className="max-sm:sr-only">Search</span>

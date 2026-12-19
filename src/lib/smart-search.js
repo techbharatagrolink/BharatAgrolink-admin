@@ -77,3 +77,36 @@ export function valueMatches(value, raw) {
   if (info.kind === "phone") return text.replace(/\D/g, "").includes(info.value);
   return info.words.every((w) => text.includes(w.toLowerCase()));
 }
+
+/**
+ * The text to send for a search: spaces collapsed, and a phone in any format ("+91 98765-43210", "098765 43210")
+ * as its digits, so pages whose API compares plain text still find the number.
+ */
+export function searchValue(raw) {
+  const value = normalizeSearch(raw);
+  const digits = phoneDigits(value);
+  return digits && digits.length >= 4 ? digits : value;
+}
+
+/**
+ * Lists filtered in the browser: does a row match the search? `values` are the row's searchable fields. Same rules
+ * as the server: a phone matches on digits (any format), an ID ignores dashes / spaces, and every word must be
+ * found in some field ("ramesh indore").
+ */
+export function smartMatch(values, raw) {
+  const value = normalizeSearch(raw);
+  if (!value) return true;
+  const fields = (Array.isArray(values) ? values : [values]).filter((v) => v != null && v !== "").map((v) => String(v).toLowerCase());
+  if (!fields.length) return false;
+  const info = classifySearch(value);
+  if (info.kind === "phone") return fields.some((f) => f.replace(/\D/g, "").includes(info.value));
+  const squash = (s) => s.replace(/[\s\-_/#.]+/g, "");
+  if (info.kind === "id") return fields.some((f) => squash(f).includes(squash(info.value.toLowerCase())));
+  const all = fields.join(" ");
+  const squashed = fields.map(squash).join(" ");
+  return value
+    .toLowerCase()
+    .split(" ")
+    .filter(Boolean)
+    .every((w) => all.includes(w) || (w.length >= 3 && squashed.includes(squash(w))));
+}

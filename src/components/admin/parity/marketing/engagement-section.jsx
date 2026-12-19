@@ -17,6 +17,7 @@ import { useToast } from "@/components/ui/toast";
 import { downloadXlsx } from "@/lib/csv";
 import { csvText, downloadText, formatStamp, todayIso } from "./format";
 import { WhatsAppDialog } from "./whatsapp-dialog";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 
 const PAGE_SIZES = ["10", "20", "50", "100"];
 const USER_TYPES = [
@@ -202,7 +203,7 @@ export function EngagementSection({ kind, prefix, data, filters, canSend }) {
             go({ q: quick.trim(), page: null });
           }}
         >
-          <Input type="search" value={quick} onChange={(e) => setQuick(e.target.value)} onBlur={() => quick.trim() !== (filters.q ?? "") && go({ q: quick.trim(), page: null })} placeholder="Quick search..." aria-label="Quick search" />
+          <SmartSearchField value={quick} onChange={(e) => setQuick(e.target.value)} onBlur={() => quick.trim() !== (filters.q ?? "") && go({ q: quick.trim(), page: null })} placeholder="Quick search..." aria-label="Quick search" />
         </form>
         <button
           type="button"

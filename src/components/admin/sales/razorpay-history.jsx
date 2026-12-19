@@ -10,6 +10,7 @@ import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { RazorpayExport } from "@/components/admin/sales/razorpay-export";
 import { RazorpayReloadReset } from "@/components/admin/sales/razorpay-reload-reset";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 
 /*
  * Razorpay payment history on the Sales Dashboard (super admins only). Server-rendered: the filters are a
@@ -179,9 +180,8 @@ function Filters({ path, filters, range }) {
     <form key={JSON.stringify(filters)} className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3" action={`${path}#${ANCHOR}`}>
       <label className="flex flex-col gap-1 text-xs text-ink-muted">
         Smart search
-        <input
+        <SmartSearchField hint={false}
           name="rzp_q"
-          type="search"
           defaultValue={filters.q}
           placeholder="Anything: pay_…, order ID, UTR, phone, name, failed upi >1000"
           title={SEARCH_HELP}
