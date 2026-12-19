@@ -55,8 +55,44 @@ function paymentMeans(r) {
   return r.bank || r.wallet || "";
 }
 
+const tenDigits = (v) => String(v ?? "").replace(/\D/g, "").slice(-10);
+
+/**
+ * Customer of the payment: the name and phone of the order it is linked to (from our orders); without an order,
+ * what was typed at Razorpay. When the payer's Razorpay phone differs from the order's, it is shown too.
+ */
+function CustomerCell({ r }) {
+  const phone = r.customerPhone || tenDigits(r.contact);
+  const email = r.customerEmail || r.email;
+  const payer = tenDigits(r.contact);
+  if (!r.customer && !phone && !email) return dash;
+  return (
+    <span className="flex min-w-36 flex-col">
+      {r.customer ? <span className="font-medium text-ink">{r.customer}</span> : null}
+      {phone ? (
+        <a href={`tel:${phone}`} className="text-small text-ink-soft tabular hover:text-brand-700 hover:underline">
+          {phone}
+        </a>
+      ) : null}
+      {email ? <span className="text-small break-all text-ink-muted">{email}</span> : null}
+      {r.customerPhone && payer && payer !== r.customerPhone ? <span className="text-micro text-ink-muted">Paid from {payer}</span> : null}
+    </span>
+  );
+}
+
 const COLUMNS = [
-  { key: "paymentId", label: "Payment ID", render: (r) => <span className="font-mono text-small font-medium text-ink">{r.paymentId}</span> },
+  {
+    key: "paymentId",
+    label: "Payment ID",
+    render: (r) => (
+      <span className="flex flex-col items-start gap-0.5">
+        <span className="font-mono text-small font-medium text-ink">{r.paymentId}</span>
+        {/* fetched by the smart search from outside the loaded list (an older payment) */}
+        {r.foundBy === "lookup" && <Badge tone="info">Found by search</Badge>}
+      </span>
+    ),
+    exportValue: (r) => r.paymentId,
+  },
   { key: "createdAt", label: "Date & time", render: (r) => <span className="whitespace-nowrap">{formatDateTime(r.createdAt)}</span>, exportValue: (r) => formatDateTime(r.createdAt) },
   { key: "amount", label: "Amount", align: "right", render: (r) => <span className="font-medium text-ink tabular">{formatINR(r.amount)}</span>, exportValue: (r) => r.amount },
   { key: "status", label: "Status", render: (r) => <Badge tone={STATUS_TONE[r.status] ?? "neutral"} dot>{r.status || "—"}</Badge>, exportValue: (r) => r.status },
@@ -77,7 +113,13 @@ const COLUMNS = [
     exportValue: (r) => r.orderId || r.pendingOrderId,
   },
   { key: "salesPerson", label: "Sales person", render: (r) => text(r.salesPerson), exportValue: (r) => r.salesPerson },
-  { key: "contact", label: "Customer", render: (r) => (r.customer || r.contact || r.email ? <span className="flex flex-col">{r.customer && <span>{r.customer}</span>}{r.contact && <span className="text-small text-ink-soft">{r.contact}</span>}{r.email && <span className="text-small text-ink-muted break-all">{r.email}</span>}</span> : dash), exportValue: (r) => [r.customer, r.contact, r.email].filter(Boolean).join(" · ") },
+  {
+    key: "contact",
+    label: "Customer",
+    render: (r) => <CustomerCell r={r} />,
+    exportValue: (r) => [r.customer, r.customerPhone || r.contact, r.customerEmail || r.email].filter(Boolean).join(" · "),
+  },
+  { key: "customerPhone", label: "Customer phone", render: (r) => text(r.customerPhone || tenDigits(r.contact)), exportValue: (r) => r.customerPhone || tenDigits(r.contact) },
   { key: "fee", label: "Fee + GST", align: "right", render: (r) => (r.fee == null ? dash : <span className="tabular">{formatINR(r.fee)}<span className="block text-micro text-ink-muted">GST {formatINR(r.tax ?? 0)}</span></span>), exportValue: (r) => r.fee ?? "" },
   { key: "net", label: "Net", align: "right", render: (r) => money(r.net), exportValue: (r) => r.net ?? "" },
   { key: "amountRefunded", label: "Refunded", align: "right", render: (r) => (r.amountRefunded > 0 ? <span className="tabular">{formatINR(r.amountRefunded)}<span className="block text-micro text-ink-muted">{r.refundStatus}</span></span> : dash), exportValue: (r) => r.amountRefunded },
@@ -98,13 +140,53 @@ const COLUMNS = [
   },
 ];
 
+const SEARCH_HELP =
+  "Type anything, in any order. IDs (pay_…, order_…, our order ID), phone, email and customer name also find older payments. " +
+  "Words like failed, paid, pending, refunded, upi, card, net banking, and amounts (₹500, >1000, 500-2000) narrow the list.";
+const EXAMPLES = ["failed upi", "paid >5000", "₹499", "9876543210", "BAO-6430"];
+
+/** How the API read the search box, with example searches when the box is empty. */
+function SearchUnderstood({ path, filters, search }) {
+  if (!filters.q) {
+    return (
+      <p className="flex flex-wrap items-center gap-1.5 border-b border-line px-4 py-2 text-small text-ink-muted">
+        Try:
+        {EXAMPLES.map((q) => (
+          <Link key={q} href={hrefFor(path, { ...filters, q }, 1)} className="rounded-full border border-line px-2 py-0.5 text-ink-soft hover:border-brand-600 hover:text-brand-700">
+            {q}
+          </Link>
+        ))}
+      </p>
+    );
+  }
+  if (!search?.understood?.length) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-1.5 border-b border-line px-4 py-2 text-small text-ink-muted">
+      Searching for
+      {search.understood.map((p, i) => (
+        <span key={i} className="rounded-full bg-brand-50 px-2 py-0.5 text-brand-700">
+          {p.label}: <b className="font-semibold">{p.value}</b>
+        </span>
+      ))}
+      {search.lookedUp > 0 && <span>· {search.lookedUp} older payment{search.lookedUp === 1 ? "" : "s"} fetched from Razorpay</span>}
+    </p>
+  );
+}
+
 function Filters({ path, filters, range }) {
   return (
     // keyed on the filters: the inputs keep their own state, so Clear (same page, new URL) must remount them
     <form key={JSON.stringify(filters)} className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3" action={`${path}#${ANCHOR}`}>
       <label className="flex flex-col gap-1 text-xs text-ink-muted">
-        Search
-        <input name="rzp_q" defaultValue={filters.q} placeholder="Payment / order ID, UTR, UPI ID, phone, email" className="h-9 w-72 max-w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink" />
+        Smart search
+        <input
+          name="rzp_q"
+          type="search"
+          defaultValue={filters.q}
+          placeholder="Anything: pay_…, order ID, UTR, phone, name, failed upi >1000"
+          title={SEARCH_HELP}
+          className="h-9 w-80 max-w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink"
+        />
       </label>
       <div className="flex w-full flex-col gap-1 text-xs text-ink-muted sm:w-64">
         Date range (max 92 days)
@@ -150,7 +232,11 @@ function Empty({ path, filters, range }) {
     // no dates picked: the newest payments were searched
     return (
       <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
-        <p className="text-sm text-ink-soft">No Razorpay payments{filtered ? " match these filters among the newest payments. Pick a date range to search older ones" : " yet"}.</p>
+        <p className="max-w-xl text-sm text-ink-soft">
+          {filtered
+            ? "No Razorpay payment matches this search. Payment IDs, order IDs, phone numbers, emails and customer names are also looked up beyond the newest payments; for a UTR or an amount of an older payment, pick a date range."
+            : "No Razorpay payments yet."}
+        </p>
         {filtered && (
           <ButtonLink size="sm" variant="secondary" href={hrefFor(path, {}, 1)}>
             Clear filters
@@ -193,7 +279,10 @@ function Pager({ path, meta, filters }) {
   if (!meta || meta.totalPages <= 1) return null;
   return (
     <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm">
-      <span className="text-ink-muted">Page {meta.page} of {meta.totalPages} · {meta.total} payments</span>
+      <span className="text-ink-muted">
+        {/* all payments (nothing applied): the account's size is not known up front, only whether there is more */}
+        {meta.hasMore != null && meta.total == null ? `Page ${meta.page} · newest first` : `Page ${meta.page} of ${meta.totalPages} · ${meta.total} payments`}
+      </span>
       <div className="flex gap-2">
         {meta.page > 1 && <ButtonLink href={hrefFor(path, filters, meta.page - 1)} size="sm">Previous</ButtonLink>}
         {meta.page < meta.totalPages && <ButtonLink href={hrefFor(path, filters, meta.page + 1)} size="sm">Next</ButtonLink>}
@@ -230,6 +319,7 @@ export function RazorpayHistory({ data, error, filters, path = DEFAULT_PATH, ful
         <RazorpayReloadReset />
       </Suspense>
       <Filters path={path} filters={filters} range={data?.range} />
+      {data && <SearchUnderstood path={path} filters={filters} search={data.search} />}
       {error ? (
         <div className="p-4">
           <Notice tone="danger" title="Could not load the Razorpay payments">{error}</Notice>
@@ -238,6 +328,7 @@ export function RazorpayHistory({ data, error, filters, path = DEFAULT_PATH, ful
         <>
           {s && (
             <div className="border-b border-line p-4">
+              {data.summaryOf ? <p className="mb-2 text-small text-ink-muted">Totals of the newest {data.summaryOf.toLocaleString("en-IN")} payments. Pick a date range for the totals of a period.</p> : null}
               <StatGrid>
                 <StatCard label="Captured" value={formatINR(s.captured.amount, { compact: true })} hint={`${s.captured.count} payments`} tone="brand" />
                 <StatCard label="Razorpay fee + GST" value={formatINR(s.fee, { compact: true })} hint={`GST ${formatINR(s.tax)}`} tone="neutral" />
