@@ -6,6 +6,7 @@ import { Notice } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 import { PlatformBadge, dayLabel } from "./shared";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 
 /* Release notes (one per platform per day) and feature docs, as a list of document cards. */
 
@@ -41,7 +42,7 @@ export function SearchBox({ params, placeholder }) {
     <form action="/admin/updates" className="relative w-full sm:w-72">
       {Object.entries(params).map(([k, v]) => (v && k !== "q" && k !== "page" ? <input key={k} type="hidden" name={k} value={v} /> : null))}
       <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-      <input name="q" defaultValue={params.q ?? ""} placeholder={placeholder} className="h-9 w-full rounded-lg border border-line-strong bg-surface pr-3 pl-8 text-sm" aria-label="Search" />
+      <SmartSearchField name="q" defaultValue={params.q ?? ""} placeholder={placeholder} className="h-9 w-full rounded-lg border border-line-strong bg-surface pr-3 pl-8 text-sm" aria-label="Search" />
     </form>
   );
 }

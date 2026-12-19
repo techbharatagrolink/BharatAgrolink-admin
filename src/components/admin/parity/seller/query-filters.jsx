@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import { DateRangePicker, pairDateFields } from "@/components/ui/date-range-picker";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 
 /**
  * A small GET filter form (the PHP b2bp_toolbar): fields write to the URL on Apply; Reset clears them.
@@ -57,7 +58,7 @@ export function QueryFilters({ fields }) {
         {searchField ? (
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-            <Input type="search" value={values[searchField.name]} onChange={setValue(searchField.name)} placeholder={searchField.placeholder || searchField.label} aria-label={searchField.label} maxLength={120} className="pl-9" />
+            <SmartSearchField value={values[searchField.name]} onChange={setValue(searchField.name)} placeholder={searchField.placeholder || searchField.label} aria-label={searchField.label} maxLength={120} className="pl-9" />
           </div>
         ) : (
           <p className="min-w-0 flex-1 text-body font-medium text-ink">Filters</p>

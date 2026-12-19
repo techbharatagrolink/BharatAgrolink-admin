@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Input, Select } from "@/components/ui/form";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 
 /** Filters of the Agent Activity report: date (typeable, follows the top-bar date), agent, search. All in the URL. */
 export function AgentActivityFilters({ from, to, agentId = "", q = "", agents = [] }) {
@@ -35,7 +36,7 @@ export function AgentActivityFilters({ from, to, agentId = "", q = "", agents = 
         }}
       >
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-        <Input value={text} onChange={(e) => setText(e.target.value)} onBlur={() => text.trim() !== q && go({ q: text.trim() })} placeholder="Search customer, mobile, lead code, discussion… (Enter)" className="pl-8" aria-label="Search" />
+        <SmartSearchField value={text} onChange={(e) => setText(e.target.value)} onBlur={() => text.trim() !== q && go({ q: text.trim() })} placeholder="Search customer, mobile, lead code, discussion… (Enter)" className="pl-8" aria-label="Search" />
       </form>
     </div>
   );

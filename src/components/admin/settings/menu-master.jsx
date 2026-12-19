@@ -16,6 +16,8 @@ import { Checkbox, Field, Input, Select, Switch } from "@/components/ui/form";
 import { Popover } from "@/components/ui/popover";
 import { EmptyState } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
+import { smartMatch } from "@/lib/smart-search";
 
 /*
  * Menu Master: the admin_menus tree the sidebar is built from.
@@ -62,7 +64,7 @@ function prune(nodes, showHidden, q) {
   const out = [];
   for (const node of nodes) {
     if (!showHidden && !node.status) continue;
-    const hit = !q || `${node.name} ${node.link}`.toLowerCase().includes(q);
+    const hit = !q || smartMatch([node.name, node.link], q);
     const children = prune(node.children || [], showHidden, hit ? "" : q);
     if (hit || children.length) out.push({ ...node, children });
   }
@@ -511,7 +513,7 @@ function NotInSidebar({ q, tree }) {
     visit(tree);
     return nextOnlyScreens().filter((screen) => !linked.has(screen.href.split(/[?#]/)[0]));
   }, [tree]);
-  const shown = q ? screens.filter((s) => `${s.label} ${s.href} ${s.group ?? ""}`.toLowerCase().includes(q)) : screens;
+  const shown = q ? screens.filter((s) => smartMatch([s.label, s.href, s.group], q)) : screens;
   const byGroup = new Map();
   for (const screen of shown) {
     const where = [screen.section, screen.group].filter(Boolean).join(" › ") || "Top level";
@@ -623,7 +625,7 @@ export function MenuMaster({ tree, can }) {
           <label className="relative block min-w-0 sm:w-80">
             <span className="sr-only">Search menus</span>
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-            <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name or link" className="pl-9" />
+            <SmartSearchField value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name or link" className="pl-9" />
           </label>
           <Checkbox label={`Show hidden (${stats.hidden})`} checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} className="shrink-0 whitespace-nowrap" />
         </div>

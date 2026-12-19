@@ -12,6 +12,7 @@ import { Pager, itemHref } from "@/components/admin/inventory/stock-views";
 import { cn } from "@/lib/utils";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { FilterForm } from "@/components/data-table/filter-form";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 
 export const metadata = { title: "Activity Log" };
 
@@ -78,7 +79,7 @@ export default async function InventoryActivityPage({ searchParams }) {
             </label>
             <label className={label}>
               <span>Product or SKU</span>
-              <Input type="search" name="search" defaultValue={filters.search ?? ""} placeholder="Name or SKU" />
+              <SmartSearchField name="search" defaultValue={filters.search ?? ""} placeholder="Name or SKU" />
             </label>
             <div className={label}>
               <span>Date range</span>

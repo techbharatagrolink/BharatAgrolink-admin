@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
 import { FilterForm } from "@/components/data-table/filter-form";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 export const metadata = { title: "AI Predictions" };
 
 const BANDS = ["high", "medium", "low"];
@@ -269,8 +270,8 @@ export default async function PredictionsPage({ searchParams }) {
                 {model === "rto" ? "Search order or customer" : "Search customer"}
                 <span className="relative">
                   <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-                  <input
-                    name="q" minLength={2} maxLength={80} title="Type at least 2 letters or numbers"
+                  <SmartSearchField
+                    name="q" maxLength={80}
                     defaultValue={q}
                     placeholder={model === "rto" ? "Order ID, customer name or customer ID" : "Customer name or customer ID"}
                     className="h-9 w-full rounded-md border border-line-strong bg-surface pr-3 pl-8 text-sm text-ink outline-none focus:border-brand-600"
