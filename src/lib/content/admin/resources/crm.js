@@ -20,8 +20,8 @@ export const crmResources = {
         key: "source",
         label: "Source",
         type: "multi",
-        // channels first; "WhatsApp (AiSensy)", "Bulk Enquiry" and "Engagement" (also Cart Tracking + Recently Viewed) cover every value they were saved under
-        options: ["Krishi Salahkar (AI)", "Krishi Assistant", "WhatsApp (AiSensy)", "Bulk Enquiry", "Meta", "ORGANIC", "Engagement", "Cart Tracking", "Recently Viewed", "Delivered", "IMPORTED", "CRM", "Model Login", "new-landing-page form", "Manual Customer", "AI Call (VAPI)", "Missed Call", "CSV Import"],
+        // channels first ("Book an Expert": the app's expert booking requests); "WhatsApp (AiSensy)", "Bulk Enquiry" and "Engagement" (also Cart Tracking + Recently Viewed) cover every value they were saved under
+        options: ["Book an Expert", "Krishi Salahkar (AI)", "Krishi Assistant", "WhatsApp (AiSensy)", "Bulk Enquiry", "Meta", "ORGANIC", "Engagement", "Cart Tracking", "Recently Viewed", "Delivered", "IMPORTED", "CRM", "Model Login", "new-landing-page form", "Manual Customer", "AI Call (VAPI)", "Missed Call", "CSV Import"],
       },
       { key: "assignedTo", label: "Executive", optionsFrom: "lookup:crm-agents?by=name" },
       // customers of existing leads back on the website after a day or more, not called since (API site-activity.js)
