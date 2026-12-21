@@ -41,8 +41,18 @@ async function run(what, fn) {
 
 const reasonError = (reason) => (String(reason ?? "").trim().length < 5 ? { ok: false, message: "Give a reason of at least 5 characters." } : null);
 
-export async function salesTargetSummaryAction(agentId) {
-  return run("Could not load the sales targets", (user) => salesTargetSummary(user, { agentId: ID.test(agentId ?? "") ? agentId : undefined }));
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** filters: the lead sheet's { from, to, agentName } (see salesTargetSummary). */
+export async function salesTargetSummaryAction(agentId, filters = {}) {
+  return run("Could not load the sales targets", (user) =>
+    salesTargetSummary(user, {
+      agentId: ID.test(agentId ?? "") ? agentId : undefined,
+      agentName: !agentId && typeof filters.agentName === "string" ? filters.agentName.slice(0, 150) : undefined,
+      from: DATE.test(filters.from ?? "") ? filters.from : undefined,
+      to: DATE.test(filters.to ?? "") ? filters.to : undefined,
+    }),
+  );
 }
 
 export async function salesTargetDetailsAction({ agentId, type, scope, month } = {}) {
