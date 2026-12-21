@@ -1,19 +1,26 @@
 import { ResourcePage } from "@/components/admin/resource/resource-page";
-import { AisensyAutoSync, LeadSheetBar } from "@/components/admin/crm/lead-sheet-bar";
+import { AisensyAutoSync } from "@/components/admin/crm/lead-sheet-bar";
+import { SalesTargetPanel } from "@/components/admin/crm/sales-target/sales-target-panel";
 import { LeadProfileLauncher } from "@/components/admin/crm/customer-profile-modal";
 import { Suspense } from "react";
 import { CrmActivityFeed } from "@/components/admin/crm/crm-activity-feed";
 import { CreateOrderButton } from "@/components/admin/orders/create-order-dialog";
 import { checkPermission } from "@/lib/auth/session";
-import { mySalesTarget } from "@/lib/services/admin/crm-sheet";
+import { salesTargetSummary } from "@/lib/services/admin/sales-targets";
 
 export const metadata = { title: "CRM Lead Sheet" };
 
 export default async function CrmLeadsPage({ searchParams }) {
   const params = await searchParams;
   const { user, allowed } = await checkPermission("crm.leads");
-  // the target bar streams in on its own: the list no longer waits for it
-  const targetPromise = allowed ? mySalesTarget(user).catch(() => null) : Promise.resolve(null);
+  // sales target cards stream in on their own: the list never waits for them. A failed load is shown as an
+  // error in the panel, never as zero figures.
+  const targetPromise = allowed
+    ? salesTargetSummary(user).then(
+        (data) => ({ ok: true, data }),
+        (error) => ({ ok: false, status: error?.status, message: error?.status === 404 && !error?.code ? "The API does not have sales targets yet. Restart the backend after running its migration." : error?.message || "Could not load the sales targets." }),
+      )
+    : Promise.resolve(null);
   // AiSensy sync imports leads: only for roles that may add leads (the API checks the same).
   const { allowed: canSync } = await checkPermission("crm.leads", "add");
   // Create order (same form as Orders > Create Order): in the header, and in a picked lead's panel filled from that lead
@@ -40,5 +47,5 @@ export default async function CrmLeadsPage({ searchParams }) {
 }
 
 async function TargetBar({ promise, canSync }) {
-  return <LeadSheetBar target={await promise} canSync={canSync} />;
+  return <SalesTargetPanel initial={await promise} canSync={canSync} />;
 }
