@@ -21,14 +21,14 @@ test.describe("CRM sales targets", () => {
 
   test("cards show figures, not a load error", async ({ page }) => {
     await expect(panel(page).getByText("Sales targets could not be loaded")).toHaveCount(0);
-    for (const label of ["Monthly target", "Delivered sales", "Delivered orders", "Monthly pending", "Achievement", "Today's target", "Today's delivered", "Today's pending", "Working days left", "Next day target"]) {
+    for (const label of ["Monthly target", "Sales (orders placed)", "Orders placed", "Monthly pending", "Achievement", "Today's target", "Today's sales", "Today's pending", "Working days left", "Next day target"]) {
       await expect(panel(page).getByRole("button", { name: new RegExp(`^${label}:`) })).toBeVisible();
     }
   });
 
   test("a card opens its details over the sheet without changing page", async ({ page }) => {
     const url = page.url();
-    await panel(page).getByRole("button", { name: /^Delivered sales:/ }).click();
+    await panel(page).getByRole("button", { name: /^Sales \(orders placed\):/ }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("tab", { name: "Orders" })).toHaveAttribute("aria-selected", "true");
