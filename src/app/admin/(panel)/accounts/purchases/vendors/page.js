@@ -59,7 +59,7 @@ export default async function VendorsPage({ searchParams }) {
               {rows.map((v) => (
                 <tr key={v.id} className={cn(!v.isActive && "opacity-55")}>
                   <td className={td}>
-                    <Link href={`${base}/${v.id}`} className="font-medium text-brand-700 hover:underline">{v.displayName}</Link>
+                    <Link href={`${base}/${v.id}`} className="text-[#408dfb] hover:underline">{v.displayName}</Link>
                     {v.msme && <Badge tone="info" className="ml-2">MSME</Badge>}
                   </td>
                   <td className={td}>{v.companyName ?? ""}</td>

@@ -52,7 +52,7 @@ export default async function ApAgingPage({ searchParams }) {
                 {d.vendors.length === 0 && <tr><td colSpan={d.buckets.length + 2} className={cn(td, "py-8 text-center text-ink-muted")}>No unpaid bills.</td></tr>}
                 {d.vendors.map((v) => (
                   <tr key={v.vendorId}>
-                    <td className={td}><Link href={`${PURCHASES}/bills?status=unpaid&vendorId=${v.vendorId}`} className="text-brand-700 hover:underline">{v.vendorName}</Link></td>
+                    <td className={td}><Link href={`${PURCHASES}/bills?status=unpaid&vendorId=${v.vendorId}`} className="text-[#408dfb] hover:underline">{v.vendorName}</Link></td>
                     {d.buckets.map((b) => <td key={b} className={tdR}><Amount value={v[b]} /></td>)}
                     <td className={cn(tdR, "font-medium")}><Amount value={v.total} /></td>
                   </tr>

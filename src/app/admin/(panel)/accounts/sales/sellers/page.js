@@ -44,7 +44,7 @@ export default async function SellerStatementsPage() {
                 {rows.length === 0 && <tr><td colSpan={7} className={cn(td, "py-8 text-center text-ink-muted")}>No seller entries yet.</td></tr>}
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td className={td}><Link href={`${SALES}/sellers/${encodeURIComponent(r.id)}`} className="font-medium text-brand-700 hover:underline">{r.name}</Link></td>
+                    <td className={td}><Link href={`${SALES}/sellers/${encodeURIComponent(r.id)}`} className="text-[#408dfb] hover:underline">{r.name}</Link></td>
                     <td className={tdR}><Amount value={r.earned} /></td>
                     <td className={tdR}><Amount value={r.paid} /></td>
                     <td className={cn(tdR, "font-medium")}><Amount value={r.balance} /></td>

@@ -60,7 +60,7 @@ export default async function BillsPage({ searchParams }) {
                 {d.rows.map((b) => (
                   <tr key={b.id} className={cn(b.status === "void" && "opacity-55")}>
                     <td className={td}>{formatDate(b.billDate)}</td>
-                    <td className={td}><Link href={`${base}/${b.id}`} className="font-medium text-brand-700 hover:underline">{b.billNo}</Link></td>
+                    <td className={td}><Link href={`${base}/${b.id}`} className="text-[#408dfb] hover:underline">{b.billNo}</Link></td>
                     <td className={td}>{b.orderNo ?? ""}</td>
                     <td className={td}><Link href={`${PURCHASES}/vendors/${b.vendorId}`} className="hover:underline">{b.vendorName}</Link></td>
                     <td className={td}><StatusBadge status={b.status} dueDate={b.dueDate} /></td>

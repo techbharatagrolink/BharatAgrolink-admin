@@ -36,7 +36,6 @@ export default async function ProfitAndLossPage({ searchParams }) {
         {!result.ok ? <div className="p-4"><Notice tone="warning">{result.message}</Notice></div> : (
           <>
             <ReportTitle title={view === "horizontal" ? "Horizontal Profit and Loss" : "Profit and Loss"} from={d.from} to={d.to} />
-            <p className="-mt-2 mb-4 text-center text-xs text-ink-muted">Basis : Accrual</p>
             {view === "horizontal" ? <HorizontalProfitAndLoss data={d} from={d.from} to={d.to} /> : (
             <BooksTable>
               <thead><tr><th className={th}>Account</th><th className={thR}>Total (₹)</th></tr></thead>

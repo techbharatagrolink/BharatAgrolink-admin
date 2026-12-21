@@ -90,7 +90,7 @@ export default async function ItemsPage({ searchParams }) {
               {items.map((it) => (
                 <tr key={it.id} className={cn(!it.isActive && "opacity-55")}>
                   <td className={td}>
-                    <Link href={`${BOOKS}/items/${it.id}`} className="font-medium text-brand-700 hover:underline">{it.name}</Link>
+                    <Link href={`${BOOKS}/items/${it.id}`} className="text-[#408dfb] hover:underline">{it.name}</Link>
                     <div className="mt-0.5 flex flex-wrap gap-1">
                       <Badge tone="neutral">{it.type === "goods" ? "Goods" : "Service"}</Badge>
                       {it.taxPreference === "taxable" ? <Badge tone="info">GST {it.gstRate}%</Badge> : <Badge tone="warning">{TAX[it.taxPreference] ?? it.taxPreference}</Badge>}

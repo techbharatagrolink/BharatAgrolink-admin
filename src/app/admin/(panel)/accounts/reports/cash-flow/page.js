@@ -18,7 +18,7 @@ function Section({ title, part, from, to }) {
       {part.lines.map((l) => (
         <tr key={l.id}>
           <td className={cn(td, "pl-6")}>
-            <Link href={`${BOOKS}/general-ledger?accountId=${l.id}&from=${from}&to=${to}`} className="hover:text-brand-700 hover:underline">{l.name}</Link>
+            <Link href={`${BOOKS}/general-ledger?accountId=${l.id}&from=${from}&to=${to}`} className="hover:text-[#408dfb] hover:underline">{l.name}</Link>
             <span className="ml-2 text-xs text-ink-muted">{l.code}</span>
           </td>
           <td className={tdR}><Amount value={l.amount} /></td>

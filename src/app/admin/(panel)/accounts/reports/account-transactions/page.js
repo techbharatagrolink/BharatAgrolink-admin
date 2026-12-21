@@ -53,12 +53,12 @@ export default async function AccountTransactionsPage({ searchParams }) {
                   <tr key={`${r.journalId}-${i}`}>
                     <td className={cn(td, "whitespace-nowrap text-ink-muted")}>{formatDate(r.date)}</td>
                     <td className={td}>
-                      <Link href={`${BOOKS}/general-ledger?accountId=${r.accountId}&from=${d.from}&to=${d.to}`} className="hover:text-brand-700 hover:underline">{r.name}</Link>
+                      <Link href={`${BOOKS}/general-ledger?accountId=${r.accountId}&from=${d.from}&to=${d.to}`} className="hover:text-[#408dfb] hover:underline">{r.name}</Link>
                       <span className="ml-2 text-xs text-ink-muted">{r.code}</span>
                     </td>
                     <td className={cn(td, "text-ink-soft")}>{r.description ?? "—"}</td>
                     <td className={td}>
-                      <Link href={`${BOOKS}/journals/${r.journalId}`} className="text-brand-700 hover:underline">{r.journalNo}</Link>
+                      <Link href={`${BOOKS}/journals/${r.journalId}`} className="text-[#408dfb] hover:underline">{r.journalNo}</Link>
                       <span className="block text-xs text-ink-muted">{sourceLabel(r.source)}</span>
                     </td>
                     <td className={tdR}><Amount value={r.debit} /></td>

@@ -39,7 +39,7 @@ export default async function InvoicePage({ params }) {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="p-4 lg:col-span-2">
           <dl>
-            <Field label="Customer">{d.customerId ? <Link href={`${SALES}/invoices?customerId=${d.customerId}`} className="text-brand-700 hover:underline">{d.customer}</Link> : d.customer}</Field>
+            <Field label="Customer">{d.customerId ? <Link href={`${SALES}/invoices?customerId=${d.customerId}`} className="text-[#408dfb] hover:underline">{d.customer}</Link> : d.customer}</Field>
             <Field label="GSTIN">{d.gstin}</Field>
             <Field label="Place of supply">{d.placeOfSupply}</Field>
             <Field label="Date">{formatDate(d.date)}</Field>
@@ -53,7 +53,7 @@ export default async function InvoicePage({ params }) {
                 ? <span className="text-ink-soft">The service charge income and its GST were booked at delivery by the order rule; the seller payout deducts it, so this invoice posts nothing of its own.</span>
                 : <JournalLink id={d.journal?.id} no={d.journal?.no} />}
             </Field>
-            {d.payoutLines && <Field label="Payout lines"><Link href={d.payoutLines.link} className="text-brand-700 hover:underline">Open in Vendor payout items</Link></Field>}
+            {d.payoutLines && <Field label="Payout lines"><Link href={d.payoutLines.link} className="text-[#408dfb] hover:underline">Open in Vendor payout items</Link></Field>}
             {d.notes && <Field label="Notes">{d.notes}</Field>}
           </dl>
         </Card>

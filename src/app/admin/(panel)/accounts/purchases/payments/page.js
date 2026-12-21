@@ -50,7 +50,7 @@ export default async function PaymentsPage({ searchParams }) {
                   <tr key={p.id} className={cn(p.status === "void" && "opacity-55")}>
                     <td className={td}>{formatDate(p.date)}</td>
                     <td className={td}>
-                      <Link href={`${base}/${p.id}`} className="font-medium text-brand-700 hover:underline">{p.paymentNo}</Link>
+                      <Link href={`${base}/${p.id}`} className="text-[#408dfb] hover:underline">{p.paymentNo}</Link>
                       {p.status === "void" && <Badge tone="neutral" className="ml-2">Void</Badge>}
                     </td>
                     <td className={td}>{p.reference ?? ""}</td>

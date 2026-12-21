@@ -51,7 +51,7 @@ export default async function ArAgingPage({ searchParams }) {
                 {d.rows.length === 0 && <tr><td colSpan={8} className={cn(td, "py-8 text-center text-ink-muted")}>Nothing receivable.</td></tr>}
                 {d.rows.map((r) => (
                   <tr key={`${r.customerId}-${r.customer}`}>
-                    <td className={td}>{r.customerId ? <Link href={`${SALES}/invoices?customerId=${r.customerId}&status=open`} className="text-brand-700 hover:underline">{r.customer}</Link> : r.customer}</td>
+                    <td className={td}>{r.customerId ? <Link href={`${SALES}/invoices?customerId=${r.customerId}&status=open`} className="text-[#408dfb] hover:underline">{r.customer}</Link> : r.customer}</td>
                     <td className={td}>{r.settledBy === "payout" ? "Next payout" : "Customer payment"}</td>
                     {BUCKETS.map((b) => <td key={b} className={tdR}><Amount value={r[b]} /></td>)}
                     <td className={cn(tdR, "font-medium")}><Amount value={r.total} /></td>

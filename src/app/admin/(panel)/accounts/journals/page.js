@@ -72,7 +72,7 @@ export default async function JournalsPage({ searchParams }) {
               <tbody>
                 {d.items.map((j) => (
                   <tr key={j.id} className={cn(j.status === "void" && "opacity-55")}>
-                    <td className={td}><Link href={`${BOOKS}/journals/${j.id}`} className="font-medium text-brand-700 hover:underline">{j.journalNo}</Link></td>
+                    <td className={td}><Link href={`${BOOKS}/journals/${j.id}`} className="text-[#408dfb] hover:underline">{j.journalNo}</Link></td>
                     <td className={cn(td, "whitespace-nowrap")}>{formatDate(j.entryDate)}</td>
                     <td className={td}>{sourceLabel(j.source)}</td>
                     <td className={cn(td, "text-xs")}>{j.reference ?? j.sourceRef ?? "—"}</td>

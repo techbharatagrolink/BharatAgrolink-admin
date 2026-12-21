@@ -51,7 +51,7 @@ export default async function PaymentsReceivedPage({ searchParams }) {
                   <tr key={r.id}>
                     <td className={td}>{formatDate(r.date)}</td>
                     <td className={td}>{r.customer}</td>
-                    <td className={td}>{r.docId ? <Link href={`${SALES}/invoices/${r.docId}`} className="text-brand-700 hover:underline">{r.docNo ?? `#${r.docId}`}</Link> : "—"}</td>
+                    <td className={td}>{r.docId ? <Link href={`${SALES}/invoices/${r.docId}`} className="text-[#408dfb] hover:underline">{r.docNo ?? `#${r.docId}`}</Link> : "—"}</td>
                     <td className={td}>{r.source === "payout" ? <SourceBadge source="payout" /> : r.mode ?? ""}</td>
                     <td className={cn(td, "max-w-[260px] truncate")} title={r.reference ?? ""}>{r.reference ?? ""}</td>
                     <td className={td}>{r.depositCode ? <JournalLink id={r.journal?.id} no={r.journal?.no} /> : <span className="text-xs text-ink-muted">In the payout entry</span>}</td>

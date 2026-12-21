@@ -58,15 +58,18 @@ export const sourceLabel = (s) => SOURCE_LABEL[s] ?? String(s ?? "").replace(/_/
 export function BooksTable({ children, className }) {
   return (
     <div className={cn("overflow-x-auto scrollbar-thin", className)}>
-      <table className="w-full min-w-[640px] text-sm">{children}</table>
+      <table className="w-full min-w-[640px] border-collapse text-[13px] text-[#21263c] [&_tbody_tr:hover]:bg-[#f7f9fd]">{children}</table>
     </div>
   );
 }
 
-export const th = "border-b border-line bg-surface px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted";
+/* Zoho Books table look: light grey header with small grey capitals, airy rows, thin row lines, blue links. */
+export const th = "border-y border-[#ebeaf2] bg-[#f9f9fb] px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6c718a] whitespace-nowrap";
 export const thR = cn(th, "text-right");
-export const td = "border-b border-line px-3 py-2 align-top text-ink";
-export const tdR = cn(td, "text-right");
+export const td = "border-b border-[#f0f0f4] px-3 py-2.5 align-top";
+export const tdR = cn(td, "text-right tabular-nums");
+/** Zoho's link blue, for names / numbers / amounts that open something. */
+export const zLink = "text-[#408dfb] hover:underline";
 
 /** /admin/accounts/invoice link (src/app/admin/accounts/invoice/route.js): by entry id or by document key. */
 export function invoiceHref({ journal, docKey }, download = false) {
@@ -81,7 +84,7 @@ export function invoiceHref({ journal, docKey }, download = false) {
  */
 export function InvoiceLinks({ journal, docKey, compact = false, className }) {
   if (!journal && !docKey) return null;
-  const link = "font-medium text-brand-700 hover:underline whitespace-nowrap";
+  const link = "text-[#408dfb] hover:underline whitespace-nowrap";
   return (
     <span className={cn("inline-flex items-center gap-2 text-xs", className)}>
       <a href={invoiceHref({ journal, docKey })} target="_blank" rel="noopener noreferrer" className={link} title="View invoice">
@@ -92,4 +95,11 @@ export function InvoiceLinks({ journal, docKey, compact = false, className }) {
       </a>
     </span>
   );
+}
+
+const Z_TONE = { success: "text-[#12a453]", warning: "text-[#e88d14]", danger: "text-[#f26a3c]", info: "text-[#408dfb]", neutral: "text-[#6c718a]" };
+
+/** Zoho list status: coloured capitals, no pill (PAID, OVERDUE, OPEN ...). */
+export function ZStatus({ tone = "neutral", children }) {
+  return <span className={cn("whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.04em]", Z_TONE[tone] ?? Z_TONE.neutral)}>{children}</span>;
 }

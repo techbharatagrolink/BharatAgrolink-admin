@@ -34,7 +34,7 @@ export default async function BillPage({ params }) {
 
   return (
     <>
-      <div className="mb-2 text-sm"><Link href={`${PURCHASES}/bills`} className="text-brand-700 hover:underline">← All Bills</Link></div>
+      <div className="mb-2 text-sm"><Link href={`${PURCHASES}/bills`} className="text-[#408dfb] hover:underline">← All Bills</Link></div>
       <PageHeader
         title={`Bill ${b.billNo}`}
         description={b.subject ?? undefined}
@@ -56,7 +56,7 @@ export default async function BillPage({ params }) {
         <div className="space-y-4">
           <Card className="px-5 py-4">
             <dl className="grid gap-x-8 md:grid-cols-2">
-              <Field label="Vendor"><Link href={`${PURCHASES}/vendors/${b.vendorId}`} className="text-brand-700 hover:underline">{b.vendorName}</Link></Field>
+              <Field label="Vendor"><Link href={`${PURCHASES}/vendors/${b.vendorId}`} className="text-[#408dfb] hover:underline">{b.vendorName}</Link></Field>
               <Field label="Order / Ref#">{b.orderNo}</Field>
               <Field label="Bill date">{formatDate(b.billDate)}</Field>
               <Field label="Due date">{formatDate(b.dueDate)}{b.paymentTermsDays ? ` (Net ${b.paymentTermsDays})` : ""}</Field>
@@ -112,7 +112,7 @@ export default async function BillPage({ params }) {
               <ul className="space-y-1 text-sm">
                 {b.payments.map((p) => (
                   <li key={p.id} className="flex justify-between">
-                    <Link href={`${PURCHASES}/payments/${p.id}`} className="text-brand-700 hover:underline">{p.paymentNo} · {formatDate(p.date)}</Link>
+                    <Link href={`${PURCHASES}/payments/${p.id}`} className="text-[#408dfb] hover:underline">{p.paymentNo} · {formatDate(p.date)}</Link>
                     <span className="tabular">{rupee(p.amount)}</span>
                   </li>
                 ))}

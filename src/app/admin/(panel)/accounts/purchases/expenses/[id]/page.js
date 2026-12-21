@@ -26,7 +26,7 @@ export default async function ExpensePage({ params }) {
 
   return (
     <>
-      <div className="mb-2 text-sm"><Link href={`${PURCHASES}/expenses`} className="text-brand-700 hover:underline">← All Expenses</Link></div>
+      <div className="mb-2 text-sm"><Link href={`${PURCHASES}/expenses`} className="text-[#408dfb] hover:underline">← All Expenses</Link></div>
       <PageHeader
         title={`${e.expenseAccountName ?? e.expenseAccountCode} · ${rupee(e.total)}`}
         meta={<>{!live && <Badge tone="neutral">Void</Badge>}{e.reverseCharge && <Badge tone="warning">Reverse charge</Badge>}{e.version > 1 && <Badge tone="info">Edited v{e.version}</Badge>}</>}
@@ -44,7 +44,7 @@ export default async function ExpensePage({ params }) {
             <Field label="Date">{formatDate(e.date)}</Field>
             <Field label="Expense account">{e.expenseAccountCode} · {e.expenseAccountName}</Field>
             <Field label="Paid through">{e.paidThroughCode} · {e.paidThroughName}</Field>
-            <Field label="Vendor">{e.vendorId ? <Link href={`${PURCHASES}/vendors/${e.vendorId}`} className="text-brand-700 hover:underline">{e.vendorName}</Link> : null}</Field>
+            <Field label="Vendor">{e.vendorId ? <Link href={`${PURCHASES}/vendors/${e.vendorId}`} className="text-[#408dfb] hover:underline">{e.vendorName}</Link> : null}</Field>
             <Field label="Invoice#">{e.invoiceNo}</Field>
             <Field label="Expense type">{e.expenseType === "goods" ? "Goods" : "Services"}{e.hsnSac ? ` · ${e.hsnSac}` : ""}</Field>
             <Field label="GST treatment">{TREATMENT_LABEL[e.gstTreatment] ?? e.gstTreatment}</Field>

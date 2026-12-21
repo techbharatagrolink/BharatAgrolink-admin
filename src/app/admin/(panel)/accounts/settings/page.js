@@ -142,7 +142,7 @@ export default async function BooksSettingsPage({ searchParams }) {
                       <td className={cn(td, "whitespace-nowrap text-xs")}>{formatDateTime(a.at)}</td>
                       <td className={cn(td, "text-xs")}>{a.admin?.name || "System"}<span className="block text-ink-muted">{a.ip}</span></td>
                       <td className={td}><Badge tone={ACTION_TONE[a.action] ?? "neutral"}>{a.action}</Badge></td>
-                      <td className={cn(td, "text-xs")}>{a.entity === "journal" ? <a className="text-brand-700 hover:underline" href={`${BOOKS}/journals/${a.entityId}`}>Entry #{a.entityId}</a> : `${a.entity} ${a.entityId}`}</td>
+                      <td className={cn(td, "text-xs")}>{a.entity === "journal" ? <a className="text-[#408dfb] hover:underline" href={`${BOOKS}/journals/${a.entityId}`}>Entry #{a.entityId}</a> : `${a.entity} ${a.entityId}`}</td>
                       <td className={cn(td, "text-xs text-ink-soft")}>{summary(a)}</td>
                       <td className={cn(td, "text-xs text-ink-soft")}>{a.reason ?? "—"}</td>
                     </tr>

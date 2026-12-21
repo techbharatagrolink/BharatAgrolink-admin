@@ -49,7 +49,7 @@ export default async function AccountsHome() {
           <tbody>
             {WATCH.map((code) => list.find((a) => a.code === code)).filter(Boolean).map((a) => (
               <tr key={a.id}>
-                <td className={td}><Link href={`${BOOKS}/general-ledger?accountId=${a.id}`} className="hover:text-brand-700 hover:underline">{a.code} · {a.name}</Link></td>
+                <td className={td}><Link href={`${BOOKS}/general-ledger?accountId=${a.id}`} className="hover:text-[#408dfb] hover:underline">{a.code} · {a.name}</Link></td>
                 <td className={tdR}>{balanceText(a.balance, a.normalBalance)}</td>
               </tr>
             ))}

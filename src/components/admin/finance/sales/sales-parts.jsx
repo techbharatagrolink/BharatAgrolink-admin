@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { BOOKS } from "@/components/admin/finance/books/books-parts";
+import { BOOKS, ZStatus } from "@/components/admin/finance/books/books-parts";
 
 /* Server-side bits shared by the Sales pages. */
 
@@ -23,5 +23,5 @@ const STATUS = { open: ["Open", "info"], partial: ["Partially Paid", "warning"],
 export function SalesStatus({ status, dueDate, settledBy }) {
   const overdue = settledBy !== "payout" && ["open", "partial"].includes(status) && dueDate && String(dueDate) < new Date().toISOString().slice(0, 10);
   const [label, tone] = STATUS[overdue ? "overdue" : status] ?? [status, "neutral"];
-  return <Badge tone={tone}>{status === "open" && settledBy === "payout" ? "To deduct in payout" : label}</Badge>;
+  return <ZStatus tone={tone}>{status === "open" && settledBy === "payout" ? "To deduct in payout" : label}</ZStatus>;
 }

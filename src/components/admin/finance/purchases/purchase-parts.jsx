@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format";
-import { BOOKS, money } from "@/components/admin/finance/books/books-parts";
+import { BOOKS, ZStatus, money } from "@/components/admin/finance/books/books-parts";
 
 /* Server-side bits shared by the Purchases pages. */
 
@@ -15,14 +15,14 @@ const STATUS = {
 export function StatusBadge({ status, dueDate }) {
   const overdue = ["open", "partially_paid"].includes(status) && dueDate && String(dueDate) < new Date().toISOString().slice(0, 10);
   const [label, tone] = STATUS[overdue ? "overdue" : status] ?? [status, "neutral"];
-  return <Badge tone={tone}>{label}</Badge>;
+  return <ZStatus tone={tone}>{label}</ZStatus>;
 }
 
 export const rupee = (v) => `₹${money(v) === "—" ? "0.00" : money(v)}`;
 
 export function JournalLink({ id, no }) {
   if (!id) return <span className="text-ink-muted">—</span>;
-  return <Link href={`${BOOKS}/journals/${id}`} className="text-brand-700 hover:underline">{no ?? `#${id}`}</Link>;
+  return <Link href={`${BOOKS}/journals/${id}`} className="text-[#408dfb] hover:underline">{no ?? `#${id}`}</Link>;
 }
 
 export function HistoryList({ result }) {
@@ -49,8 +49,8 @@ export function Pager({ data, href }) {
   return (
     <div className="flex items-center justify-end gap-3 px-4 py-3 text-sm">
       <span className="text-ink-muted">Page {data.page} of {last} · {data.total} records</span>
-      {data.page > 1 && <Link href={href(data.page - 1)} className="text-brand-700 hover:underline">← Prev</Link>}
-      {data.page < last && <Link href={href(data.page + 1)} className="text-brand-700 hover:underline">Next →</Link>}
+      {data.page > 1 && <Link href={href(data.page - 1)} className="text-[#408dfb] hover:underline">← Prev</Link>}
+      {data.page < last && <Link href={href(data.page + 1)} className="text-[#408dfb] hover:underline">Next →</Link>}
     </div>
   );
 }

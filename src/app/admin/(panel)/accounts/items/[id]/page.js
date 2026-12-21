@@ -62,7 +62,7 @@ export default async function ItemPage({ params, searchParams }) {
 
   return (
     <>
-      <div className="mb-2 text-sm"><Link href={`${BOOKS}/items`} className="text-brand-700 hover:underline">← All Items</Link></div>
+      <div className="mb-2 text-sm"><Link href={`${BOOKS}/items`} className="text-[#408dfb] hover:underline">← All Items</Link></div>
       <PageHeader
         title={it.name}
         meta={<>{it.sellable && it.sellingPrice != null && <Badge tone="info">₹{money(it.sellingPrice)}</Badge>}{!it.isActive && <Badge tone="neutral">Inactive</Badge>}</>}

@@ -33,7 +33,7 @@ export default async function ExpensesByCategoryPage({ searchParams }) {
                 {d.rows.length === 0 && <tr><td colSpan={4} className={cn(td, "py-8 text-center text-ink-muted")}>No expenses in this period.</td></tr>}
                 {d.rows.map((r) => (
                   <tr key={r.code}>
-                    <td className={td}><Link href={`${PURCHASES}/expenses?accountCode=${r.code}&from=${d.from}&to=${d.to}`} className="text-brand-700 hover:underline">{r.code} · {r.name}</Link></td>
+                    <td className={td}><Link href={`${PURCHASES}/expenses?accountCode=${r.code}&from=${d.from}&to=${d.to}`} className="text-[#408dfb] hover:underline">{r.code} · {r.name}</Link></td>
                     <td className={tdR}>{r.count}</td>
                     <td className={tdR}><Amount value={r.taxable} /></td>
                     <td className={tdR}><Amount value={r.total} /></td>

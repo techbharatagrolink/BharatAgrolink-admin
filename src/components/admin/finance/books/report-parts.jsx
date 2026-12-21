@@ -53,29 +53,38 @@ export function PeriodForm({ path, params, extra = {}, children }) {
   );
 }
 
-export function ReportTitle({ title, from, to, asOf }) {
+/** Zoho report heading: company (grey), report name, period, basis. */
+export function ReportTitle({ title, from, to, asOf, basis = "Accrual" }) {
   return (
-    <div className="px-4 pt-5 pb-3 text-center">
-      <p className="text-xs text-ink-muted">Agrolink Manufacturing Pvt. Ltd. (Bharat Agrolink)</p>
-      <h2 className="text-lg font-semibold text-ink">{title}</h2>
-      <p className="text-xs text-ink-muted">{asOf ? `As of ${formatDate(asOf)}` : `From ${formatDate(from)} To ${formatDate(to)}`}</p>
+    <div className="px-4 pt-7 pb-5 text-center">
+      <p className="text-[13px] text-[#6c718a]">Agrolink Manufacturing Pvt. Ltd.</p>
+      <h2 className="mt-1 text-xl font-normal text-[#21263c]">{title}</h2>
+      <p className="mt-1 text-[13px] text-[#21263c]">
+        {asOf ? <><span className="text-[#6c718a]">As of </span>{formatDate(asOf)}</> : <><span className="text-[#6c718a]">From </span>{formatDate(from)}<span className="text-[#6c718a]"> To </span>{formatDate(to)}</>}
+      </p>
+      {basis && <p className="mt-3 text-[13px]"><span className="text-[#6c718a]">Basis : </span>{basis}</p>}
     </div>
   );
 }
 
 const glHref = (accountId, from, to) => `${BOOKS}/general-ledger?accountId=${accountId}${from ? `&from=${from}` : ""}${to ? `&to=${to}` : ""}`;
 
+/* Zoho report rows: no row lines inside a section, bold headings, indented accounts with blue name + amount,
+   "Total for ..." rows bold. */
+const rTd = "px-3 py-2 align-top";
+const rTdR = cn(rTd, "text-right tabular-nums");
+
 /** Rows of one head (Income, Assets ...): sub-groups with their accounts and totals. */
 export function HeadRows({ head, title, from, to }) {
   if (!head) return null;
   return (
     <>
-      <tr className="bg-surface/60"><td className={cn(td, "font-semibold")} colSpan={2}>{title ?? head.name}</td></tr>
-      {head.groups.length === 0 && <tr><td className={cn(td, "pl-6 text-ink-muted")} colSpan={2}>No balances</td></tr>}
+      <tr><td className={cn(rTd, "pt-4 text-[14px] font-semibold")} colSpan={2}>{title ?? head.name}</td></tr>
+      {head.groups.length === 0 && <tr><td className={cn(rTd, "pl-8 text-[#6c718a]")} colSpan={2}>No balances</td></tr>}
       {head.groups.map((g) => (
         <GroupRows key={g.code} group={g} single={head.groups.length === 1 && g.code === head.code} from={from} to={to} />
       ))}
-      <tr className="font-semibold"><td className={td}>Total for {title ?? head.name}</td><td className={tdR}><Amount value={head.total} /></td></tr>
+      <tr className="border-b border-[#ebeaf2] font-semibold"><td className={rTd}>Total for {title ?? head.name}</td><td className={rTdR}><Amount value={head.total} /></td></tr>
     </>
   );
 }
@@ -83,26 +92,28 @@ export function HeadRows({ head, title, from, to }) {
 function GroupRows({ group, single, from, to }) {
   return (
     <>
-      {!single && <tr><td className={cn(td, "pl-6 font-medium text-ink-soft")} colSpan={2}>{group.name}</td></tr>}
-      {group.accounts.map((a) => (
-        <tr key={`${group.code}-${a.code || a.name}`}>
-          <td className={cn(td, single ? "pl-6" : "pl-10")}>
-            {a.id ? <Link href={glHref(a.id, from, to)} className="hover:text-brand-700 hover:underline">{a.name}</Link> : a.name}
-            {a.code && <span className="ml-2 text-xs text-ink-muted">{a.code}</span>}
-          </td>
-          <td className={tdR}><Amount value={a.amount} /></td>
-        </tr>
-      ))}
-      {!single && <tr><td className={cn(td, "pl-6 text-ink-soft")}>Total for {group.name}</td><td className={cn(tdR, "text-ink-soft")}><Amount value={group.total} /></td></tr>}
+      {!single && <tr><td className={cn(rTd, "pl-8 font-semibold")} colSpan={2}>{group.name}</td></tr>}
+      {group.accounts.map((a) => {
+        const href = a.id ? glHref(a.id, from, to) : null;
+        return (
+          <tr key={`${group.code}-${a.code || a.name}`}>
+            <td className={cn(rTd, single ? "pl-8" : "pl-12")}>
+              {href ? <Link href={href} className="text-[#408dfb] hover:underline">{a.name}</Link> : a.name}
+            </td>
+            <td className={rTdR}>{href ? <Link href={href} className="text-[#408dfb] hover:underline"><Amount value={a.amount} /></Link> : <Amount value={a.amount} />}</td>
+          </tr>
+        );
+      })}
+      {!single && <tr className="font-semibold"><td className={cn(rTd, "pl-8")}>Total for {group.name}</td><td className={rTdR}><Amount value={group.total} /></td></tr>}
     </>
   );
 }
 
 export function TotalRow({ label, value, strong = true }) {
   return (
-    <tr className={cn(strong && "bg-brand-50/40 font-semibold")}>
-      <td className={td}>{label}</td>
-      <td className={tdR}><Amount value={value} className={Number(value) < 0 ? "text-danger-ink" : ""} /></td>
+    <tr className={cn("border-y border-[#ebeaf2]", strong && "font-semibold")}>
+      <td className={cn(rTd, "py-3")}>{label}</td>
+      <td className={cn(rTdR, "py-3")}><Amount value={value} className={Number(value) < 0 ? "text-danger-ink" : ""} /></td>
     </tr>
   );
 }
@@ -118,7 +129,7 @@ function TAmount({ value, href }) {
   const n = Number(value) || 0;
   const text = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
   return href
-    ? <Link href={href} className={cn(tAmt, "text-brand-700 hover:underline")}>{text}</Link>
+    ? <Link href={href} className={cn(tAmt, "text-[#408dfb] hover:underline")}>{text}</Link>
     : <span className={cn(tAmt, n < 0 && "text-danger-ink")}>{text}</span>;
 }
 

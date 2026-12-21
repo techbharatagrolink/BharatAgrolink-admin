@@ -24,7 +24,7 @@ export default async function PaymentPage({ params }) {
 
   return (
     <>
-      <div className="mb-2 text-sm"><Link href={`${PURCHASES}/payments`} className="text-brand-700 hover:underline">← All Payments Made</Link></div>
+      <div className="mb-2 text-sm"><Link href={`${PURCHASES}/payments`} className="text-[#408dfb] hover:underline">← All Payments Made</Link></div>
       <PageHeader
         title={`${p.paymentNo} · ${rupee(p.amount)}`}
         meta={!live && <Badge tone="neutral">Void</Badge>}
@@ -34,7 +34,7 @@ export default async function PaymentPage({ params }) {
         <div className="space-y-4">
           <Card className="px-5 py-4">
             <dl>
-              <Field label="Vendor"><Link href={`${PURCHASES}/vendors/${p.vendorId}`} className="text-brand-700 hover:underline">{p.vendorName}</Link></Field>
+              <Field label="Vendor"><Link href={`${PURCHASES}/vendors/${p.vendorId}`} className="text-[#408dfb] hover:underline">{p.vendorName}</Link></Field>
               <Field label="Payment date">{formatDate(p.date)}</Field>
               <Field label="Mode">{p.mode}</Field>
               <Field label="Paid through">{p.paidThroughCode} · {p.paidThroughName}</Field>
@@ -55,7 +55,7 @@ export default async function PaymentPage({ params }) {
                 {(p.bills ?? []).map((b) => (
                   <tr key={b.id}>
                     <td className={td}>{formatDate(b.billDate)}</td>
-                    <td className={td}><Link href={`${PURCHASES}/bills/${b.id}`} className="text-brand-700 hover:underline">{b.billNo}</Link></td>
+                    <td className={td}><Link href={`${PURCHASES}/bills/${b.id}`} className="text-[#408dfb] hover:underline">{b.billNo}</Link></td>
                     <td className={tdR}><Amount value={b.payable} /></td>
                     <td className={tdR}><Amount value={b.amount} /></td>
                   </tr>

@@ -41,7 +41,7 @@ export function SalesDocList({ result, sp, base, sources, statuses, empty }) {
               {d.rows.map((x) => (
                 <tr key={x.id} className={cn(x.status === "void" && "opacity-55")}>
                   <td className={td}>{formatDate(x.date)}</td>
-                  <td className={td}><Link href={`${SALES}/invoices/${x.id}`} className="font-medium text-brand-700 hover:underline">{x.no}</Link></td>
+                  <td className={td}><Link href={`${SALES}/invoices/${x.id}`} className="text-[#408dfb] hover:underline">{x.no}</Link></td>
                   <td className={td}>{x.customer}</td>
                   <td className={td}><SourceBadge source={x.source} /></td>
                   <td className={td}><SalesStatus status={x.status} dueDate={x.dueDate} settledBy={x.settledBy} /></td>

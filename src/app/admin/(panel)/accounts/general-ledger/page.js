@@ -69,7 +69,7 @@ export default async function GeneralLedgerPage({ searchParams }) {
                   {d.items.map((l, i) => (
                     <tr key={`${l.journalId}-${i}`}>
                       <td className={cn(td, "whitespace-nowrap")}>{formatDate(l.date)}</td>
-                      <td className={td}><Link href={`${BOOKS}/journals/${l.journalId}`} className="text-brand-700 hover:underline">{l.journalNo}</Link></td>
+                      <td className={td}><Link href={`${BOOKS}/journals/${l.journalId}`} className="text-[#408dfb] hover:underline">{l.journalNo}</Link></td>
                       <td className={td}>{sourceLabel(l.source)}</td>
                       <td className={cn(td, "text-xs text-ink-soft")}>
                         {l.description || l.narration}{l.reference ? ` · ${l.reference}` : ""}

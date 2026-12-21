@@ -24,7 +24,7 @@ export default async function BankRulesPage() {
 
   return (
     <>
-      <div className="mb-2 text-sm"><Link href={`${BOOKS}/banking`} className="text-brand-700 hover:underline">← Banking</Link></div>
+      <div className="mb-2 text-sm"><Link href={`${BOOKS}/banking`} className="text-[#408dfb] hover:underline">← Banking</Link></div>
       <PageHeader title="Bank rules" description="A bank line that matches no entry in the books is booked by the first rule (lowest priority number) whose words are in its narration. Changing a rule re-books the statement by itself." />
       {can(user, BOOKS_PERMISSION, "add") && <Card className="mb-4 px-5 py-4"><RuleForm accounts={postable} /></Card>}
       {!rules.ok ? <Notice tone="warning">{rules.message}</Notice> : (

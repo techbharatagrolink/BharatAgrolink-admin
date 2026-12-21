@@ -125,7 +125,7 @@ function HsnSearchDialog({ open, onClose, type, onPick }) {
               {rows.map((r, i) => (
                 <tr key={`${r.code}-${i}`} className="border-t border-line align-top">
                   <td className="px-3 py-2">
-                    <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => { onPick(r); onClose(); }}>{r.code}</button>
+                    <button type="button" className="text-[#408dfb] hover:underline" onClick={() => { onPick(r); onClose(); }}>{r.code}</button>
                   </td>
                   <td className="px-3 py-2 text-ink-soft">
                     {r.description ?? <span className="text-ink-muted">(code in the GST HSN list)</span>}

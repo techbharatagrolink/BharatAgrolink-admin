@@ -70,7 +70,7 @@ export default async function ReportsCenterPage() {
               {c.reports.map((r) => (
                 <li key={r.name} className="flex items-center justify-between gap-2">
                   {r.href ? (
-                    <Link href={r.href} className="text-brand-700 hover:underline">{r.name}</Link>
+                    <Link href={r.href} className="text-[#408dfb] hover:underline">{r.name}</Link>
                   ) : (
                     <>
                       <span className="text-ink-muted">{r.name}</span>

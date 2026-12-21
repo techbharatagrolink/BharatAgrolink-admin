@@ -34,7 +34,7 @@ export default async function VendorPage({ params, searchParams }) {
 
   return (
     <>
-      <div className="mb-2 text-sm"><Link href={`${PURCHASES}/vendors`} className="text-brand-700 hover:underline">← All Vendors</Link></div>
+      <div className="mb-2 text-sm"><Link href={`${PURCHASES}/vendors`} className="text-[#408dfb] hover:underline">← All Vendors</Link></div>
       <PageHeader
         title={v.displayName}
         description={v.companyName ?? undefined}
@@ -87,7 +87,7 @@ export default async function VendorPage({ params, searchParams }) {
               {sub.data.rows.map((b) => (
                 <tr key={b.id}>
                   <td className={td}>{formatDate(b.billDate)}</td>
-                  <td className={td}><Link href={`${PURCHASES}/bills/${b.id}`} className="text-brand-700 hover:underline">{b.billNo}</Link></td>
+                  <td className={td}><Link href={`${PURCHASES}/bills/${b.id}`} className="text-[#408dfb] hover:underline">{b.billNo}</Link></td>
                   <td className={td}><StatusBadge status={b.status} dueDate={b.dueDate} /></td>
                   <td className={td}>{formatDate(b.dueDate)}</td>
                   <td className={tdR}><Amount value={b.payable} /></td>
@@ -108,7 +108,7 @@ export default async function VendorPage({ params, searchParams }) {
               {sub.data.rows.map((p) => (
                 <tr key={p.id} className={cn(p.status === "void" && "opacity-55")}>
                   <td className={td}>{formatDate(p.date)}</td>
-                  <td className={td}><Link href={`${PURCHASES}/payments/${p.id}`} className="text-brand-700 hover:underline">{p.paymentNo}</Link></td>
+                  <td className={td}><Link href={`${PURCHASES}/payments/${p.id}`} className="text-[#408dfb] hover:underline">{p.paymentNo}</Link></td>
                   <td className={td}>{p.mode}</td>
                   <td className={td}>{p.reference ?? ""}</td>
                   <td className={tdR}><Amount value={p.amount} /></td>
@@ -128,7 +128,7 @@ export default async function VendorPage({ params, searchParams }) {
               {sub.data.rows.length === 0 && <tr><td colSpan={5} className={cn(td, "py-8 text-center text-ink-muted")}>No expenses.</td></tr>}
               {sub.data.rows.map((e) => (
                 <tr key={e.id}>
-                  <td className={td}><Link href={`${PURCHASES}/expenses/${e.id}`} className="text-brand-700 hover:underline">{formatDate(e.date)}</Link></td>
+                  <td className={td}><Link href={`${PURCHASES}/expenses/${e.id}`} className="text-[#408dfb] hover:underline">{formatDate(e.date)}</Link></td>
                   <td className={td}>{e.expenseAccountName}</td>
                   <td className={td}>{e.paidThroughName}</td>
                   <td className={td}>{e.invoiceNo ?? ""}</td>

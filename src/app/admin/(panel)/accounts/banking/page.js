@@ -49,7 +49,7 @@ export default async function BankingPage() {
                 <Card key={a.code} className="px-5 py-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <Link href={`${BOOKS}/banking/${a.code}`} className="text-base font-semibold text-brand-700 hover:underline">{a.name}</Link>
+                      <Link href={`${BOOKS}/banking/${a.code}`} className="text-base font-semibold text-[#408dfb] hover:underline">{a.name}</Link>
                       <p className="text-xs text-ink-muted">{a.code}{a.lastStatementDate ? ` · statement up to ${formatDate(a.lastStatementDate)}` : " · no statement imported yet"}</p>
                     </div>
                     <div className="text-right text-sm">
@@ -74,7 +74,7 @@ export default async function BankingPage() {
                 {AUTO.map((x) => (
                   <li key={x.source} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2 last:border-0">
                     <div><span className="font-medium">{x.label}</span><p className="text-xs text-ink-muted">{x.how}</p></div>
-                    <Link href={`${BOOKS}/journals?source=${x.source}`} className="text-xs text-brand-700 hover:underline">See entries →</Link>
+                    <Link href={`${BOOKS}/journals?source=${x.source}`} className="text-xs text-[#408dfb] hover:underline">See entries →</Link>
                   </li>
                 ))}
               </ul>

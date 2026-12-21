@@ -110,7 +110,7 @@ export default async function JournalPage({ params }) {
               <tr key={l.lineNo}>
                 <td className={cn(td, "text-ink-muted")}>{l.lineNo}</td>
                 <td className={td}>
-                  <Link href={`${BOOKS}/general-ledger?accountId=${l.accountId}`} className="hover:text-brand-700 hover:underline">
+                  <Link href={`${BOOKS}/general-ledger?accountId=${l.accountId}`} className="hover:text-[#408dfb] hover:underline">
                     <span className="tabular text-ink-muted">{l.accountCode}</span> {l.accountName}
                   </Link>
                 </td>

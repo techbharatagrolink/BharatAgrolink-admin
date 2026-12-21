@@ -57,7 +57,7 @@ export default async function DayBookPage({ searchParams }) {
                     <td className={td}>
                       {i === 0 && (
                         <>
-                          <Link href={`${BOOKS}/journals/${j.id}`} className="font-medium text-brand-700 hover:underline">{j.journalNo}</Link>
+                          <Link href={`${BOOKS}/journals/${j.id}`} className="text-[#408dfb] hover:underline">{j.journalNo}</Link>
                           <span className="ml-2 text-xs text-ink-muted">{sourceLabel(j.source)}{j.reference ? ` · ${j.reference}` : ""}</span>
                         </>
                       )}

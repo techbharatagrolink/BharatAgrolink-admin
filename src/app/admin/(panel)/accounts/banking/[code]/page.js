@@ -31,7 +31,7 @@ export default async function BankStatementPage({ params, searchParams }) {
 
   return (
     <>
-      <div className="mb-2 text-sm"><Link href={`${BOOKS}/banking`} className="text-brand-700 hover:underline">← Banking</Link></div>
+      <div className="mb-2 text-sm"><Link href={`${BOOKS}/banking`} className="text-[#408dfb] hover:underline">← Banking</Link></div>
       <PageHeader
         title={acc ? acc.name : `Account ${code}`}
         description={acc ? `Books ₹${money(acc.bookBalance)}${acc.statementBalance !== null ? ` · statement ₹${money(acc.statementBalance)}` : ""}` : undefined}
@@ -71,11 +71,11 @@ export default async function BankStatementPage({ params, searchParams }) {
                     <td className={cn(td, "text-xs")}>
                       {l.status && <Badge tone={TONE[l.status] ?? "neutral"}>{TAB[l.status] ?? l.status}</Badge>}
                       {l.matchedJournal && (
-                        <div className="mt-1"><Link href={`${BOOKS}/journals/${l.matchedJournal.id}`} className="text-brand-700 hover:underline">{l.matchedJournal.no ?? `#${l.matchedJournal.id}`}</Link> · {sourceLabel(l.matchedJournal.source)}
+                        <div className="mt-1"><Link href={`${BOOKS}/journals/${l.matchedJournal.id}`} className="text-[#408dfb] hover:underline">{l.matchedJournal.no ?? `#${l.matchedJournal.id}`}</Link> · {sourceLabel(l.matchedJournal.source)}
                           {l.matchedJournal.hasDocuments && <InvoiceLinks journal={l.matchedJournal.id} compact className="ml-2" />}</div>
                       )}
                       {l.rule && <div className="mt-1 text-ink-soft">{l.rule.name} → {l.rule.account}</div>}
-                      {l.bankJournal && <div className="mt-1"><Link href={`${BOOKS}/journals/${l.bankJournal.id}`} className="text-brand-700 hover:underline">{l.bankJournal.no ?? `#${l.bankJournal.id}`}</Link></div>}
+                      {l.bankJournal && <div className="mt-1"><Link href={`${BOOKS}/journals/${l.bankJournal.id}`} className="text-[#408dfb] hover:underline">{l.bankJournal.no ?? `#${l.bankJournal.id}`}</Link></div>}
                       {l.status === "suspense" && <div className="mt-1 text-warning-ink">Add a rule for these words to book it.</div>}
                     </td>
                   </tr>

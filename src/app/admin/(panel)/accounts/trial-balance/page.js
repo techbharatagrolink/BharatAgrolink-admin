@@ -61,7 +61,7 @@ export default async function TrialBalancePage({ searchParams }) {
                     <tr key={r.accountId}>
                       <td className={cn(td, "tabular text-ink-muted")}>{r.code}</td>
                       <td className={td}>
-                        <Link href={`${BOOKS}/general-ledger?accountId=${r.accountId}&to=${d.asOf}`} className="hover:text-brand-700 hover:underline">{r.name}</Link>
+                        <Link href={`${BOOKS}/general-ledger?accountId=${r.accountId}&to=${d.asOf}`} className="hover:text-[#408dfb] hover:underline">{r.name}</Link>
                       </td>
                       <td className={tdR}><Amount value={r.debit} /></td>
                       <td className={tdR}><Amount value={r.credit} /></td>

@@ -57,7 +57,7 @@ export default async function ExpensesPage({ searchParams }) {
                 {d.rows.length === 0 && <tr><td colSpan={8} className={cn(td, "py-8 text-center text-ink-muted")}>No expenses in this period.</td></tr>}
                 {d.rows.map((e) => (
                   <tr key={e.id}>
-                    <td className={td}><Link href={`${base}/${e.id}`} className="text-brand-700 hover:underline">{formatDate(e.date)}</Link></td>
+                    <td className={td}><Link href={`${base}/${e.id}`} className="text-[#408dfb] hover:underline">{formatDate(e.date)}</Link></td>
                     <td className={td}>{e.expenseAccountName ?? e.expenseAccountCode}{e.reverseCharge && <span className="ml-1 text-xs text-warning-ink">(RCM)</span>}</td>
                     <td className={td}>{e.invoiceNo ?? ""}</td>
                     <td className={td}>{e.vendorId ? <Link href={`${PURCHASES}/vendors/${e.vendorId}`} className="hover:underline">{e.vendorName}</Link> : ""}</td>

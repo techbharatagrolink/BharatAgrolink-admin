@@ -41,7 +41,7 @@ export default async function CustomersPage({ searchParams }) {
               {rows.length === 0 && <tr><td colSpan={9} className={cn(td, "py-8 text-center text-ink-muted")}>No vendors yet.</td></tr>}
               {rows.map((c) => (
                 <tr key={c.id}>
-                  <td className={td}><Link href={`${SALES}/invoices?customerId=${c.id}`} className="font-medium text-brand-700 hover:underline">{c.name}</Link></td>
+                  <td className={td}><Link href={`${SALES}/invoices?customerId=${c.id}`} className="text-[#408dfb] hover:underline">{c.name}</Link></td>
                   <td className={td}>{c.gstin ?? "—"}</td>
                   <td className={td}>{c.state ?? "—"}</td>
                   <td className={tdR}>{c.docs}</td>
