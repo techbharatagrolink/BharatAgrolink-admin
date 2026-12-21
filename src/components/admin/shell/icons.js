@@ -95,6 +95,7 @@ const icons = {
   History,
   PhoneCall,
   FileUp,
+  BookOpen,
 };
 
 export function NavIcon({ name, className, strokeWidth }) {
