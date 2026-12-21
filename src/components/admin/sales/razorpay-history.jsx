@@ -6,17 +6,17 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Notice, StatCard, StatGrid } from "@/components/ui/page";
-import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { RazorpayExport } from "@/components/admin/sales/razorpay-export";
 import { RazorpayReloadReset } from "@/components/admin/sales/razorpay-reload-reset";
 import { SmartSearchField } from "@/components/ui/smart-search-field";
+import { suggestRazorpayPaymentsAction } from "@/lib/actions/admin/razorpay-history";
 
 /*
  * Razorpay payment history on the Sales Dashboard (super admins only). Server-rendered: the filters are a
  * plain GET form on the host page (`path`) with rzp_* query params, so the rest of the dashboard is unaffected.
- * The dates are its own ?rzp_from=&rzp_to=, apart from the top bar's date: never remembered, dropped by Clear and
- * by a reload. With none picked the API lists the newest payments (range.recent), and the filters search those.
+ * No date filter: every payment of the account is listed, newest first (the API's range.recent), and the
+ * search / status / method filters run on those.
  * Clicking a row opens every column in the quick view; "Export all" downloads every matching payment.
  */
 
@@ -36,9 +36,8 @@ export function razorpayParams(sp = {}) {
     const v = sp[`rzp_${k}`];
     return (Array.isArray(v) ? v[0] : v) ?? "";
   };
-  // own rzp_from / rzp_to, not the top bar's from / to: the dates here are not remembered, so Clear and a
-  // reload (RazorpayReloadReset) drop them and the API's default range applies
-  return { from: one("from"), to: one("to"), status: one("status"), method: one("method"), q: one("q"), page: one("page") };
+  // no date filter: always every payment (rzp_from / rzp_to in an old link are ignored)
+  return { from: "", to: "", status: one("status"), method: one("method"), q: one("q"), page: one("page") };
 }
 
 function hrefFor(path, filters, page) {
@@ -180,26 +179,16 @@ function Filters({ path, filters, range }) {
     <form key={JSON.stringify(filters)} className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3" action={`${path}#${ANCHOR}`}>
       <label className="flex flex-col gap-1 text-xs text-ink-muted">
         Smart search
-        <SmartSearchField hint={false}
+        {/* matching payments listed under the box as you type; picking one searches it */}
+        <SmartSearchField
+          hint={false}
+          suggest={suggestRazorpayPaymentsAction}
           name="rzp_q"
           defaultValue={filters.q}
-          placeholder="Anything: pay_…, order ID, UTR, phone, name, failed upi >1000"
           title={SEARCH_HELP}
           className="h-9 w-80 max-w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink"
         />
       </label>
-      <div className="flex w-full flex-col gap-1 text-xs text-ink-muted sm:w-64">
-        Date range (max 92 days)
-        {/* only dates the user picked; with none, the newest payments are listed (no date filter) */}
-        <DateRangePicker
-          fromName="rzp_from"
-          toName="rzp_to"
-          defaultFrom={filters.from}
-          defaultTo={filters.to}
-          placeholder="All dates (newest first)"
-          applyLabel="Done"
-        />
-      </div>
       <label className="flex flex-col gap-1 text-xs text-ink-muted">
         Status
         <select name="rzp_status" defaultValue={filters.status} className="h-9 rounded-lg border border-line-strong bg-surface px-2 text-sm text-ink">
@@ -215,7 +204,7 @@ function Filters({ path, filters, range }) {
         </select>
       </label>
       <button type="submit" className="h-9 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white">Apply</button>
-      {/* clears everything, dates included */}
+      {/* clears search, status and method */}
       <Link href={hrefFor(path, {}, 1)} className="h-9 px-2 text-sm leading-9 text-ink-muted hover:text-ink">Clear</Link>
     </form>
   );
@@ -234,7 +223,7 @@ function Empty({ path, filters, range }) {
       <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
         <p className="max-w-xl text-sm text-ink-soft">
           {filtered
-            ? "No Razorpay payment matches this search. Payment IDs, order IDs, phone numbers, emails and customer names are also looked up beyond the newest payments; for a UTR or an amount of an older payment, pick a date range."
+            ? "No Razorpay payment matches this search. Payment IDs, order IDs, phone numbers, emails and customer names are also looked up beyond the newest payments."
             : "No Razorpay payments yet."}
         </p>
         {filtered && (
@@ -300,10 +289,9 @@ const SALES_COLUMNS = COLUMNS.filter((c) => !FULL_ONLY.has(c.key));
 export function RazorpayHistory({ data, error, filters, path = DEFAULT_PATH, full = true }) {
   const s = full ? data?.summary : null;
   const recent = Boolean(data?.range?.recent);
-  // Export uses the range the API settled on (none when it listed the newest payments), so it matches the table.
-  const exportFilters = recent ? { ...filters, page: "" } : { ...filters, from: data?.range?.from ?? filters.from, to: data?.range?.to ?? filters.to, page: "" };
-  // no dates picked: say "all payments" (no range), so it does not read as a filter that was applied
-  const shown = recent ? "all payments, newest first" : data ? `${fmtDay(data.range.from)} to ${fmtDay(data.range.to)}` : "";
+  // no date filter: Export and the pager carry the search / status / method only
+  const exportFilters = { ...filters, from: "", to: "", page: "" };
+  const shown = "all payments, newest first";
   return (
     <Card className="mt-4 scroll-mt-20" id={ANCHOR}>
       <CardHeader
@@ -328,7 +316,7 @@ export function RazorpayHistory({ data, error, filters, path = DEFAULT_PATH, ful
         <>
           {s && (
             <div className="border-b border-line p-4">
-              {data.summaryOf ? <p className="mb-2 text-small text-ink-muted">Totals of the newest {data.summaryOf.toLocaleString("en-IN")} payments. Pick a date range for the totals of a period.</p> : null}
+              {data.summaryOf ? <p className="mb-2 text-small text-ink-muted">Totals of the newest {data.summaryOf.toLocaleString("en-IN")} payments.</p> : null}
               <StatGrid>
                 <StatCard label="Captured" value={formatINR(s.captured.amount, { compact: true })} hint={`${s.captured.count} payments`} tone="brand" />
                 <StatCard label="Razorpay fee + GST" value={formatINR(s.fee, { compact: true })} hint={`GST ${formatINR(s.tax)}`} tone="neutral" />
@@ -342,8 +330,8 @@ export function RazorpayHistory({ data, error, filters, path = DEFAULT_PATH, ful
             <div className="px-4 pt-3">
               <Notice tone={recent ? "info" : "warning"}>
                 {recent
-                  ? "Showing the newest 1,000 Razorpay payments. Pick a date range to see older ones."
-                  : "Razorpay returned more payments than can be read at once for this range; only the newest are shown. Pick a shorter date range."}
+                  ? "Searching the newest 1,000 Razorpay payments. Payment IDs, order IDs, phone numbers, emails and names also find older ones."
+                  : "Razorpay returned more payments than can be read at once; only the newest are shown."}
               </Notice>
             </div>
           )}
