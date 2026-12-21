@@ -131,7 +131,7 @@ function OrdersView({ data: raw }) {
   return (
     <div className="space-y-2">
       <p className="text-xs text-ink-muted">
-        Delivered order lines credited to this agent (by delivery date). Cancelled, RTO and undelivered orders never count; refunds are taken off.
+        Delivered lines of orders this agent created in the admin panel (Create Manual Order), plus their B2B orders, by delivery date. Cancelled, RTO and undelivered orders never count; refunds are taken off.
       </p>
       <Table>
         <thead className="bg-surface-muted">
