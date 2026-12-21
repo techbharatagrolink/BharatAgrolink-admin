@@ -28,12 +28,25 @@ const CART_TYPES = [
   { value: "1", label: "Tracking Cart" },
   { value: "0", label: "Checkout Cart" },
 ];
+const CART_STATUSES = [
+  { value: "abandoned", label: "Abandoned" },
+  { value: "ordered", label: "Ordered" },
+];
+const STATUS = {
+  abandoned: { label: "Abandoned", tone: "warning" },
+  ordered: { label: "Ordered", tone: "success" },
+  in_cart: { label: "In cart", tone: "info" },
+};
 const COLUMN_FILTERS = ["phone", "fullname", "productName", "country", "region", "city"];
 
 const na = <span className="text-ink-muted">N/A</span>;
 const stamp = (v) => (v ? formatStamp(v) : "N/A");
 const region = (r) => (r.country === "IN" && r.region ? r.region : null);
 const showCell = (column, row) => (column.render ? column.render(row) : (row[column.key] ?? na));
+/** Website / App / Website + App, from the customer's analytics events for that product (guests and old rows: N/A). */
+const platformCell = (r) => (r.platform ? <Badge tone={r.platform === "Website" ? "neutral" : "info"}>{r.platform}</Badge> : na);
+/** A customer's cart line: ordered later, still in cart (under an hour), or abandoned. */
+const statusCell = (r) => (STATUS[r.status] ? <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge> : na);
 
 const SHARED = [
   { key: "id", label: "ID", sort: "id" },
@@ -49,6 +62,7 @@ const SHARED = [
   { key: "region", label: "Region", sort: "region", filter: true, render: (r) => region(r) ?? na },
   { key: "city", label: "City", sort: "city", filter: true, render: (r) => r.city || na },
   { key: "productName", label: "Product Name", sort: "productName", filter: true, wide: true, wrap: true },
+  { key: "platform", label: "Platform", render: platformCell },
 ];
 
 const COLUMNS = {
@@ -61,6 +75,7 @@ const COLUMNS = {
       sort: "type",
       render: (r) => <span className={cn("font-semibold", r.tracking ? "text-[#10A350]" : "text-[#0d8a42]")}>{r.tracking ? "Tracking Cart" : "Checkout Cart"}</span>,
     },
+    { key: "status", label: "Status", render: statusCell },
     { key: "createdAt", label: "Created At", sort: "createdAt", render: (r) => stamp(r.createdAt) },
   ],
   viewed: [
@@ -74,13 +89,13 @@ const COLUMNS = {
 const CSV = {
   cart: {
     file: "cart_tracking",
-    headers: ["ID", "User ID", "Phone", "Customer Name", "Country", "Region", "City", "Product Name", "Quantity", "Type", "Created At"],
-    row: (r) => [r.id, r.userId ?? "", r.guest ? "" : r.phone ?? "", r.guest ? "Guest" : r.fullname ?? "", r.country ?? "", region(r) ?? "", r.city ?? "", r.productName ?? "", r.qty, r.tracking ? "Tracking Cart" : "Checkout Cart", stamp(r.createdAt)],
+    headers: ["ID", "User ID", "Phone", "Customer Name", "Country", "Region", "City", "Product Name", "Platform", "Quantity", "Type", "Status", "Created At"],
+    row: (r) => [r.id, r.userId ?? "", r.guest ? "" : r.phone ?? "", r.guest ? "Guest" : r.fullname ?? "", r.country ?? "", region(r) ?? "", r.city ?? "", r.productName ?? "", r.platform ?? "", r.qty, r.tracking ? "Tracking Cart" : "Checkout Cart", STATUS[r.status]?.label ?? "", stamp(r.createdAt)],
   },
   viewed: {
     file: "recently_viewed_products",
-    headers: ["ID", "User ID", "Phone", "Customer Name", "Country", "Region", "City", "Product Name", "Views", "First Viewed", "Last Viewed"],
-    row: (r) => [r.id, r.userId ?? "", r.guest ? "" : r.phone ?? "", r.guest ? "Guest" : r.fullname ?? "", r.country ?? "", region(r) ?? "", r.city ?? "", r.productName ?? "", r.views, stamp(r.viewedAt), stamp(r.lastViewedAt)],
+    headers: ["ID", "User ID", "Phone", "Customer Name", "Country", "Region", "City", "Product Name", "Platform", "Views", "First Viewed", "Last Viewed"],
+    row: (r) => [r.id, r.userId ?? "", r.guest ? "" : r.phone ?? "", r.guest ? "Guest" : r.fullname ?? "", r.country ?? "", region(r) ?? "", r.city ?? "", r.productName ?? "", r.platform ?? "", r.views, stamp(r.viewedAt), stamp(r.lastViewedAt)],
   },
 };
 
@@ -196,7 +211,7 @@ export function EngagementSection({ kind, prefix, data, filters, canSend }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-2 border-b border-line p-3 sm:grid-cols-[1fr_1fr_1fr_auto_auto]">
+      <div className={cn("grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-2 border-b border-line p-3", cart ? "sm:grid-cols-[1fr_1fr_1fr_1fr_auto_auto]" : "sm:grid-cols-[1fr_1fr_1fr_auto_auto]")}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -216,16 +231,19 @@ export function EngagementSection({ kind, prefix, data, filters, canSend }) {
           )}
         >
           <SlidersHorizontal className="size-4" aria-hidden />
-          {[filters.userType, cart ? filters.type : filters.date].filter(Boolean).length > 0 && (
+          {[filters.userType, ...(cart ? [filters.type, filters.status] : [filters.date])].filter(Boolean).length > 0 && (
             <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-brand-600 text-micro font-semibold text-brand-fg">
-              {[filters.userType, cart ? filters.type : filters.date].filter(Boolean).length}
+              {[filters.userType, ...(cart ? [filters.type, filters.status] : [filters.date])].filter(Boolean).length}
             </span>
           )}
         </button>
         <div className={cn("col-span-4 grid grid-cols-2 gap-2 max-sm:order-last sm:contents", phoneFilters ? "ui-pop" : "max-sm:hidden")}>
         <Select value={filters.userType ?? ""} onChange={(e) => go({ userType: e.target.value, page: null })} placeholder="All Users" options={USER_TYPES} aria-label="User type" />
         {cart ? (
-          <Select value={filters.type ?? ""} onChange={(e) => go({ type: e.target.value, page: null })} placeholder="All Types" options={CART_TYPES} aria-label="Cart type" />
+          <>
+            <Select value={filters.type ?? ""} onChange={(e) => go({ type: e.target.value, page: null })} placeholder="All Types" options={CART_TYPES} aria-label="Cart type" />
+            <Select value={filters.status ?? ""} onChange={(e) => go({ status: e.target.value, page: null })} placeholder="All Statuses" options={CART_STATUSES} aria-label="Cart status" />
+          </>
         ) : (
           <Input type="date" value={filters.date ?? ""} onChange={(e) => go({ date: e.target.value, page: null })} aria-label="Filter by date" />
         )}

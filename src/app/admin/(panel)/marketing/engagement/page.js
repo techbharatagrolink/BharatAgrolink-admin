@@ -23,6 +23,7 @@ function filtersFor(kind, sp, prefix) {
   }
   if (["registered", "guest"].includes(get("userType"))) query.userType = get("userType");
   if (kind === "cart" && ["0", "1"].includes(get("type"))) query.type = get("type");
+  if (kind === "cart" && ["abandoned", "ordered"].includes(get("status"))) query.status = get("status");
   if (kind === "viewed" && /^\d{4}-\d{2}-\d{2}$/.test(get("date"))) query.date = get("date");
   if (SORTS[kind].includes(get("sort"))) query.sort = get("sort");
   if (["asc", "desc"].includes(get("dir"))) query.dir = get("dir");
