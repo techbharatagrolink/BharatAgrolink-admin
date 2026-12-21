@@ -41,7 +41,7 @@ import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { formatDate, formatDateTime, formatINR, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { changeLineStatusAction, updateLineBoxAction } from "@/lib/actions/admin/orders";
+import { changeLineStatusAction, checkOrderRefundAction, updateLineBoxAction } from "@/lib/actions/admin/orders";
 import { cancelShipmentsAction, openLabelAction, regenerateLabelAction, releaseCancelledAwbAction } from "@/lib/actions/admin/shipping";
 import { OrderAddressDialog, OrderPaymentDialog } from "@/components/admin/orders/order-editor";
 import { OrderVerificationDialog } from "@/components/admin/orders/order-verification-dialog";
@@ -585,6 +585,19 @@ export function OrderDesk({ order, groups, totals, editor, backHref = "/admin/or
     }
   };
 
+  // Cancelled paid order: its refund status is read from Razorpay (every 30 minutes, or now with "Check refund").
+  const hasCancelledLine = lines.some((line) => /cancel/i.test(String(line.status || "")));
+  const showRefund = Boolean(order.refund) || (hasCancelledLine && Array.isArray(order.payments) && order.payments.length > 0);
+  const checkRefund = () =>
+    run("refund-check", async () => {
+      const res = await checkOrderRefundAction(order.id);
+      if (!res?.ok) return res;
+      const r = res.refund;
+      if (!r) return { ok: true, message: "No Razorpay payment to refund on this order." };
+      if (r.status === "Refunded") return { ok: true, message: `Refunded ${money(r.amount)} on Razorpay.` };
+      return { ok: true, message: `Refund status: ${r.status}.` };
+    });
+
   const openLabel = (vendor) =>
     run(`label-${vendor.vendorId}`, async () => {
       if (vendor.printLabel) {
@@ -770,6 +783,34 @@ export function OrderDesk({ order, groups, totals, editor, backHref = "/admin/or
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {showRefund && (
+              <div className="flex flex-col gap-2 border-t border-line bg-surface-muted/30 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-ink">Refund</span>
+                    <Badge
+                      tone={order.refund?.status === "Refunded" ? "success" : order.refund?.status === "Failed" ? "danger" : order.refund?.status === "Initiated" ? "info" : "warning"}
+                      className="text-micro"
+                    >
+                      {order.refund?.status || "Not checked yet"}
+                    </Badge>
+                    {order.refund?.amount > 0 && <span className="font-semibold tabular-nums text-ink">{money(order.refund.amount)}</span>}
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-micro text-ink-muted">
+                    {order.refund?.status === "Refunded" && order.refund.refundedAt && <span>Refunded on {formatDateTime(order.refund.refundedAt)}</span>}
+                    {order.refund?.refundIds?.length > 0 && <span>Refund ID: <span className="font-mono text-ink">{order.refund.refundIds.join(", ")}</span></span>}
+                    {order.refund?.status === "Pending" && <span>Paid and cancelled, no refund on Razorpay yet.</span>}
+                    {order.refund?.status === "Initiated" && <span>Refund started on Razorpay, not processed yet.</span>}
+                    {order.refund?.checkedAt && <span>Checked {formatDateTime(order.refund.checkedAt)}</span>}
+                  </div>
+                </div>
+                <Button size="sm" variant="secondary" onClick={checkRefund} loading={busy === "refund-check"}>
+                  <RotateCcw className="size-3.5" aria-hidden />
+                  Check refund
+                </Button>
               </div>
             )}
 

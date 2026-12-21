@@ -20,6 +20,7 @@ import {
   updateOrderAddress,
   updateOrderAwb,
   updateOrderPayment,
+  checkOrderRefund,
 } from "@/lib/services/admin/orders";
 
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
@@ -42,6 +43,13 @@ export async function updateOrderAddressAction(orderId, input) {
   const user = await getCurrentAdmin();
   if (!user) return expired;
   return saved(orderId, await updateOrderAddress(orderId, input, user));
+}
+
+export async function checkOrderRefundAction(orderId) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  if (typeof orderId !== "string" || !orderId) return { ok: false, message: "Invalid request." };
+  return saved(orderId, await checkOrderRefund(orderId, user));
 }
 
 export async function updateOrderPaymentAction(orderId, input) {

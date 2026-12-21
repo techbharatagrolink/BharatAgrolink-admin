@@ -113,6 +113,8 @@ function adaptOrder(data, user) {
       platformInvoice: data.invoices?.[0]?.invoiceNumber || "",
       paymentId: data.payment?.paymentId || "",
       payments: Array.isArray(data.payment?.payments) ? data.payment.payments : [],
+      // Cancelled paid order: { status Pending / Initiated / Refunded / Failed, amount, refundIds, refundedAt, checkedAt } or null.
+      refund: data.payment?.refund || null,
       salesman: data.salesAgent?.name || "",
       customer: data.address?.name || "",
       mobile: data.address?.mobile || "",
@@ -243,6 +245,16 @@ export async function updateOrderAddress(orderId, body, user) {
 
 export async function updateOrderPayment(orderId, body, user) {
   return putOrder(`admin/orders/${encodeURIComponent(orderId)}/payment`, body, user, "Could not update the payment.");
+}
+
+/** Reads the cancelled order's refund on Razorpay now (POST /admin/orders/:id/refund-check). */
+export async function checkOrderRefund(orderId, user) {
+  try {
+    const { data } = await api(`admin/orders/${encodeURIComponent(orderId)}/refund-check`, { method: "POST", token: user?.token, body: {} });
+    return { ok: true, refund: data?.refund || null };
+  } catch (error) {
+    return { ok: false, message: error instanceof ApiError ? error.message : "Could not check the refund." };
+  }
 }
 
 export async function lookupPayments(paymentIds, user) {
