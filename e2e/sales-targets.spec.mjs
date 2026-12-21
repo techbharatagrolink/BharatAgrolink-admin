@@ -21,9 +21,42 @@ test.describe("CRM sales targets", () => {
 
   test("cards show figures, not a load error", async ({ page }) => {
     await expect(panel(page).getByText("Sales targets could not be loaded")).toHaveCount(0);
-    for (const label of ["Monthly target", "Sales (orders placed)", "Orders placed", "Monthly pending", "Achievement", "Today's target", "Today's sales", "Today's pending", "Working days left", "Next day target"]) {
-      await expect(panel(page).getByRole("button", { name: new RegExp(`^${label}:`) })).toBeVisible();
+    for (const label of ["Monthly target", "Sales (orders placed)", "Monthly pending", "Today's target", "Today's achieved", "Today's pending", "Achievement", "Working days left", "Next day target", "Base target / day", "Orders placed", "Placed value", "Delivered orders", "Delivered today", "Returns", "Cancelled", "RTO"]) {
+      await expect(panel(page).getByRole("button", { name: new RegExp(`^${label.replace(/[()/]/g, "\\$&")}:`) })).toBeVisible();
     }
+  });
+
+  test("the lead sheet date filter drives Order activity, and clearing it goes back to this month in place", async ({ page }) => {
+    await page.goto("/admin/crm/leads?from=2026-11-01&to=2026-11-30");
+    const activity = panel(page).getByRole("region", { name: "Order activity" });
+    await expect(activity).toContainText("November 2026");
+    await expect(activity).toContainText("lead sheet date filter");
+    // the panel must update in place, not be thrown away and rebuilt
+    await page.waitForLoadState("networkidle");
+    await panel(page).evaluate((el) => (el.dataset.e2eMark = "kept"));
+    await panel(page).getByRole("button", { name: "Clear the date filter" }).click();
+    await expect(page).not.toHaveURL(/[?&](from|to)=/);
+    await expect(activity).toContainText("default (no date filter)");
+    await expect(panel(page).getByRole("button", { name: "Clear the date filter" })).toHaveCount(0);
+    await expect(panel(page)).toHaveAttribute("data-e2e-mark", "kept");
+    await expect(panel(page).getByText("Updating…")).toHaveCount(0);
+  });
+
+  test("the Assigned to filter switches the agent (managers) and clears back", async ({ page }) => {
+    const picker = panel(page).getByRole("combobox", { name: "Show the targets of agent" });
+    test.skip(!(await picker.count()), "this login sees only its own targets");
+    const label = await picker.locator("option").nth(1).textContent().catch(() => null);
+    test.skip(!label, "only one target agent");
+    const name = label.split(" · ")[0].trim();
+    await page.goto(`/admin/crm/leads?assignedTo=${encodeURIComponent(name)}`);
+    await expect(panel(page).getByRole("heading", { level: 2 })).toContainText(name);
+    await expect(panel(page).getByText(`Assigned to ${name}`)).toBeVisible();
+    await panel(page).getByRole("button", { name: "Clear the Assigned to filter" }).click();
+    await expect(page).not.toHaveURL(/assignedTo=/);
+    await expect(panel(page).getByRole("button", { name: "Clear the Assigned to filter" })).toHaveCount(0);
+    // a person without a sales target is named, not silently swapped
+    await page.goto("/admin/crm/leads?assignedTo=Nobody%20With%20A%20Target");
+    await expect(panel(page).getByText("has no sales target")).toBeVisible();
   });
 
   test("a card opens its details over the sheet without changing page", async ({ page }) => {

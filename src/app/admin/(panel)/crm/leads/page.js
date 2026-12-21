@@ -7,16 +7,20 @@ import { CrmActivityFeed } from "@/components/admin/crm/crm-activity-feed";
 import { CreateOrderButton } from "@/components/admin/orders/create-order-dialog";
 import { checkPermission } from "@/lib/auth/session";
 import { salesTargetSummary } from "@/lib/services/admin/sales-targets";
+import { targetFiltersOf } from "@/components/admin/crm/sales-target/target-filters";
 
 export const metadata = { title: "CRM Lead Sheet" };
 
 export default async function CrmLeadsPage({ searchParams }) {
   const params = await searchParams;
   const { user, allowed } = await checkPermission("crm.leads");
+  // the sales panel follows the sheet's filters: date range (Order activity section) and "Assigned to" (managers).
+  // It is not remounted when they change: it keeps its figures on screen, shows "Updating…" and takes the new ones.
+  const targetFilters = targetFiltersOf((k) => params[k]);
   // sales target cards stream in on their own: the list never waits for them. A failed load is shown as an
   // error in the panel, never as zero figures.
   const targetPromise = allowed
-    ? salesTargetSummary(user).then(
+    ? salesTargetSummary(user, targetFilters).then(
         (data) => ({ ok: true, data }),
         (error) => ({ ok: false, status: error?.status, message: error?.status === 404 && !error?.code ? "The API does not have sales targets yet. Restart the backend after running its migration." : error?.message || "Could not load the sales targets." }),
       )
@@ -38,7 +42,7 @@ export default async function CrmLeadsPage({ searchParams }) {
     <ResourcePage resourceKey="crm.leads" pathname="/admin/crm/leads" searchParams={params} aside={aside} actions={canOrder ? <CreateOrderButton /> : null}>
       <AisensyAutoSync canSync={canSync} />
       <Suspense fallback={null}>
-        <TargetBar promise={targetPromise} canSync={canSync} />
+        <TargetBar promise={targetPromise} canSync={canSync} filters={targetFilters} />
       </Suspense>
       {/* clicking a lead opens its customer profile in a modal over the sheet (?profile=<id>) */}
       <LeadProfileLauncher />
@@ -46,6 +50,6 @@ export default async function CrmLeadsPage({ searchParams }) {
   );
 }
 
-async function TargetBar({ promise, canSync }) {
-  return <SalesTargetPanel initial={await promise} canSync={canSync} />;
+async function TargetBar({ promise, canSync, filters }) {
+  return <SalesTargetPanel initial={await promise} canSync={canSync} filters={filters} />;
 }

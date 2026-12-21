@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
-import { ChevronDown, RefreshCw, Settings2 } from "lucide-react";
+import { ChevronDown, Filter, RefreshCw, Settings2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/form";
@@ -13,6 +13,8 @@ import { SyncAisensyButton } from "@/components/admin/crm/lead-sheet-bar";
 import { TargetDetailModal } from "./target-detail-modal";
 import { TargetConfigDialog } from "./target-config-dialog";
 import { STATUS_PROGRESS_TONE, TONE_BORDER, dayLabel, monthLabel, rupees } from "./target-format";
+import { useQueryState } from "@/components/data-table/use-query-state";
+import { targetFilterKey, targetFiltersOf } from "./target-filters";
 
 /*
  * CRM Lead Sheet > sales targets (CRM_Lead_Sheet_Sales_Target_Implementation.pdf). Compact KPI cards above the
@@ -31,9 +33,11 @@ function readCollapsed() {
   }
 }
 
-export function SalesTargetPanel({ initial, canSync = false }) {
+export function SalesTargetPanel({ initial, canSync = false, filters = {} }) {
   const [result, setResult] = useState(initial);
   const [agentId, setAgentId] = useState(initial?.ok ? initial.data?.agent?.id ?? "" : "");
+  // an agent chosen in the panel's own picker: kept when the sheet's date filter changes; a new "Assigned to" wins
+  const [pickedId, setPickedId] = useState("");
   const [loading, setLoading] = useState(false);
   const [refreshError, setRefreshError] = useState("");
   const [collapsed, setCollapsed] = useState(false);
@@ -55,9 +59,38 @@ export function SalesTargetPanel({ initial, canSync = false }) {
     });
   };
 
+  const { from = "", to = "", agentName = "" } = filters;
+  const filterKey = targetFilterKey(filters);
+
+  // The sheet's filters live in the URL. A change re-renders the page on the server, which sends new figures
+  // (initial) for the new filters; the panel stays on screen meanwhile and takes them when they arrive.
+  const [seen, setSeen] = useState({ initial, filterKey });
+  if (initial !== seen.initial) {
+    const filtersChanged = filterKey !== seen.filterKey;
+    setSeen({ initial, filterKey });
+    const sheetAgentWins = filtersChanged && Boolean(agentName);
+    if (sheetAgentWins || !pickedId) {
+      if (sheetAgentWins) setPickedId("");
+      if (initial?.ok) {
+        setResult(initial);
+        setAgentId(initial.data?.agent?.id ?? "");
+        setRefreshError("");
+      } else if (initial) {
+        setResult((prev) => (prev?.ok ? prev : initial));
+        setRefreshError(initial.message || "Could not refresh the targets.");
+      }
+    }
+  }
+
+  // what the URL asks for right now (a filter click shows here at once, before the server answers)
+  const { get, setParams } = useQueryState();
+  const asked = targetFilterKey(targetFiltersOf(get));
+  const clearDate = () => setParams({ range: "", from: "", to: "" });
+  const clearAgent = () => setParams({ assignedTo: "" });
+
   const load = useCallback(async (id) => {
     setLoading(true);
-    const next = await salesTargetSummaryAction(id);
+    const next = await salesTargetSummaryAction(id, { from, to, agentName });
     setLoading(false);
     if (next.ok) {
       setResult(next);
@@ -67,7 +100,14 @@ export function SalesTargetPanel({ initial, canSync = false }) {
       setResult((prev) => (prev?.ok ? prev : next));
       setRefreshError(next.message || "Could not refresh the targets.");
     }
-  }, []);
+  }, [from, to, agentName]);
+
+  // an agent picked in the panel follows the new date filter too (the server answered for the default agent)
+  useEffect(() => {
+    if (pickedId) load(pickedId); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [filterKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const updating = loading || asked !== filterKey;
 
   // live figures: reload every 2 minutes while the tab is visible
   useEffect(() => {
@@ -95,13 +135,17 @@ export function SalesTargetPanel({ initial, canSync = false }) {
   const pickAgent = (event) => {
     const id = event.target.value;
     setAgentId(id);
+    setPickedId(id);
     load(id);
   };
+  // the sheet's "Assigned to" as the server last read it (a panel-picked agent is loaded without it)
+  const af = initial?.ok ? initial.data?.agentFilter ?? null : null;
+  const dateFiltered = Boolean(from || to);
 
   const open = (type, scope = "month") => setView({ type, scope });
 
   return (
-    <section className="mb-4 min-w-0 rounded-xl border border-line bg-surface shadow-sm" aria-label="Sales targets">
+    <section className="mb-4 min-w-0 rounded-xl border border-line bg-surface shadow-sm" aria-label="Sales targets" aria-busy={updating}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface-muted px-3 py-2.5 sm:px-4">
         <div className="min-w-0 flex-1 basis-56">
           <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
@@ -119,6 +163,15 @@ export function SalesTargetPanel({ initial, canSync = false }) {
               {t.lastSyncedAt ? ` · updated ${new Date(t.lastSyncedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : ""}
             </p>
           )}
+          <FilterChips
+            agentFilter={af}
+            agentShown={t.agent?.name}
+            pickedOther={Boolean(pickedId)}
+            dateLabel={dateFiltered && t.activity ? smartRange(t.activity.from, t.activity.to, t.today) : ""}
+            updating={updating}
+            onClearAgent={clearAgent}
+            onClearDate={clearDate}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
           {agents.length > 0 && (
@@ -161,29 +214,48 @@ export function SalesTargetPanel({ initial, canSync = false }) {
           {refreshError && <p className="px-3 pt-2 text-xs text-warning-ink sm:px-4" role="status">Showing the last figures: {refreshError}</p>}
           {t.syncError && <p className="px-3 pt-2 text-xs text-warning-ink sm:px-4" role="status">Orders could not be synced just now; figures may be a few minutes old.</p>}
           {!collapsed && (
-            <div id={bodyId} className="grid grid-cols-2 gap-2 p-3 max-[360px]:grid-cols-1 sm:grid-cols-3 sm:px-4 lg:grid-cols-5">
-              <KpiCard label="Monthly target" value={rupees(t.monthlyTarget)} note={`${rupees(t.baseDaily)} × ${t.workingDays} days`} tone="brand" onClick={() => open("adjustments")} />
-              <KpiCard label="Sales (orders placed)" value={rupees(t.deliveredMonth)} note={t.salesBySource?.bulk ? `Manual ${rupees(t.salesBySource.manual)} · Bulk ${rupees(t.salesBySource.bulk)}` : "Manual orders, net of cancellations & refunds"} tone="success" onClick={() => open("orders")} />
-              <KpiCard label="Orders placed" value={t.deliveredOrders} note="This month" tone="success" onClick={() => open("orders")} />
-              <KpiCard label="Monthly pending" value={rupees(t.monthlyPending)} note={t.monthlyPending > 0 ? "Still to sell" : "Target met"} tone={t.monthlyPending > 0 ? "danger" : "success"} onClick={() => open("daily")} />
-              <KpiCard label="Achievement" value={`${t.achievementPct}%`} note={t.status.label} tone={t.status.tone} onClick={() => open("daily")} />
-              <KpiCard
-                label="Today's target"
-                value={t.isWorkingDay ? rupees(t.todayTarget) : "Day off"}
-                note={t.isWorkingDay ? (t.todayCarry > 0 ? `${rupees(t.todayRemainingBefore)} ÷ ${t.todayDaysLeft} days` : "Base target") : t.nextDay ? `Next: ${dayLabel(t.nextDay.date)}` : "No working days left"}
-                tone="brand"
-                onClick={() => open("daily")}
-              />
-              <KpiCard label="Today's sales" value={rupees(t.todayDelivered)} note={`${t.todayOrders} order${t.todayOrders === 1 ? "" : "s"}`} tone={t.isWorkingDay && t.todayDelivered >= t.todayTarget ? "success" : t.todayDelivered > 0 ? "warning" : "neutral"} onClick={() => open("orders", "today")} />
-              <KpiCard label="Today's pending" value={rupees(t.todayPending)} note={t.todayPending > 0 ? "Shared over later days if missed" : t.isWorkingDay ? "Today's target met" : "Not a working day"} tone={t.todayPending > 0 ? "danger" : "success"} onClick={() => open("daily")} />
-              <KpiCard label="Working days left" value={t.workingDaysLeft} note={`of ${t.workingDays} this month`} tone="neutral" onClick={() => open("daily")} />
-              <KpiCard
-                label="Next day target"
-                value={t.nextDay ? rupees(t.nextDay.target) : "—"}
-                note={t.nextDay ? `${dayLabel(t.nextDay.date)}${t.nextDay.carry > 0 ? ` · +${rupees(t.nextDay.carry)} carried` : ""}` : "Month ends today"}
-                tone={t.nextDay?.carry > 0 ? "warning" : "neutral"}
-                onClick={() => open("daily")}
-              />
+            <div id={bodyId} className={cn("space-y-3 p-3 transition-opacity sm:px-4", updating && "opacity-60")}>
+              {/* main: the spec's layout (3 x 3), month and today */}
+              <section aria-label="Sales target" className="grid grid-cols-2 gap-2 max-[360px]:grid-cols-1 sm:grid-cols-3">
+                <KpiCard label="Monthly target" value={rupees(t.monthlyTarget)} note={`${rupees(t.baseDaily)} × ${t.workingDays} days`} tone="brand" onClick={() => open("adjustments")} />
+                <KpiCard
+                  label="Sales (orders placed)"
+                  value={rupees(t.deliveredMonth)}
+                  note={t.salesBySource?.bulk ? `Manual ${rupees(t.salesBySource.manual)} · Bulk ${rupees(t.salesBySource.bulk)}` : "This month, net of cancellations & refunds"}
+                  tone="success"
+                  onClick={() => open("orders")}
+                />
+                <KpiCard label="Monthly pending" value={rupees(t.monthlyPending)} note={t.monthlyPending > 0 ? "Still to sell this month" : "Target met"} tone={t.monthlyPending > 0 ? "danger" : "success"} onClick={() => open("daily")} />
+                <KpiCard
+                  label="Today's target"
+                  value={t.isWorkingDay ? rupees(t.todayTarget) : "Day off"}
+                  note={t.isWorkingDay ? (t.todayCarry > 0 ? `Base ${rupees(t.todayBase)} + ${rupees(t.todayCarry)} carried` : `Base target ${rupees(t.todayBase || t.baseDaily)}`) : t.nextDay ? `Next: ${dayLabel(t.nextDay.date)}` : "No working days left"}
+                  tone="brand"
+                  onClick={() => open("daily")}
+                />
+                <KpiCard
+                  label="Today's achieved"
+                  value={rupees(t.todayDelivered)}
+                  note={`${t.todayOrders} order${t.todayOrders === 1 ? "" : "s"} placed today`}
+                  tone={t.isWorkingDay && t.todayDelivered >= t.todayTarget ? "success" : t.todayDelivered > 0 ? "warning" : "neutral"}
+                  onClick={() => open("orders", "today")}
+                />
+                <KpiCard label="Today's pending" value={rupees(t.todayPending)} note={t.todayPending > 0 ? "Shared over later days if missed" : t.isWorkingDay ? "Today's target met" : "Not a working day"} tone={t.todayPending > 0 ? "danger" : "success"} onClick={() => open("daily")} />
+                <KpiCard label="Achievement" value={`${t.achievementPct}%`} note={`${t.status.label} · of the monthly target`} tone={t.status.tone} onClick={() => open("daily")} />
+                <KpiCard label="Working days left" value={t.workingDaysLeft} note={`of ${t.workingDays} this month`} tone="neutral" onClick={() => open("daily")} />
+                <KpiCard
+                  label="Next day target"
+                  value={t.nextDay ? rupees(t.nextDay.target) : "—"}
+                  note={
+                    t.nextDay
+                      ? `${dayLabel(t.nextDay.date)} · ${t.nextDay.carry > 0 ? `+${rupees(t.nextDay.carry)} shortfall shared` : "base target (ahead or on track)"}`
+                      : "Month ends today"
+                  }
+                  tone={t.nextDay?.carry > 0 ? "warning" : "neutral"}
+                  onClick={() => open("daily")}
+                />
+              </section>
+              <OrderActivity t={t} onOpen={open} onClearDate={dateFiltered ? clearDate : null} />
             </div>
           )}
         </>
@@ -204,19 +276,138 @@ export function SalesTargetPanel({ initial, canSync = false }) {
   );
 }
 
-function KpiCard({ label, value, note, tone = "neutral", onClick }) {
+/** Range label of the Order activity section: the sheet's date filter, else this month so far. */
+const shiftDay = (ymd, n) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 86400e3).toISOString().slice(0, 10);
+const lastOfMonth = (ymd) => {
+  const [y, m] = ymd.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+};
+
+/** A date range in words: "Today", "Yesterday", "Last 7 days", "November 2026", "This month so far", else the days. */
+function smartRange(from, to, today) {
+  if (!from || !to) return "";
+  if (from === to) return from === today ? "Today" : from === shiftDay(today, -1) ? "Yesterday" : dayLabel(from);
+  if (to === today && from === shiftDay(today, -6)) return "Last 7 days";
+  if (to === today && from === shiftDay(today, -29)) return "Last 30 days";
+  if (from.endsWith("-01") && from.slice(0, 7) === to.slice(0, 7)) {
+    if (to === lastOfMonth(from)) return monthLabel(from.slice(0, 7));
+    if (to === today) return "This month so far";
+  }
+  return `${dayLabel(from)} – ${dayLabel(to)}`;
+}
+
+/**
+ * The lead sheet filters the panel is following, each with its own ×. Shows at once while new figures load.
+ * agentFilter: { name, matched } from the API; unmatched = that person has no sales target (default agent shown).
+ */
+function FilterChips({ agentFilter, agentShown, pickedOther, dateLabel, updating, onClearAgent, onClearDate }) {
+  if (!agentFilter && !dateLabel && !updating) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs" role="status">
+      {(agentFilter || dateLabel) && (
+        <span className="inline-flex items-center gap-1 text-ink-muted">
+          <Filter className="size-3" aria-hidden /> Lead sheet filter:
+        </span>
+      )}
+      {agentFilter && (
+        <Chip onClear={onClearAgent} clearLabel="Clear the Assigned to filter" tone={agentFilter.matched ? "brand" : "warning"}>
+          {agentFilter.matched ? (
+            <>
+              Assigned to <span data-pii>{agentFilter.name}</span>
+              {pickedOther && agentShown && agentShown !== agentFilter.name ? <> · panel showing <span data-pii>{agentShown}</span></> : null}
+            </>
+          ) : (
+            <>
+              <span data-pii>{agentFilter.name}</span> has no sales target{agentShown ? <> · showing <span data-pii>{agentShown}</span></> : null}
+            </>
+          )}
+        </Chip>
+      )}
+      {dateLabel && (
+        <Chip onClear={onClearDate} clearLabel="Clear the date filter" tone="brand">
+          Order activity: {dateLabel}
+        </Chip>
+      )}
+      {updating && <span className="text-ink-muted">Updating…</span>}
+    </div>
+  );
+}
+
+function Chip({ children, onClear, clearLabel, tone }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex max-w-full items-center gap-1 rounded-full border py-0.5 pr-0.5 pl-2",
+        tone === "warning" ? "border-warning-ink/30 bg-warning-bg text-warning-ink" : "border-brand-600/30 bg-brand-50 text-brand-700",
+      )}
+    >
+      <span className="truncate">{children}</span>
+      <button type="button" onClick={onClear} aria-label={clearLabel} className="rounded-full p-0.5 hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none">
+        <X className="size-3" aria-hidden />
+      </button>
+    </span>
+  );
+}
+
+const count = (n) => (n == null ? "—" : String(n));
+
+/**
+ * Second section: what happened to the orders the agent placed, over the lead sheet's date filter (else this month).
+ * "—" means the figure could not be read, never a made-up 0.
+ */
+function OrderActivity({ t, onOpen, onClearDate }) {
+  const a = t.activity;
+  if (!a) return null;
+  const label = smartRange(a.from, a.to, t.today);
+  return (
+    <section aria-label="Order activity" className="rounded-lg border border-line bg-surface-muted/50 p-2">
+      <h3 className="flex flex-wrap items-baseline gap-x-2 px-1 pb-2 text-xs font-semibold text-ink">
+        Order activity
+        <span className="font-normal text-ink-muted">
+          {label}
+          {onClearDate ? " · lead sheet date filter" : " · default (no date filter)"}
+        </span>
+        {onClearDate && (
+          <button type="button" onClick={onClearDate} className="ml-auto inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-brand-700 hover:bg-brand-50">
+            <X className="size-3" aria-hidden /> Show this month
+          </button>
+        )}
+      </h3>
+      <div className="grid grid-cols-2 gap-2 max-[360px]:grid-cols-1 sm:grid-cols-4 lg:grid-cols-8">
+        <KpiCard compact label="Base target / day" value={rupees(t.baseDaily)} note={t.targetSource === "OVERRIDE" ? "Set for this agent" : t.agent.roleLabel} tone="brand" onClick={() => onOpen("adjustments")} />
+        <KpiCard compact label="Orders placed" value={count(a.placed)} note="Manual + bulk" tone="success" onClick={() => onOpen("orders")} />
+        <KpiCard
+          compact
+          label="Placed value"
+          value={a.sales == null ? "—" : rupees(a.sales)}
+          note={a.salesBySource?.bulk ? `Bulk ${rupees(a.salesBySource.bulk)}` : "Grand totals, net"}
+          tone="success"
+          onClick={() => onOpen("orders")}
+        />
+        <KpiCard compact label="Delivered orders" value={count(a.delivered)} note="Delivered in the range" tone="success" onClick={() => onOpen("orders")} />
+        <KpiCard compact label="Delivered today" value={count(a.deliveredToday)} note="Orders delivered today" tone="success" onClick={() => onOpen("orders", "today")} />
+        <KpiCard compact label="Returns" value={count(a.returns)} note="Return requests" tone={a.returns > 0 ? "warning" : "neutral"} onClick={() => onOpen("orders")} />
+        <KpiCard compact label="Cancelled" value={count(a.cancelled)} note="Cancelled / rejected" tone={a.cancelled > 0 ? "danger" : "neutral"} onClick={() => onOpen("orders")} />
+        <KpiCard compact label="RTO" value={count(a.rto)} note="Returned to origin" tone={a.rto > 0 ? "danger" : "neutral"} onClick={() => onOpen("orders")} />
+      </div>
+    </section>
+  );
+}
+
+function KpiCard({ label, value, note, tone = "neutral", onClick, compact = false }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={`${label}: ${value}. Open details`}
       className={cn(
-        "flex min-w-0 flex-col rounded-lg border border-l-4 border-line bg-surface px-3 py-2 text-left transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none",
+        "flex min-w-0 flex-col rounded-lg border border-l-4 border-line bg-surface text-left transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none",
+        compact ? "px-2.5 py-1.5" : "px-3 py-2",
         TONE_BORDER[tone],
       )}
     >
       <span className="truncate text-micro font-semibold tracking-wide text-ink-muted uppercase">{label}</span>
-      <span className="mt-0.5 truncate text-lg font-semibold text-ink tabular-nums">{value}</span>
+      <span className={cn("mt-0.5 truncate font-semibold text-ink tabular-nums", compact ? "text-base" : "text-lg")}>{value}</span>
       {note && <span className="mt-0.5 truncate text-micro text-ink-muted">{note}</span>}
     </button>
   );

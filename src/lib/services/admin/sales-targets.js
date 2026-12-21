@@ -7,9 +7,15 @@ import { api } from "@/lib/api";
  * the API (agents: own figures only).
  */
 
-/** KPI cards for one agent (agentId empty = the signed-in user, or the first agent for managers). */
-export async function salesTargetSummary(user, { agentId } = {}) {
-  const { data } = await api("admin/crm/sales-targets/summary", { token: user.token, query: { agentId: agentId || undefined } });
+/**
+ * KPI cards for one agent (agentId empty = the signed-in user, or the first agent for managers). The lead sheet's
+ * filters: agentName ("Assigned to", managers only) picks the agent, from / to set the Order activity range.
+ */
+export async function salesTargetSummary(user, { agentId, agentName, from, to } = {}) {
+  const { data } = await api("admin/crm/sales-targets/summary", {
+    token: user.token,
+    query: { agentId: agentId || undefined, agentName: agentName || undefined, from: from || undefined, to: to || undefined },
+  });
   return data;
 }
 

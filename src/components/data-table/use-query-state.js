@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, useTransition } from "react";
 import { startRouteProgress } from "@/components/admin/shell/route-progress";
+import { writeGlobalDate } from "@/lib/global-date";
 
 /**
  * Inside <ShallowQuery value>, setParams only rewrites the browser URL (history.replaceState, which
@@ -59,6 +60,9 @@ export function useQueryState() {
       if (resetPage && !("page" in updates)) params.delete("page");
       const qs = params.toString();
       if (qs === current) return;
+      // clearing the page's dates clears the remembered global date too, so it is not put straight back
+      const cur = new URLSearchParams(current);
+      if ((cur.has("from") || cur.has("to")) && !params.has("from") && !params.has("to")) writeGlobalDate(null);
       if (shallow) {
         // null state: Next skips syncing useSearchParams when the state already holds its own router data
         window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname);
