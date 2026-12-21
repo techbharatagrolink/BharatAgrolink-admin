@@ -127,18 +127,18 @@ function Table({ children }) {
 
 function OrdersView({ data: raw }) {
   const data = { ...raw, lines: raw?.lines ?? [], totals: raw?.totals ?? { orders: 0, eligible: 0, adjustments: 0, net: 0 } };
-  if (!data.lines.length) return <EmptyState title="No delivered orders" description={data.scope === "today" ? "Nothing delivered today yet." : "No delivered orders this month yet."} className="py-8" />;
+  if (!data.lines.length) return <EmptyState title="No orders placed" description={data.scope === "today" ? "No orders placed today yet." : "No orders placed this month yet."} className="py-8" />;
   return (
     <div className="space-y-2">
       <p className="text-xs text-ink-muted">
-        Delivered lines of orders this agent created in the admin panel (Create Manual Order), plus their B2B orders, by delivery date. Cancelled, RTO and undelivered orders never count; refunds are taken off.
+        Orders this agent placed in the admin panel (Create Manual Order), plus their B2B orders, counted on the order date. If an order is later cancelled, rejected or RTO, or refunded, that amount is taken off on the same date.
       </p>
       <Table>
         <thead className="bg-surface-muted">
           <tr>
             <th className={th}>Order</th>
             <th className={th}>Product</th>
-            <th className={th}>Delivered</th>
+            <th className={th}>Order date</th>
             <th className={cn(th, "text-right")}>Eligible</th>
             <th className={cn(th, "text-right")}>Adjustments</th>
             <th className={cn(th, "text-right")}>Net</th>
@@ -151,12 +151,12 @@ function OrdersView({ data: raw }) {
                 <span className="font-medium text-ink">{l.orderId}</span> {l.source === "B2B" && <Badge tone="info">B2B</Badge>}
               </td>
               <td className={cn(td, "max-w-56 truncate whitespace-normal")}>{l.product || "—"}{l.qty ? ` × ${l.qty}` : ""}</td>
-              <td className={td}>{dayLabel(l.deliveredOn)}</td>
+              <td className={td}>{dayLabel(l.placedOn)}</td>
               <td className={cn(td, "text-right")}>{rupees(l.eligible)}</td>
               <td className={cn(td, "text-right", l.adjustments < 0 && "text-danger-ink")}>
                 {l.adjustments ? rupees(l.adjustments) : "—"}
-                {l.events.some((e) => e.type !== "DELIVERY") && (
-                  <span className="block text-micro text-ink-muted">{l.events.filter((e) => e.type !== "DELIVERY").map((e) => (e.type === "RETURN" ? "Refund" : "RTO / cancelled")).join(", ")}</span>
+                {l.events.some((e) => !["ORDER", "DELIVERY"].includes(e.type)) && (
+                  <span className="block text-micro text-ink-muted">{l.events.filter((e) => !["ORDER", "DELIVERY"].includes(e.type)).map((e) => (e.type === "RETURN" ? "Refund" : "RTO / cancelled")).join(", ")}</span>
                 )}
               </td>
               <td className={cn(td, "text-right font-semibold text-ink")}>{rupees(l.net)}</td>
@@ -199,12 +199,12 @@ function DailyView({ data: raw, summary }) {
           <p>
             <span className="block text-micro text-ink-muted uppercase">Month result</span>
             <Badge tone={data.outcome === "ACHIEVED" ? "success" : "danger"}>{data.outcome === "ACHIEVED" ? "Achieved" : "Not achieved"}</Badge>{" "}
-            {rupees(data.finalDelivered)} delivered{data.shortfall > 0 ? `, shortfall ${rupees(data.shortfall)}` : ""}
+            {rupees(data.finalDelivered)} sold{data.shortfall > 0 ? `, shortfall ${rupees(data.shortfall)}` : ""}
           </p>
         ) : isCurrent && summary.isWorkingDay ? (
           <p className="sm:col-span-2">
             <span className="block text-micro text-ink-muted uppercase">How today&apos;s target is worked out</span>
-            ({rupees(summary.monthlyTarget)} − {rupees(summary.todayDeliveredBefore)} delivered before today) ÷ {summary.todayDaysLeft} working day{summary.todayDaysLeft === 1 ? "" : "s"} left
+            ({rupees(summary.monthlyTarget)} − {rupees(summary.todayDeliveredBefore)} sold before today) ÷ {summary.todayDaysLeft} working day{summary.todayDaysLeft === 1 ? "" : "s"} left
             {" "}= {rupees(summary.todayRemainingBefore)} ÷ {summary.todayDaysLeft}
             {summary.todayCarry > 0 ? " " : `, below the ${rupees(summary.todayBase)} base, so the base applies `}= <strong>{rupees(summary.todayTarget)}</strong>
           </p>
@@ -260,7 +260,7 @@ function DailyView({ data: raw, summary }) {
       )}
       {data.offDaySales?.length > 0 && (
         <p className="text-xs text-ink-muted">
-          Also delivered on days off (counted toward the month): {data.offDaySales.map((s) => `${dayLabel(s.date)} ${rupees(s.amount)}`).join(", ")}
+          Also sold on days off (counted toward the month): {data.offDaySales.map((s) => `${dayLabel(s.date)} ${rupees(s.amount)}`).join(", ")}
         </p>
       )}
     </div>
@@ -303,7 +303,7 @@ function AdjustmentsView({ data: raw }) {
                 <th className={cn(th, "text-right")}>Daily base</th>
                 <th className={cn(th, "text-right")}>Days</th>
                 <th className={cn(th, "text-right")}>Target</th>
-                <th className={cn(th, "text-right")}>Delivered</th>
+                <th className={cn(th, "text-right")}>Sales</th>
                 <th className={cn(th, "text-right")}>Shortfall</th>
                 <th className={th}>Result</th>
               </tr>

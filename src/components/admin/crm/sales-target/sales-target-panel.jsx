@@ -163,9 +163,9 @@ export function SalesTargetPanel({ initial, canSync = false }) {
           {!collapsed && (
             <div id={bodyId} className="grid grid-cols-2 gap-2 p-3 max-[360px]:grid-cols-1 sm:grid-cols-3 sm:px-4 lg:grid-cols-5">
               <KpiCard label="Monthly target" value={rupees(t.monthlyTarget)} note={`${rupees(t.baseDaily)} × ${t.workingDays} days`} tone="brand" onClick={() => open("adjustments")} />
-              <KpiCard label="Delivered sales" value={rupees(t.deliveredMonth)} note="Net of returns" tone="success" onClick={() => open("orders")} />
-              <KpiCard label="Delivered orders" value={t.deliveredOrders} note="This month" tone="success" onClick={() => open("orders")} />
-              <KpiCard label="Monthly pending" value={rupees(t.monthlyPending)} note={t.monthlyPending > 0 ? "Still to deliver" : "Target met"} tone={t.monthlyPending > 0 ? "danger" : "success"} onClick={() => open("daily")} />
+              <KpiCard label="Sales (orders placed)" value={rupees(t.deliveredMonth)} note="Net of cancellations & refunds" tone="success" onClick={() => open("orders")} />
+              <KpiCard label="Orders placed" value={t.deliveredOrders} note="This month" tone="success" onClick={() => open("orders")} />
+              <KpiCard label="Monthly pending" value={rupees(t.monthlyPending)} note={t.monthlyPending > 0 ? "Still to sell" : "Target met"} tone={t.monthlyPending > 0 ? "danger" : "success"} onClick={() => open("daily")} />
               <KpiCard label="Achievement" value={`${t.achievementPct}%`} note={t.status.label} tone={t.status.tone} onClick={() => open("daily")} />
               <KpiCard
                 label="Today's target"
@@ -174,7 +174,7 @@ export function SalesTargetPanel({ initial, canSync = false }) {
                 tone="brand"
                 onClick={() => open("daily")}
               />
-              <KpiCard label="Today's delivered" value={rupees(t.todayDelivered)} note={`${t.todayOrders} order${t.todayOrders === 1 ? "" : "s"}`} tone={t.isWorkingDay && t.todayDelivered >= t.todayTarget ? "success" : t.todayDelivered > 0 ? "warning" : "neutral"} onClick={() => open("orders", "today")} />
+              <KpiCard label="Today's sales" value={rupees(t.todayDelivered)} note={`${t.todayOrders} order${t.todayOrders === 1 ? "" : "s"}`} tone={t.isWorkingDay && t.todayDelivered >= t.todayTarget ? "success" : t.todayDelivered > 0 ? "warning" : "neutral"} onClick={() => open("orders", "today")} />
               <KpiCard label="Today's pending" value={rupees(t.todayPending)} note={t.todayPending > 0 ? "Shared over later days if missed" : t.isWorkingDay ? "Today's target met" : "Not a working day"} tone={t.todayPending > 0 ? "danger" : "success"} onClick={() => open("daily")} />
               <KpiCard label="Working days left" value={t.workingDaysLeft} note={`of ${t.workingDays} this month`} tone="neutral" onClick={() => open("daily")} />
               <KpiCard
