@@ -131,7 +131,7 @@ function OrdersView({ data: raw }) {
   return (
     <div className="space-y-2">
       <p className="text-xs text-ink-muted">
-        Orders this agent placed in the admin panel (Create Manual Order), plus their B2B orders, counted on the order date. If an order is later cancelled, rejected or RTO, or refunded, that amount is taken off on the same date.
+        Orders this agent placed in the admin panel (Create Manual Order), plus their B2B orders, counted at the order&apos;s grand total (after prepaid / partial discount, coupon, shipping, handling and wallet) on the order date; an order with several products shows each product&apos;s share. If an order is later cancelled, rejected or RTO, or refunded, that amount is taken off on the same date.
       </p>
       <Table>
         <thead className="bg-surface-muted">
