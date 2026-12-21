@@ -44,7 +44,7 @@ const stateOptions = (states) => states.map((s) => ({ value: s.code, label: `[${
 
 function useSave(kind, id, after) {
   const router = useRouter();
-  const notify = useToast();
+  const { notify } = useToast();
   const [pending, start] = useTransition();
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
@@ -447,7 +447,7 @@ export function PaymentForm({ meta, vendors, bills, vendorId: initialVendor }) {
 export function VoidButton({ kind, id, label = "Void", disabledReason }) {
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
-  const notify = useToast();
+  const { notify } = useToast();
   const router = useRouter();
   if (disabledReason) return <Button variant="secondary" size="sm" disabled title={disabledReason}>{label}</Button>;
   return (

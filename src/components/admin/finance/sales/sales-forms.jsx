@@ -19,7 +19,7 @@ function Err({ errors, name }) {
 /** Offline ad invoice (or credit note): customer, amount before GST, GST rate; IGST or CGST+SGST from the customer's state. */
 export function AdInvoiceForm({ customers, states, docType = "invoice", base }) {
   const router = useRouter();
-  const notify = useToast();
+  const { notify } = useToast();
   const [pending, start] = useTransition();
   const [errors, setErrors] = useState({});
   const [v, setV] = useState({ customerId: "", customerName: "", placeOfSupply: "", date: today(), taxable: "", gstRate: "18", description: "Banner advertisement", refDocNo: "", notes: "" });
@@ -88,7 +88,7 @@ const DEPOSITS = [
 /** Money received against an ad invoice. Give the UTR / UPI ref: the bank line then matches this receipt by itself. */
 export function ReceiptForm({ invoices, docId }) {
   const router = useRouter();
-  const notify = useToast();
+  const { notify } = useToast();
   const [pending, start] = useTransition();
   const [errors, setErrors] = useState({});
   const first = invoices.find((i) => String(i.id) === String(docId ?? ""));
@@ -129,7 +129,7 @@ export function ReceiptForm({ invoices, docId }) {
 
 export function VoidSalesButton({ kind, id, label = "Void" }) {
   const router = useRouter();
-  const notify = useToast();
+  const { notify } = useToast();
   const [pending, start] = useTransition();
   const [sure, setSure] = useState(false);
   if (!sure) return <Button size="sm" variant="secondary" onClick={() => setSure(true)}>{label}</Button>;
@@ -149,7 +149,7 @@ export function VoidSalesButton({ kind, id, label = "Void" }) {
 
 export function RunSalesButton() {
   const router = useRouter();
-  const notify = useToast();
+  const { notify } = useToast();
   const [pending, start] = useTransition();
   return (
     <Button variant="secondary" loading={pending} onClick={() => start(async () => {

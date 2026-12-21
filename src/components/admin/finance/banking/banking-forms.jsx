@@ -13,7 +13,7 @@ import { runBankingAction, saveBankRuleAction, uploadStatementAction } from "@/l
 /** Statement upload for one bank account. */
 export function UploadStatement({ accounts, accountCode }) {
   const router = useRouter();
-  const notify = useToast();
+  const { notify } = useToast();
   const [pending, start] = useTransition();
   const [result, setResult] = useState(null);
   const submit = (e) => {
@@ -50,7 +50,7 @@ export function UploadStatement({ accounts, accountCode }) {
 /** Runs the money rules (payouts, refunds, settlements, wallet charges) and the matcher now. */
 export function RunBankingButton() {
   const router = useRouter();
-  const notify = useToast();
+  const { notify } = useToast();
   const [pending, start] = useTransition();
   return (
     <Button variant="secondary" loading={pending} onClick={() => start(async () => {
@@ -68,7 +68,7 @@ const DIRS = [{ value: "debit", label: "Money out" }, { value: "credit", label: 
 /** New rule: words in the narration -> account. */
 export function RuleForm({ accounts }) {
   const router = useRouter();
-  const notify = useToast();
+  const { notify } = useToast();
   const [pending, start] = useTransition();
   const [v, setV] = useState({ name: "", direction: "debit", pattern: "", accountCode: "", gstRate: "0", priority: "100" });
   const set = (k) => (e) => setV((s) => ({ ...s, [k]: e.target.value }));
@@ -101,7 +101,7 @@ export function RuleForm({ accounts }) {
 /** On / off switch of a rule. */
 export function RuleToggle({ rule }) {
   const router = useRouter();
-  const notify = useToast();
+  const { notify } = useToast();
   const [pending, start] = useTransition();
   return (
     <Button size="sm" variant="secondary" loading={pending} onClick={() => start(async () => {
