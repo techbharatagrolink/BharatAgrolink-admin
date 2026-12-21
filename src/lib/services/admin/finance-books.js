@@ -7,6 +7,7 @@ import { api, ApiError } from "@/lib/api";
  *   GET  /accounts?asOf · POST /accounts · PATCH /accounts/:id
  *   GET  /journals?status&source&from&to&accountId&q&page&limit · GET /journals/:id
  *   POST /journals/:id/reverse { date?, reason }
+ *   POST /journals/:id/edit { entryDate?, reference, narration, reason, lines }
  *   GET  /journals/:id/documents · /journals/:id/documents/first/html?print · /documents/html?key&print (invoices, opened by
  *        src/app/admin/accounts/invoice/route.js)
  *   GET  /reports/trial-balance?asOf · GET /reports/general-ledger?accountId&from&to
@@ -126,6 +127,23 @@ export function reverseJournal(id, { date, reason }, user) {
   const body = { reason: String(reason ?? "").trim() };
   if (DATE.test(String(date ?? ""))) body.date = date;
   return write(`journals/${Number.parseInt(id, 10) || 0}/reverse`, user, "POST", body, "Could not reverse the entry.");
+}
+
+/** Edits a posted entry by hand: the API reverses it and posts the corrected entry. Super Admin only. */
+export function editJournal(id, { entryDate, reference, narration, reason, lines }, user) {
+  const body = {
+    reason: String(reason ?? "").trim(),
+    narration: String(narration ?? "").trim(),
+    reference: String(reference ?? "").trim(),
+    lines: (Array.isArray(lines) ? lines : []).map((l) => ({
+      accountId: Number(l.accountId) || 0,
+      debit: Number(l.debit) || 0,
+      credit: Number(l.credit) || 0,
+      description: String(l.description ?? "").trim(),
+    })),
+  };
+  if (DATE.test(String(entryDate ?? ""))) body.entryDate = entryDate;
+  return write(`journals/${Number.parseInt(id, 10) || 0}/edit`, user, "POST", body, "Could not save the entry.");
 }
 
 export function setLockDate(lockDate, reason, user) {

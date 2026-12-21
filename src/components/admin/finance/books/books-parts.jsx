@@ -1,6 +1,15 @@
 import { cn } from "@/lib/utils";
 
 export const BOOKS = "/admin/accounts";
+
+/** Edit page of the document an entry belongs to (expense, bill, payment), or null: such entries are edited there. */
+export function documentEditHref(doc) {
+  if (!doc?.id) return null;
+  if (doc.kind === "expense") return `${BOOKS}/purchases/expenses/${doc.id}/edit`;
+  if (doc.kind === "bill") return `${BOOKS}/purchases/bills/${doc.id}/edit`;
+  if (doc.kind === "payment") return `${BOOKS}/purchases/payments/${doc.id}`;
+  return null;
+}
 export const BOOKS_PERMISSION = "finance.books";
 
 const money2 = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

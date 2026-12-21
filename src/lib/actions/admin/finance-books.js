@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { assertPermission, getCurrentAdmin } from "@/lib/auth/session";
 import {
-  addItemUnit, deleteItem, getInvalidHsnSac, importItems, reverseJournal, runOrderRule, saveAccount, saveItem, searchHsnSac,
+  addItemUnit, deleteItem, editJournal, getInvalidHsnSac, importItems, reverseJournal, runOrderRule, saveAccount, saveItem, searchHsnSac,
   setAutoPostOrders, setItemActive, setLockDate, updateItemHsn,
 } from "@/lib/services/admin/finance-books";
 
@@ -16,6 +16,16 @@ export async function reverseJournalAction(id, date, reason) {
   if (!user) return expired;
   if (typeof reason !== "string" || reason.trim().length < 3) return { ok: false, message: "Give a reason." };
   const result = await reverseJournal(id, { date: typeof date === "string" ? date : "", reason }, user);
+  if (result.ok) revalidatePath(BASE, "layout");
+  return result;
+}
+
+/** Edits a posted entry by hand (reverse + corrected entry). Super Admin only. */
+export async function editJournalAction(id, values) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  if (typeof values?.reason !== "string" || values.reason.trim().length < 3) return { ok: false, message: "Give a reason for the change." };
+  const result = await editJournal(id, values, user);
   if (result.ok) revalidatePath(BASE, "layout");
   return result;
 }

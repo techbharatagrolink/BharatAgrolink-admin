@@ -5,11 +5,12 @@ import { DescriptionList, Notice, PageHeader } from "@/components/ui/page";
 import { Card, CardHeader } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { Pencil } from "lucide-react";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ReverseButton } from "@/components/admin/finance/books/reverse-button";
-import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, InvoiceLinks, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
+import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, InvoiceLinks, documentEditHref, sourceLabel, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 
 export const metadata = { title: "Journal entry" };
 
@@ -24,6 +25,9 @@ export default async function JournalPage({ params }) {
   const j = result.data;
   const docs = j.hasDocuments ? await getJournalDocuments(j.id, user) : { ok: true, data: [] };
   const canReverse = user.role?.superAdmin && j.status === "posted" && !j.reversedById && !j.reversesId;
+  const docHref = documentEditHref(j.document);
+  const editHref = canReverse ? docHref ?? `${BOOKS}/journals/${j.id}/edit` : null;
+  const editLabel = docHref ? `Edit ${j.document.kind}` : "Edit";
   const dr = j.lines.reduce((s, l) => s + l.debit, 0);
   const cr = j.lines.reduce((s, l) => s + l.credit, 0);
 
@@ -36,6 +40,7 @@ export default async function JournalPage({ params }) {
         actions={
           <>
             <ButtonLink href={`${BOOKS}/journals`}>All entries</ButtonLink>
+            {editHref && <ButtonLink href={editHref}><Pencil className="size-4" aria-hidden /> {editLabel}</ButtonLink>}
             {canReverse && <ReverseButton journalId={j.id} journalNo={j.journalNo} entryDate={j.entryDate} today={todayIst() < j.entryDate ? j.entryDate : todayIst()} />}
           </>
         }
@@ -43,6 +48,12 @@ export default async function JournalPage({ params }) {
       
       {j.reversedById && (
         <Notice tone="warning" className="mb-4">This entry was reversed by <Link className="font-semibold underline" href={`${BOOKS}/journals/${j.reversedById}`}>entry #{j.reversedById}</Link>.</Notice>
+      )}
+      {j.manualEdit && !j.reversedById && (
+        <Notice tone="info" className="mb-4">
+          Edited by hand{j.editedFromId ? <> (replaces <Link className="font-semibold underline" href={`${BOOKS}/journals/${j.editedFromId}`}>entry #{j.editedFromId}</Link>)</> : null}.
+          The automatic rules leave this item alone; reverse this entry to hand it back to them.
+        </Notice>
       )}
       {j.reversesId && (
         <Notice tone="info" className="mb-4">This entry reverses <Link className="font-semibold underline" href={`${BOOKS}/journals/${j.reversesId}`}>entry #{j.reversesId}</Link>.</Notice>
