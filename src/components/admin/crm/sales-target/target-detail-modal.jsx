@@ -148,7 +148,7 @@ function OrdersView({ data: raw }) {
           {data.lines.map((l) => (
             <tr key={l.key}>
               <td className={td}>
-                <span className="font-medium text-ink">{l.orderId}</span> {l.source === "B2B" && <Badge tone="info">B2B</Badge>}
+                <span className="font-medium text-ink">{l.orderId}</span> <Badge tone={l.source === "B2B" ? "info" : "neutral"}>{l.source === "B2B" ? "Bulk order" : "Manual order"}</Badge>
               </td>
               <td className={cn(td, "max-w-56 truncate whitespace-normal")}>{l.product || "—"}{l.qty ? ` × ${l.qty}` : ""}</td>
               <td className={td}>{dayLabel(l.placedOn)}</td>
@@ -184,6 +184,13 @@ const DAY_STATUS = {
   UPCOMING: { label: "Upcoming", tone: "neutral" },
   NOT_RECORDED: { label: "Not recorded", tone: "warning" },
 };
+
+/** Where a day's sales came from: manual orders and bulk orders (only shown when there were any). */
+function SourceSplit({ sources }) {
+  const parts = [sources?.manual ? `Manual ${rupees(sources.manual)}` : null, sources?.bulk ? `Bulk ${rupees(sources.bulk)}` : null].filter(Boolean);
+  if (!parts.length) return null;
+  return <span className="block text-micro text-ink-muted">{parts.join(" · ")}</span>;
+}
 
 function DailyView({ data: raw, summary }) {
   const data = { ...raw, rows: raw?.rows ?? [], offDaySales: raw?.offDaySales ?? [] };
@@ -221,7 +228,7 @@ function DailyView({ data: raw, summary }) {
             <tr>
               <th className={th}>Day</th>
               <th className={cn(th, "text-right")}>Target</th>
-              <th className={cn(th, "text-right")}>Achieved</th>
+              <th className={cn(th, "text-right")}>Achieved (orders placed)</th>
               <th className={cn(th, "text-right")}>Pending</th>
               <th className={cn(th, "text-right")}>Days left</th>
               <th className={th}>Status</th>
@@ -244,8 +251,9 @@ function DailyView({ data: raw, summary }) {
                     )}
                   </td>
                   <td className={cn(td, "text-right", r.target != null && r.achieved >= r.target ? "text-success-ink" : undefined)}>
-                    {r.achieved != null ? rupees(r.achieved) : r.achievedNow ? rupees(r.achievedNow) : "—"}
-                    {r.status === "CLOSED" && r.achievedNow !== r.achieved && <span className="block text-micro text-ink-muted">now {rupees(r.achievedNow)} after refunds</span>}
+                    {rupees(r.achieved ?? r.achievedNow ?? 0)}
+                    {r.achievedAtClose != null && r.achievedAtClose !== r.achieved && <span className="block text-micro text-ink-muted">{rupees(r.achievedAtClose)} when the day closed</span>}
+                    <SourceSplit sources={r.sources} />
                   </td>
                   <td className={cn(td, "text-right", r.pending > 0 && "text-danger-ink")}>{r.pending != null ? rupees(r.pending) : "—"}</td>
                   <td className={cn(td, "text-right")}>{r.daysLeft ?? "—"}</td>

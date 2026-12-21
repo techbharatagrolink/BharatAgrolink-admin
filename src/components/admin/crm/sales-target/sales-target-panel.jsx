@@ -163,7 +163,7 @@ export function SalesTargetPanel({ initial, canSync = false }) {
           {!collapsed && (
             <div id={bodyId} className="grid grid-cols-2 gap-2 p-3 max-[360px]:grid-cols-1 sm:grid-cols-3 sm:px-4 lg:grid-cols-5">
               <KpiCard label="Monthly target" value={rupees(t.monthlyTarget)} note={`${rupees(t.baseDaily)} × ${t.workingDays} days`} tone="brand" onClick={() => open("adjustments")} />
-              <KpiCard label="Sales (orders placed)" value={rupees(t.deliveredMonth)} note="Net of cancellations & refunds" tone="success" onClick={() => open("orders")} />
+              <KpiCard label="Sales (orders placed)" value={rupees(t.deliveredMonth)} note={t.salesBySource?.bulk ? `Manual ${rupees(t.salesBySource.manual)} · Bulk ${rupees(t.salesBySource.bulk)}` : "Manual orders, net of cancellations & refunds"} tone="success" onClick={() => open("orders")} />
               <KpiCard label="Orders placed" value={t.deliveredOrders} note="This month" tone="success" onClick={() => open("orders")} />
               <KpiCard label="Monthly pending" value={rupees(t.monthlyPending)} note={t.monthlyPending > 0 ? "Still to sell" : "Target met"} tone={t.monthlyPending > 0 ? "danger" : "success"} onClick={() => open("daily")} />
               <KpiCard label="Achievement" value={`${t.achievementPct}%`} note={t.status.label} tone={t.status.tone} onClick={() => open("daily")} />
