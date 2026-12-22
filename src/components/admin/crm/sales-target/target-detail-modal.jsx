@@ -187,7 +187,11 @@ const DAY_STATUS = {
 
 /** Where a day's sales came from: manual orders and bulk orders (only shown when there were any). */
 function SourceSplit({ sources }) {
-  const parts = [sources?.manual ? `Manual ${rupees(sources.manual)}` : null, sources?.bulk ? `Bulk ${rupees(sources.bulk)}` : null].filter(Boolean);
+  const n = (count) => (count ? ` (${count} order${count === 1 ? "" : "s"})` : "");
+  const parts = [
+    sources?.manual || sources?.manualOrders ? `Manual ${rupees(sources.manual)}${n(sources.manualOrders)}` : null,
+    sources?.bulk || sources?.bulkOrders ? `Bulk ${rupees(sources.bulk)}${n(sources.bulkOrders)}` : null,
+  ].filter(Boolean);
   if (!parts.length) return null;
   return <span className="block text-micro text-ink-muted">{parts.join(" · ")}</span>;
 }
@@ -218,7 +222,7 @@ function DailyView({ data: raw, summary }) {
         ) : null}
       </div>
       <p className="text-xs text-ink-muted">
-        Each day&apos;s target is the monthly target (daily target × working days) still open, shared equally over the working days left (today included), never below the daily target. A missed day raises the following days; extra sales lower them. The last working day takes the exact remainder. Closed days keep their target.
+        Achieved is the grand total of the orders the agent placed that day; Delivered (for reference only) is what was delivered that day. Each day&apos;s target is the monthly target (daily target × working days) still open, shared equally over the working days left (today included). A missed amount is added to the following days; extra sales are taken off them equally, below the daily target too. The last working day takes the exact remainder. Closed days keep their target.
       </p>
       {!data.rows.length ? (
         <EmptyState title="No working days" description="This month has no working days for this agent." className="py-8" />
@@ -229,6 +233,7 @@ function DailyView({ data: raw, summary }) {
               <th className={th}>Day</th>
               <th className={cn(th, "text-right")}>Target</th>
               <th className={cn(th, "text-right")}>Achieved (orders placed)</th>
+              <th className={cn(th, "text-right")} title="Orders delivered that day. Shown for reference; targets and pending use orders placed.">Delivered</th>
               <th className={cn(th, "text-right")}>Pending</th>
               <th className={cn(th, "text-right")}>Days left</th>
               <th className={th}>Status</th>
@@ -236,7 +241,13 @@ function DailyView({ data: raw, summary }) {
           </thead>
           <tbody className="divide-y divide-line">
             {data.rows.map((r) => {
-              const status = DAY_STATUS[r.status] ?? DAY_STATUS.UPCOMING;
+              // a past day: met or missed its target
+              const status =
+                r.status === "CLOSED" && r.target != null
+                  ? (r.achieved ?? 0) >= r.target
+                    ? { label: "Met", tone: "success" }
+                    : { label: "Missed", tone: "danger" }
+                  : DAY_STATUS[r.status] ?? DAY_STATUS.UPCOMING;
               return (
                 <tr key={r.date} className={r.status === "OPEN" ? "bg-brand-50/40" : undefined}>
                   <td className={td}>{dayLabel(r.date)}</td>
@@ -245,6 +256,7 @@ function DailyView({ data: raw, summary }) {
                       <>
                         {rupees(r.target)}
                         {r.carry > 0 && <span className="block text-micro text-ink-muted">{rupees(r.base)} + {rupees(r.carry)}</span>}
+                        {r.carry < 0 && <span className="block text-micro text-success-ink">{rupees(r.base)} − {rupees(-r.carry)}</span>}
                       </>
                     ) : (
                       "—"
@@ -254,6 +266,10 @@ function DailyView({ data: raw, summary }) {
                     {rupees(r.achieved ?? r.achievedNow ?? 0)}
                     {r.achievedAtClose != null && r.achievedAtClose !== r.achieved && <span className="block text-micro text-ink-muted">{rupees(r.achievedAtClose)} when the day closed</span>}
                     <SourceSplit sources={r.sources} />
+                  </td>
+                  <td className={cn(td, "text-right text-ink-muted")}>
+                    {rupees(r.delivered?.amount ?? 0)}
+                    <SourceSplit sources={r.delivered} />
                   </td>
                   <td className={cn(td, "text-right", r.pending > 0 && "text-danger-ink")}>{r.pending != null ? rupees(r.pending) : "—"}</td>
                   <td className={cn(td, "text-right")}>{r.daysLeft ?? "—"}</td>
