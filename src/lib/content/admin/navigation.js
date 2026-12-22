@@ -758,6 +758,8 @@ export const navigation = [
         sensitive: true,
         children: [
           { key: "settings-system", label: "General Settings", href: "/admin/settings", page: "system_settings.php", permission: "settings" },
+          // Next-only screen (no admin_menus row): app update prompt and maintenance switches.
+          { key: "settings-mobile-app", label: "Mobile App", href: "/admin/settings/mobile-app", permission: "settings" },
           { key: "settings-languages", label: "Language Settings", href: "/admin/settings/languages", page: "language_settings.php", permission: "settings" },
           { key: "masters-currency", label: "Currency Settings", href: "/admin/masters/currency", page: "currency_settings.php", permission: "masters" },
           { key: "masters-geography", label: "Country / State / City", href: "/admin/masters/geography", permission: "masters" },

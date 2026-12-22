@@ -8,7 +8,7 @@ import { createRole, updateRolePermissions } from "@/lib/services/admin/roles";
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
 const str = (v) => (typeof v === "string" ? v : v == null ? "" : String(v));
 
-const SECTION_PATHS = { system: "/admin/settings", minimums: "/admin/shipping/minimums", smtp: "/admin/settings/smtp", sms: "/admin/settings/sms" };
+const SECTION_PATHS = { system: "/admin/settings", mobile: "/admin/settings/mobile-app", minimums: "/admin/shipping/minimums", smtp: "/admin/settings/smtp", sms: "/admin/settings/sms" };
 
 export async function saveSettingsAction(section, values, reason) {
   const user = await getCurrentAdmin();

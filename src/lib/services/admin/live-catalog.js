@@ -335,6 +335,7 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/roles",
   "/admin/roles/menus",
   "/admin/settings",
+  "/admin/settings/mobile-app",
   "/admin/settings/smtp",
   "/admin/settings/sms",
   "/admin/settings/integrations",

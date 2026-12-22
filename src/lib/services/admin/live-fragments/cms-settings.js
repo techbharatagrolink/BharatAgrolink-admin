@@ -20,6 +20,7 @@ export const livePaths = [
   "/admin/cms/notifications",
   "/admin/roles",
   "/admin/settings",
+  "/admin/settings/mobile-app",
   "/admin/settings/smtp",
   "/admin/settings/sms",
   "/admin/settings/integrations",
