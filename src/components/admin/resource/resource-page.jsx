@@ -78,8 +78,11 @@ export async function ResourcePage({ resourceKey, pathname, searchParams, action
       </>
     ) : null;
 
+  // `sections`: pages that belong together (e.g. Staff users | Deleted staff log), shown as tabs above the list
+  const sections = resource.sections?.length ? resource.sections.map((s) => ({ value: s.href, label: s.label, href: s.href })) : null;
   const table = (
     <>
+      {sections && <LinkTabs tabs={sections} active={pathname} />}
       {tabs && <LinkTabs tabs={tabs} active={activeTab} />}
       <ResourceTable
         resourceKey={resourceKey}

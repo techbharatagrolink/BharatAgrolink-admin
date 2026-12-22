@@ -344,6 +344,11 @@ export const adminResources = {
     search: "Search name or email",
     searchFields: ["name", "email", "id"],
     filterFields: ["roleName", "status"],
+    // Staff User page sections: the staff list and the log of deleted staff (tabs at the top of both pages)
+    sections: [
+      { label: "Staff users", href: "/admin/users" },
+      { label: "Deleted staff log", href: "/admin/users/deleted" },
+    ],
     tabs: { field: "status", values: ["Active", "Inactive"] },
     columns: [
       { key: "name", label: "Name", emphasis: true, sub: "id" },
@@ -397,6 +402,11 @@ export const adminResources = {
     searchFields: ["name", "email", "staffId", "reason", "deletedBy"],
     dateField: "deletedAt",
     dateRange: true,
+    // Staff User page sections: the staff list and the log of deleted staff (tabs at the top of both pages)
+    sections: [
+      { label: "Staff users", href: "/admin/users" },
+      { label: "Deleted staff log", href: "/admin/users/deleted" },
+    ],
     defaultSort: "deletedAt:desc",
     columns: [
       { key: "deletedAt", label: "Deleted on", type: "datetime", sortable: true },
