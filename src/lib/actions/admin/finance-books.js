@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { assertPermission, getCurrentAdmin } from "@/lib/auth/session";
 import {
-  addItemUnit, deleteItem, editJournal, getInvalidHsnSac, importItems, reverseJournal, runOrderRule, saveAccount, saveItem, searchHsnSac,
+  addItemUnit, createManualJournal, deleteItem, editJournal, reconcileGstr2b, getInvalidHsnSac, importItems, reverseJournal, runOrderRule, saveAccount, saveItem, searchHsnSac,
   setAutoPostOrders, setItemActive, setLockDate, updateItemHsn,
 } from "@/lib/services/admin/finance-books";
 
@@ -28,6 +28,24 @@ export async function editJournalAction(id, values) {
   const result = await editJournal(id, values, user);
   if (result.ok) revalidatePath(BASE, "layout");
   return result;
+}
+
+/** Posts a manual journal. Super Admin only. */
+export async function createManualJournalAction(values) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  if (!values || typeof values !== "object") return { ok: false, message: "Invalid request." };
+  const result = await createManualJournal(values, user);
+  if (result.ok) revalidatePath(BASE, "layout");
+  return result;
+}
+
+/** GSTR-2B reconciliation: formData = { file, month }. Read-only. */
+export async function reconcileGstr2bAction(formData) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  if (!(formData instanceof FormData) || !formData.get("file")) return { ok: false, message: "Choose the GSTR-2B JSON file." };
+  return reconcileGstr2b(formData, user);
 }
 
 /** Sets ('YYYY-MM-DD') or clears ('') the lock date. Super Admin only. */

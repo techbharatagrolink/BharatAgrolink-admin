@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/format";
 import { BOOKS_PERMISSION } from "@/components/admin/finance/books/books-parts";
 import { Field, HistoryList, JournalLink, PURCHASES, rupee } from "@/components/admin/finance/purchases/purchase-parts";
 import { TREATMENT_LABEL, VoidButton } from "@/components/admin/finance/purchases/purchase-forms";
+import { MakeRecurringButton } from "@/components/admin/finance/purchases/recurring-parts";
 
 export const metadata = { title: "Expense" };
 
@@ -34,6 +35,7 @@ export default async function ExpensePage({ params }) {
           <div className="flex flex-wrap gap-2">
             {live && can(user, BOOKS_PERMISSION, "edit") && <ButtonLink href={`${PURCHASES}/expenses/${e.id}/edit`}>Edit</ButtonLink>}
             {can(user, BOOKS_PERMISSION, "add") && <ButtonLink href={`${PURCHASES}/expenses/new?clone=${e.id}`}>Clone</ButtonLink>}
+            {live && can(user, BOOKS_PERMISSION, "add") && <MakeRecurringButton kind="expense" templateId={e.id} defaultName={e.vendorName ? `${e.vendorName} expense` : (e.expenseAccountName ?? "Expense")} />}
             {live && can(user, BOOKS_PERMISSION, "delete") && <VoidButton kind="expense" id={e.id} label="Void" />}
           </div>
         )}

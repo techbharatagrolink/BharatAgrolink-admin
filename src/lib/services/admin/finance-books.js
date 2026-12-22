@@ -1,5 +1,5 @@
 import "server-only";
-import { api, ApiError } from "@/lib/api";
+import { api, apiForm, ApiError } from "@/lib/api";
 
 /**
  * Books (own double-entry ledger, task #140) on the admin API /admin/finance/ledger:
@@ -14,7 +14,9 @@ import { api, ApiError } from "@/lib/api";
  *   GET  /reports/{profit-and-loss,cash-flow,gst-summary,day-book,account-transactions}?from&to · /reports/balance-sheet?asOf
  *   GET  /audit?entity&entityId&page&limit
  *   GET  /rules · GET /rules/exceptions · POST /rules/order-delivery/run · PUT /settings/auto-post-orders { on, reason }
- * Entries are created only by system rules (no manual journal). Changes are Super Admin only (the API checks too).
+ *   POST /journals { entryDate, reference, narration, lines } (manual journal)
+ *   GET  /reports/gstr-1?month · /reports/gstr-3b?month · POST /reports/gstr-2b (file + month)
+ * Entries come from system rules, plus manual journals. Changes are Super Admin only (the API checks too).
  */
 
 const PATH = "admin/finance/ledger";
@@ -144,6 +146,36 @@ export function editJournal(id, { entryDate, reference, narration, reason, lines
   };
   if (DATE.test(String(entryDate ?? ""))) body.entryDate = entryDate;
   return write(`journals/${Number.parseInt(id, 10) || 0}/edit`, user, "POST", body, "Could not save the entry.");
+}
+
+const linesBody = (lines) => (Array.isArray(lines) ? lines : []).map((l) => ({
+  accountId: Number(l.accountId) || 0,
+  debit: Number(l.debit) || 0,
+  credit: Number(l.credit) || 0,
+  description: String(l.description ?? "").trim(),
+}));
+
+/** A manual journal (Accountant > Manual Journals), posted at once. Super Admin only. */
+export function createManualJournal({ entryDate, reference, narration, lines }, user) {
+  return write("journals", user, "POST", {
+    entryDate: String(entryDate ?? ""), reference: String(reference ?? "").trim(), narration: String(narration ?? "").trim(), lines: linesBody(lines),
+  }, "Could not post the journal.");
+}
+
+/* ---------- GST returns ---------- */
+const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
+/** Last month (IST) as YYYY-MM: the default return period. */
+export const lastMonthIst = () => { const d = new Date(Date.now() + 330 * 60000); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };
+export const monthParam = (v) => (MONTH.test(String(one(v) ?? "")) ? String(one(v)) : undefined);
+export const getGstr1 = (sp, user) => read("reports/gstr-1", user, { month: monthParam(sp.month) }, "GSTR-1");
+export const getGstr3b = (sp, user) => read("reports/gstr-3b", user, { month: monthParam(sp.month) }, "GSTR-3B");
+export async function reconcileGstr2b(formData, user) {
+  try {
+    const { data } = await apiForm(`${PATH}/reports/gstr-2b`, { token: user.token, formData });
+    return { ok: true, data };
+  } catch (error) {
+    return { ok: false, message: error instanceof ApiError ? error.message : "Could not read the GSTR-2B file." };
+  }
 }
 
 export function setLockDate(lockDate, reason, user) {

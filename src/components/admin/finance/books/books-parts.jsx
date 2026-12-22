@@ -8,6 +8,7 @@ export function documentEditHref(doc) {
   if (doc.kind === "expense") return `${BOOKS}/purchases/expenses/${doc.id}/edit`;
   if (doc.kind === "bill") return `${BOOKS}/purchases/bills/${doc.id}/edit`;
   if (doc.kind === "payment") return `${BOOKS}/purchases/payments/${doc.id}`;
+  if (doc.kind === "credit") return `${BOOKS}/purchases/vendor-credits/${doc.id}/edit`;
   return null;
 }
 export const BOOKS_PERMISSION = "finance.books";
@@ -54,6 +55,7 @@ export const SOURCE_LABEL = {
   expense: "Expense",
   bill: "Bill",
   vendor_payment: "Payment made",
+  vendor_credit: "Vendor credit",
   seller_payout: "Seller payout",
   razorpay_settlement: "Razorpay settlement",
   order_refund: "Refund",

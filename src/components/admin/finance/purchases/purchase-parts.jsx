@@ -9,7 +9,7 @@ export const PURCHASES = `${BOOKS}/purchases`;
 
 const STATUS = {
   open: ["Open", "info"], partially_paid: ["Partially Paid", "warning"], paid: ["Paid", "success"], void: ["Void", "neutral"],
-  active: ["Active", "success"], overdue: ["Overdue", "danger"],
+  active: ["Active", "success"], overdue: ["Overdue", "danger"], closed: ["Closed", "success"],
 };
 
 export function StatusBadge({ status, dueDate }) {

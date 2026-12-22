@@ -613,6 +613,8 @@ export const navigation = [
           { key: "books-expenses", label: "Expenses", href: "/admin/accounts/purchases/expenses", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-bills", label: "Bills", href: "/admin/accounts/purchases/bills", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-payments-made", label: "Payments Made", href: "/admin/accounts/purchases/payments", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-vendor-credits", label: "Vendor Credits", href: "/admin/accounts/purchases/vendor-credits", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-recurring", label: "Recurring Bills / Expenses", href: "/admin/accounts/purchases/recurring", page: "finance_ledger.php", permission: "finance.books" },
         ],
       },
       {
@@ -623,6 +625,7 @@ export const navigation = [
         children: [
           { key: "books-accounts", label: "Chart of Accounts", href: "/admin/accounts/chart-of-accounts", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-journals", label: "Journals", href: "/admin/accounts/journals", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-manual-journals", label: "Manual Journals", href: "/admin/accounts/manual-journals", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-manager-ledger", label: "Manager's Ledger", href: "/admin/accounts/manager-ledger", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-settings", label: "Transaction Locking", href: "/admin/accounts/settings", page: "finance_ledger.php", permission: "finance.books" },
         ],
@@ -638,6 +641,9 @@ export const navigation = [
           { key: "books-balance-sheet", label: "Balance Sheet", href: "/admin/accounts/reports/balance-sheet", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-cash-flow", label: "Cash Flow", href: "/admin/accounts/reports/cash-flow", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-gst-summary", label: "GST Summary", href: "/admin/accounts/reports/gst-summary", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-gstr-1", label: "GSTR-1", href: "/admin/accounts/reports/gstr-1", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-gstr-3b", label: "GSTR-3B", href: "/admin/accounts/reports/gstr-3b", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-gstr-2b", label: "GSTR-2B Reconciliation", href: "/admin/accounts/reports/gstr-2b", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-trial-balance", label: "Trial Balance", href: "/admin/accounts/trial-balance", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-general-ledger", label: "General Ledger", href: "/admin/accounts/general-ledger", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-day-book", label: "Day Book", href: "/admin/accounts/reports/day-book", page: "finance_ledger.php", permission: "finance.books" },
