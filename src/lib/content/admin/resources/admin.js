@@ -356,6 +356,21 @@ export const adminResources = {
       { id: "editRole", label: "Change role", kind: "form", permission: "edit" },
       { id: "deactivate", label: "Deactivate", permission: "edit", tone: "danger", effect: { set: { status: "Inactive" } }, when: { field: "status", in: ["Active"] }, confirm: { title: "Deactivate user?", description: "Their sessions stop working on the next request.", requireReason: true } },
       { id: "activate", label: "Activate", permission: "edit", effect: { set: { status: "Active" } }, when: { field: "status", in: ["Inactive"] }, confirm: { title: "Re-activate user?", requireReason: true } },
+      // super admins only (the API checks the same): the account is erased (a copy goes to the Deleted Staff Log).
+      // Super admins and your own account cannot be deleted.
+      {
+        id: "delete",
+        label: "Delete",
+        permission: "edit",
+        adminOnly: true,
+        tone: "danger",
+        effect: { remove: true },
+        confirm: {
+          title: "Delete this staff user?",
+          description: "The account is removed from the database and they are logged out at once. Their details, your name and the reason are kept in the Deleted Staff Log. Super admins and your own account cannot be deleted.",
+          requireReason: true,
+        },
+      },
     ],
     form: {
       title: "Staff user",
@@ -371,6 +386,27 @@ export const adminResources = {
       requireReason: true,
       unique: "email",
     },
+  },
+  "users.deleted": {
+    title: "Deleted Staff Log",
+    description: "Staff users deleted from the Staff User page: who they were, who deleted them, when and why. Read-only.",
+    permission: "users",
+    collection: "deletedStaff",
+    api: "GET /api/admin/users/deleted-log",
+    search: "Search name, email, staff ID or reason",
+    searchFields: ["name", "email", "staffId", "reason", "deletedBy"],
+    dateField: "deletedAt",
+    dateRange: true,
+    defaultSort: "deletedAt:desc",
+    columns: [
+      { key: "deletedAt", label: "Deleted on", type: "datetime", sortable: true },
+      { key: "name", label: "Staff user", emphasis: true, sub: "email" },
+      { key: "staffId", label: "Staff ID", type: "mono" },
+      { key: "roleName", label: "Role" },
+      { key: "statusBefore", label: "Status before", type: "status" },
+      { key: "deletedBy", label: "Deleted by" },
+      { key: "reason", label: "Reason", width: 240 },
+    ],
   },
   audit: {
     title: "Audit Log",

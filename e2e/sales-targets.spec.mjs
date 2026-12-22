@@ -34,10 +34,10 @@ test.describe("CRM sales targets", () => {
     // the panel must update in place, not be thrown away and rebuilt
     await page.waitForLoadState("networkidle");
     await panel(page).evaluate((el) => (el.dataset.e2eMark = "kept"));
-    await panel(page).getByRole("button", { name: "Clear the date filter" }).click();
+    await panel(page).getByRole("region", { name: "Order activity" }).getByRole("button", { name: "Show this month" }).click();
     await expect(page).not.toHaveURL(/[?&](from|to)=/);
     await expect(activity).toContainText("default (no date filter)");
-    await expect(panel(page).getByRole("button", { name: "Clear the date filter" })).toHaveCount(0);
+    await expect(panel(page).getByRole("button", { name: "Show this month" })).toHaveCount(0);
     await expect(panel(page)).toHaveAttribute("data-e2e-mark", "kept");
     await expect(panel(page).getByText("Updating…")).toHaveCount(0);
   });

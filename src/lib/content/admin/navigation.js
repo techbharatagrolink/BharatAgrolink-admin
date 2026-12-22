@@ -726,6 +726,7 @@ export const navigation = [
           { key: "customers-all", label: "Manage All User", href: "/admin/customers", page: "app-user.php", permission: "customers" },
           { key: "users-new", label: "Add Staff", href: "/admin/users/new", page: "add-staff.php", permission: "users.add" },
           { key: "access-users", label: "Staff User", href: "/admin/users", page: "manage-staff.php", permission: "users" },
+          { key: "access-users-deleted", label: "Deleted Staff Log", href: "/admin/users/deleted", page: "manage-staff.php", permission: "users" },
         ],
       },
       {

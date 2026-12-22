@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
-import { ChevronDown, Filter, RefreshCw, Settings2, X } from "lucide-react";
+import { ChevronDown, RefreshCw, Settings2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/form";
+import { DateRangePicker, defaultDatePresets } from "@/components/ui/date-range-picker";
 import { ProgressBar } from "@/components/ui/page";
 import { ErrorState } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
@@ -87,6 +88,7 @@ export function SalesTargetPanel({ initial, canSync = false, filters = {} }) {
   const asked = targetFilterKey(targetFiltersOf(get));
   const clearDate = () => setParams({ range: "", from: "", to: "" });
   const clearAgent = () => setParams({ assignedTo: "" });
+  const presets = defaultDatePresets().filter((p) => !["ytd", "prev-year"].includes(p.value));
 
   const load = useCallback(async (id) => {
     setLoading(true);
@@ -141,66 +143,105 @@ export function SalesTargetPanel({ initial, canSync = false, filters = {} }) {
   // the sheet's "Assigned to" as the server last read it (a panel-picked agent is loaded without it)
   const af = initial?.ok ? initial.data?.agentFilter ?? null : null;
   const dateFiltered = Boolean(from || to);
+  // back to the defaults: this month, and the agent the page opens on
+  const clearAll = () => {
+    if (pickedId) {
+      setPickedId("");
+      if (!dateFiltered && !af) load("");
+    }
+    if (dateFiltered || af) setParams({ range: "", from: "", to: "", assignedTo: "" });
+  };
 
   const open = (type, scope = "month") => setView({ type, scope });
 
   return (
     <section className="mb-4 min-w-0 rounded-xl border border-line bg-surface shadow-sm" aria-label="Sales targets" aria-busy={updating}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface-muted px-3 py-2.5 sm:px-4">
-        <div className="min-w-0 flex-1 basis-56">
-          <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
-            <span className="truncate" data-pii>{t.agent?.name ?? "Sales targets"}</span>
-            {t.eligible && <span className="font-normal text-ink-muted">· {t.agent.roleLabel} · {monthLabel(t.month)}</span>}
+      <div className="border-b border-line bg-surface-muted px-3 py-2.5 sm:px-4">
+        {/* one row: whose targets (left); filters and actions (right), all the same height */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0">
+            <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-ink">
+              <span className="truncate" data-pii>{t.agent?.name ?? "Sales targets"}</span>
+              {t.eligible && <span className="font-normal text-ink-muted">{t.agent.roleLabel} · {monthLabel(t.month)}</span>}
+              {t.eligible && (
+                <Badge tone={t.status.tone} dot>
+                  {t.status.label}
+                </Badge>
+              )}
+            </h2>
             {t.eligible && (
-              <Badge tone={t.status.tone} dot>
-                {t.status.label}
-              </Badge>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                {rupees(t.baseDaily)}/day × {t.workingDays} working days{t.targetSource === "OVERRIDE" ? " (set for this agent)" : ""}
+                {t.lastSyncedAt ? ` · updated ${new Date(t.lastSyncedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : ""}
+              </p>
             )}
-          </h2>
-          {t.eligible && (
-            <p className="mt-0.5 text-xs text-ink-muted">
-              {rupees(t.baseDaily)} a working day × {t.workingDays} working days{t.targetSource === "OVERRIDE" ? " (set for this agent)" : ""}
-              {t.lastSyncedAt ? ` · updated ${new Date(t.lastSyncedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : ""}
-            </p>
-          )}
-          <FilterChips
-            agentFilter={af}
-            agentShown={t.agent?.name}
-            pickedOther={Boolean(pickedId)}
-            dateLabel={dateFiltered && t.activity ? smartRange(t.activity.from, t.activity.to, t.today) : ""}
-            updating={updating}
-            onClearAgent={clearAgent}
-            onClearDate={clearDate}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
-          {agents.length > 0 && (
-            <label className="flex min-w-0 items-center gap-2 text-xs text-ink-muted max-sm:w-full">
-              <span className="shrink-0">Agent</span>
+          </div>
+          <div role="group" aria-label="Sales target filters and actions" className="flex flex-wrap items-center gap-2 max-sm:w-full">
+            {agents.length > 0 && (
               <Select
-                className="min-w-44 max-sm:flex-1"
+                className="w-56 max-sm:w-full"
                 value={agentId}
                 onChange={pickAgent}
                 aria-label="Show the targets of agent"
+                title="Agent"
                 options={agents.map((a) => ({ value: a.id, label: `${a.name} · ${a.roleLabel}` }))}
               />
-            </label>
-          )}
-          <Button size="sm" variant="ghost" onClick={() => load(agentId)} loading={loading} aria-label="Refresh sales targets">
-            {!loading && <RefreshCw className="size-4" aria-hidden />}
-            <span className="max-sm:sr-only">Refresh</span>
-          </Button>
-          {t.permissions?.canEdit && (
-            <Button size="sm" variant="secondary" onClick={() => setConfigOpen(true)}>
-              <Settings2 className="size-4" aria-hidden /> Targets
+            )}
+            <div className="w-52 max-sm:w-full" title="Order activity dates: also filters the lead list below. The cards at the top are always this month and today.">
+              <DateRangePicker
+                label="Order activity dates"
+                placeholder="This month so far"
+                className="w-full"
+                from={from}
+                to={to}
+                presets={presets}
+                onChange={({ from: f, to: tt, preset }) => {
+                  if (!f && !tt) return clearDate();
+                  setParams({ range: presets.some((p) => p.value === preset) ? preset : "custom", from: f, to: tt });
+                }}
+              />
+            </div>
+            <span className="mx-0.5 h-6 w-px bg-line max-sm:hidden" aria-hidden />
+            <Button size="icon" variant="ghost" onClick={() => load(agentId)} loading={loading} aria-label="Refresh sales targets" title="Refresh">
+              {!loading && <RefreshCw className="size-4" aria-hidden />}
             </Button>
-          )}
-          {canSync && <SyncAisensyButton />}
-          <Button size="sm" variant="ghost" onClick={toggle} aria-expanded={!collapsed} aria-controls={bodyId} aria-label={collapsed ? "Show target cards" : "Hide target cards"}>
-            <ChevronDown className={cn("size-4 transition-transform", collapsed && "-rotate-90")} aria-hidden />
-            {collapsed ? "Show" : "Hide"}
-          </Button>
+            {t.permissions?.canEdit && (
+              <Button size="md" variant="secondary" onClick={() => setConfigOpen(true)}>
+                <Settings2 className="size-4" aria-hidden /> Targets
+              </Button>
+            )}
+            {canSync && <SyncAisensyButton size="md" />}
+            <Button size="icon" variant="ghost" onClick={toggle} aria-expanded={!collapsed} aria-controls={bodyId} aria-label={collapsed ? "Show target cards" : "Hide target cards"} title={collapsed ? "Show cards" : "Hide cards"}>
+              <ChevronDown className={cn("size-4 transition-transform", collapsed && "-rotate-90")} aria-hidden />
+            </Button>
+          </div>
         </div>
+
+        {/* only while a filter is on: what is applied, one click to clear */}
+        {(af || dateFiltered || pickedId || updating) && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs" role="status">
+            {af && (
+              <Chip onClear={clearAgent} clearLabel="Clear the Assigned to filter" tone={af.matched ? "brand" : "warning"}>
+                {af.matched ? (
+                  <>
+                    Assigned to <span data-pii>{af.name}</span>
+                    {pickedId && t.agent?.name !== af.name ? <> · panel showing <span data-pii>{t.agent?.name}</span></> : null}
+                  </>
+                ) : (
+                  <>
+                    <span data-pii>{af.name}</span> has no sales target · showing <span data-pii>{t.agent?.name}</span>
+                  </>
+                )}
+              </Chip>
+            )}
+            {(dateFiltered || af || pickedId) && (
+              <button type="button" onClick={clearAll} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-brand-700 hover:bg-brand-50">
+                <X className="size-3.5" aria-hidden /> Clear filters
+              </button>
+            )}
+            {updating && <span className="text-ink-muted">Updating…</span>}
+          </div>
+        )}
       </div>
 
       {t.eligible ? (
@@ -296,43 +337,6 @@ function smartRange(from, to, today) {
   return `${dayLabel(from)} – ${dayLabel(to)}`;
 }
 
-/**
- * The lead sheet filters the panel is following, each with its own ×. Shows at once while new figures load.
- * agentFilter: { name, matched } from the API; unmatched = that person has no sales target (default agent shown).
- */
-function FilterChips({ agentFilter, agentShown, pickedOther, dateLabel, updating, onClearAgent, onClearDate }) {
-  if (!agentFilter && !dateLabel && !updating) return null;
-  return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs" role="status">
-      {(agentFilter || dateLabel) && (
-        <span className="inline-flex items-center gap-1 text-ink-muted">
-          <Filter className="size-3" aria-hidden /> Lead sheet filter:
-        </span>
-      )}
-      {agentFilter && (
-        <Chip onClear={onClearAgent} clearLabel="Clear the Assigned to filter" tone={agentFilter.matched ? "brand" : "warning"}>
-          {agentFilter.matched ? (
-            <>
-              Assigned to <span data-pii>{agentFilter.name}</span>
-              {pickedOther && agentShown && agentShown !== agentFilter.name ? <> · panel showing <span data-pii>{agentShown}</span></> : null}
-            </>
-          ) : (
-            <>
-              <span data-pii>{agentFilter.name}</span> has no sales target{agentShown ? <> · showing <span data-pii>{agentShown}</span></> : null}
-            </>
-          )}
-        </Chip>
-      )}
-      {dateLabel && (
-        <Chip onClear={onClearDate} clearLabel="Clear the date filter" tone="brand">
-          Order activity: {dateLabel}
-        </Chip>
-      )}
-      {updating && <span className="text-ink-muted">Updating…</span>}
-    </div>
-  );
-}
-
 function Chip({ children, onClear, clearLabel, tone }) {
   return (
     <span
@@ -380,7 +384,7 @@ function OrderActivity({ t, onOpen, onClearDate }) {
           compact
           label="Placed value"
           value={a.sales == null ? "—" : rupees(a.sales)}
-          note={a.salesBySource?.bulk ? `Bulk ${rupees(a.salesBySource.bulk)}` : "Grand totals, net"}
+          note={a.salesBySource?.bulk ? `Bulk ${rupees(a.salesBySource.bulk)}` : "Order totals, as Manage Orders"}
           tone="success"
           onClick={() => onOpen("orders")}
         />

@@ -310,6 +310,7 @@ export async function runResourceAction(key, actionId, ids, user, rawReason, raw
     action = found.assign.run ? found : { ...found, label: `${found.assign.label}: ${rawValue}`, effect: { set: { [found.assign.field]: rawValue } } };
   }
   if (!can(user, resource.permission, action.permission ?? "edit")) return { ok: false, message: "You do not have permission to perform this action." };
+  if (found.adminOnly && !user.role?.superAdmin) return { ok: false, message: "Only a super admin can do this." };
 
   const idList = Array.isArray(ids) ? ids.slice(0, MAX_BULK) : [];
   if (!idList.length) return { ok: false, message: "Select at least one row." };
