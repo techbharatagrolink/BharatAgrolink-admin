@@ -2,7 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { FileInput } from "@/components/ui/file-input";
 import { Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
@@ -109,5 +111,44 @@ export function RuleToggle({ rule }) {
       if (!r.ok) { notify({ tone: "error", message: r.message }); return; }
       router.refresh();
     })}>{rule.isActive ? "Turn off" : "Turn on"}</Button>
+  );
+}
+
+/** Zoho-style "Add Transaction ▾" menu: import a statement (in a dialog) or run the matcher now. */
+export function AddTransactionMenu({ accounts, accountCode, canAdd, canEdit }) {
+  const router = useRouter();
+  const { notify } = useToast();
+  const [open, setOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [pending, start] = useTransition();
+  const run = () => {
+    setOpen(false);
+    start(async () => {
+      const r = await runBankingAction();
+      if (!r.ok) { notify({ tone: "error", message: r.message }); return; }
+      const m = r.data.matching ?? {};
+      notify({ tone: "success", message: `Done: ${m.matched ?? 0} matched, ${m.categorized ?? 0} by rule, ${m.suspense ?? 0} uncategorized.` });
+      router.refresh();
+    });
+  };
+  const item = "block w-full px-4 py-2 text-left text-sm text-ink hover:bg-[#408dfb] hover:text-white";
+  return (
+    <div className="relative">
+      <Button variant="secondary" loading={pending} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        Add Transaction <ChevronDown className="ml-1 size-4" />
+      </Button>
+      {open && (
+        <>
+          <button type="button" aria-label="Close menu" className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 z-40 mt-1 w-56 rounded-md border border-line bg-white py-1 shadow-lg">
+            {canAdd && <button type="button" className={item} onClick={() => { setOpen(false); setImporting(true); }}>Import Statement</button>}
+            {canEdit && <button type="button" className={item} onClick={run}>Run matching now</button>}
+          </div>
+        </>
+      )}
+      <Dialog open={importing} onClose={() => setImporting(false)} title="Import Statement" description="Upload the bank statement. Lines already imported are skipped; matching runs at once.">
+        <UploadStatement accounts={accounts} accountCode={accountCode} />
+      </Dialog>
+    </div>
   );
 }

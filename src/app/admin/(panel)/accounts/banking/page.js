@@ -4,7 +4,6 @@ import { can } from "@/lib/auth/permissions";
 import { getBankAccounts } from "@/lib/services/admin/finance-banking";
 import { Notice, PageHeader } from "@/components/ui/page";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
@@ -43,31 +42,40 @@ export default async function BankingPage() {
       {!result.ok ? <Notice tone="warning">{result.message}</Notice> : (
         <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
           <div className="space-y-4">
-            {banks.map((a) => {
-              const diff = a.statementBalance === null ? null : Math.round((a.bookBalance - a.statementBalance) * 100) / 100;
-              return (
-                <Card key={a.code} className="px-5 py-4">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <Link href={`${BOOKS}/banking/${a.code}`} className="text-base font-semibold text-[#408dfb] hover:underline">{a.name}</Link>
-                      <p className="text-xs text-ink-muted">{a.code}{a.lastStatementDate ? ` · statement up to ${formatDate(a.lastStatementDate)}` : " · no statement imported yet"}</p>
-                    </div>
-                    <div className="text-right text-sm">
-                      <div>Books: <strong className="tabular">₹{money(a.bookBalance)}</strong></div>
-                      {a.statementBalance !== null && <div>Bank statement: <strong className="tabular">₹{money(a.statementBalance)}</strong></div>}
-                      {diff !== null && diff !== 0 && <div className="text-xs text-warning-ink">Difference ₹{money(diff)} (entries before the first statement line, or lines not imported yet)</div>}
-                    </div>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                    <Badge tone="neutral">{a.lines} lines</Badge>
-                    <Link href={`${BOOKS}/banking/${a.code}?status=matched`}><Badge tone="success">{a.matched} matched to entries</Badge></Link>
-                    <Link href={`${BOOKS}/banking/${a.code}?status=categorized`}><Badge tone="info">{a.categorized} posted by rule</Badge></Link>
-                    <Link href={`${BOOKS}/banking/${a.code}?status=suspense`}><Badge tone={a.suspense ? "warning" : "neutral"}>{a.suspense} in suspense</Badge></Link>
-                    {a.excluded > 0 && <Link href={`${BOOKS}/banking/${a.code}?status=excluded`}><Badge tone="neutral">{a.excluded} excluded</Badge></Link>}
-                  </div>
-                </Card>
-              );
-            })}
+            <Card className="overflow-hidden p-0">
+              <div className="flex items-center justify-between border-b border-[#ebeaf2] px-5 py-3">
+                <h3 className="text-[15px] font-medium text-ink">Active Accounts</h3>
+                <span className="text-xs text-ink-soft">Total in books {`₹${money(banks.reduce((s, a) => s + a.bookBalance, 0))}`}</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-sm">
+                  <thead className="border-b border-[#ebeaf2] bg-[#f9f9fb]">
+                    <tr>
+                      {["Account Details", "Uncategorized", "Amount in Bank", "Amount in Books"].map((h, i) => (
+                        <th key={h} className={`px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6c718a] whitespace-nowrap ${i === 0 ? "text-left" : "text-right"}`}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {banks.map((a) => (
+                      <tr key={a.code} className="border-b border-[#f0f0f4] hover:bg-[#f7f9fc]">
+                        <td className="px-5 py-3">
+                          <Link href={`${BOOKS}/banking/${a.code}`} className="text-[#408dfb] hover:underline">{a.name}</Link>
+                          <div className="text-xs text-ink-soft">{a.code}{a.lastStatementDate ? ` · statement up to ${formatDate(a.lastStatementDate)}` : " · no statement imported yet"}</div>
+                        </td>
+                        <td className="px-5 py-3 text-right">
+                          {a.suspense > 0
+                            ? <Link href={`${BOOKS}/banking/${a.code}`} className="text-[#d6475d] hover:underline">{a.suspense} Transactions</Link>
+                            : <span className="text-ink-soft">—</span>}
+                        </td>
+                        <td className="px-5 py-3 text-right tabular-nums">{a.statementBalance !== null ? `₹${money(a.statementBalance)}` : <span className="text-ink-soft">—</span>}</td>
+                        <td className="px-5 py-3 text-right tabular-nums">₹{money(a.bookBalance)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
             <Card className="px-5 py-4">
               <h3 className="mb-2 text-sm font-semibold text-ink">Automatic entries</h3>
               <ul className="space-y-2 text-sm">
