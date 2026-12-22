@@ -35,7 +35,7 @@ export default async function JournalsPage({ searchParams }) {
 
   return (
     <>
-      <PageHeader title="Journals" description="Every entry in the books. Entries are made by system rules only; a wrong entry is reversed, never edited." />
+      <PageHeader title="Journals" description="Every entry in the books: system rules plus manual journals. A wrong entry is edited (reverse + corrected entry) or reversed." />
       
       <Card>
         <form method="get" className="grid gap-2 border-b border-line px-4 py-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">

@@ -4,7 +4,7 @@ import { apiBase } from "@/lib/api";
 /*
  * Opens an invoice behind a ledger entry (Accounts, task #140):
  *   /admin/accounts/invoice?journal=<id>        the entry's first invoice (lists)
- *   /admin/accounts/invoice?key=order:..|sales:..  one invoice (entry page, Sales)
+ *   /admin/accounts/invoice?key=order:..|sales:..|voucher:..|journal:..  one document (entry page, Sales, Vouchers)
  * &download=1 opens the print dialog, titled with the invoice number, to save it as a PDF.
  * The API checks the Accounts permission.
  */
@@ -17,7 +17,7 @@ export async function GET(request) {
   const print = sp.get("download") === "1" ? "1" : "0";
   let path;
   if (/^\d+$/.test(journal)) path = `/admin/finance/ledger/journals/${journal}/documents/first/html?print=${print}`;
-  else if (/^(order:[A-Za-z0-9_-]{1,60}:[A-Za-z0-9_-]{0,60}|sales:\d{1,10})$/.test(key)) path = `/admin/finance/ledger/documents/html?key=${encodeURIComponent(key)}&print=${print}`;
+  else if (/^(order:[A-Za-z0-9_-]{1,60}:[A-Za-z0-9_-]{0,60}|sales:\d{1,10}|voucher:\d{1,10}|journal:\d{1,10})$/.test(key)) path = `/admin/finance/ledger/documents/html?key=${encodeURIComponent(key)}&print=${print}`;
   else return text("Unknown invoice.", 404);
 
   const user = await getCurrentAdmin();

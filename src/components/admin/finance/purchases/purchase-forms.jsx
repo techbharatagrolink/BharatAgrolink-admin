@@ -249,12 +249,14 @@ export function ExpenseForm({ expense, meta, vendors }) {
 
 const blankLine = { itemId: "", description: "", accountCode: "", hsnSac: "", quantity: "1", rate: "", gstRate: "18" };
 
-export function BillForm({ bill, meta, vendors, items }) {
+/** Bill, or with variant="credit" a vendor credit (the provider's credit note): same item table, no due date / TDS / reverse charge. */
+export function BillForm({ bill, meta, vendors, items, variant = "bill", bills = [] }) {
+  const isCredit = variant === "credit";
   const vendorById = useMemo(() => new Map(vendors.map((x) => [String(x.id), x])), [vendors]);
   const itemById = useMemo(() => new Map(items.map((x) => [String(x.id), x])), [items]);
   const [v, setV] = useState(() => ({
-    vendorId: bill?.vendorId ? String(bill.vendorId) : "", billNo: bill?.billNo ?? "", orderNo: bill?.orderNo ?? "",
-    billDate: bill?.billDate ?? today(), paymentTermsDays: String(bill?.paymentTermsDays ?? ""), dueDate: bill?.dueDate ?? "",
+    vendorId: bill?.vendorId ? String(bill.vendorId) : "", billNo: (isCredit ? bill?.creditNo : bill?.billNo) ?? "", orderNo: bill?.orderNo ?? "",
+    billDate: (isCredit ? bill?.date : bill?.billDate) ?? today(), refBillId: bill?.billId ? String(bill.billId) : "", paymentTermsDays: String(bill?.paymentTermsDays ?? ""), dueDate: bill?.dueDate ?? "",
     sourceState: bill?.sourceState ?? "", reverseCharge: bill?.reverseCharge ?? false, subject: bill?.subject ?? "", notes: bill?.notes ?? "",
     discount: bill?.discount ? String(bill.discount) : "", adjustment: bill?.adjustment ? String(bill.adjustment) : "",
     tdsSection: bill?.tdsSection ?? "", tdsRate: bill?.tdsRate != null ? String(bill.tdsRate) : "",
@@ -292,22 +294,29 @@ export function BillForm({ bill, meta, vendors, items }) {
       taxable += Math.round(sp.taxable * 100);
       tax += Math.round(sp.tax * 100);
     });
-    const total = taxable + (v.reverseCharge ? 0 : tax) + Math.round((Number(v.adjustment) || 0) * 100);
-    const tds = Math.round((taxable * (Number(v.tdsRate) || 0)) / 100);
+    const total = taxable + (v.reverseCharge && !isCredit ? 0 : tax) + (isCredit ? 0 : Math.round((Number(v.adjustment) || 0) * 100));
+    const tds = isCredit ? 0 : Math.round((taxable * (Number(v.tdsRate) || 0)) / 100);
     return { sub: sub / 100, discount: disc / 100, taxable: taxable / 100, tax: tax / 100, total: total / 100, tds: tds / 100, payable: (total - tds) / 100 };
-  }, [v, intra, treatment]);
-  const { save, pending, errors, message } = useSave("bill", bill?.id, (d) => `${PURCHASES}/bills/${d.id}`);
+  }, [v, intra, treatment, isCredit]);
+  const { save, pending, errors, message } = useSave(isCredit ? "credit" : "bill", bill?.id, (d) => (isCredit ? `${PURCHASES}/vendor-credits/${d.id}` : `${PURCHASES}/bills/${d.id}`));
   const submit = (e) => {
     e.preventDefault();
+    const lines = v.lines.filter((l) => l.accountCode || Number(l.rate)).map((l) => ({
+      itemId: l.itemId ? Number(l.itemId) : null, description: l.description || null, accountCode: l.accountCode, hsnSac: l.hsnSac || null,
+      quantity: Number(l.quantity) || 0, rate: Number(l.rate) || 0, gstRate: Number(l.gstRate) || 0,
+    }));
+    if (isCredit) {
+      save({
+        vendorId: Number(v.vendorId) || 0, creditNo: v.billNo, date: v.billDate, billId: v.refBillId ? Number(v.refBillId) : null,
+        sourceState: v.sourceState || null, subject: v.subject || null, notes: v.notes || null, discount: Number(v.discount) || 0, lines,
+      });
+      return;
+    }
     save({
       vendorId: Number(v.vendorId) || 0, billNo: v.billNo, orderNo: v.orderNo || null, billDate: v.billDate, dueDate: v.dueDate || undefined,
       paymentTermsDays: v.paymentTermsDays === "" ? undefined : Number(v.paymentTermsDays), sourceState: v.sourceState || null,
       reverseCharge: v.reverseCharge, subject: v.subject || null, notes: v.notes || null, discount: Number(v.discount) || 0,
-      adjustment: Number(v.adjustment) || 0, tdsSection: v.tdsSection || null, tdsRate: v.tdsRate === "" ? null : Number(v.tdsRate),
-      lines: v.lines.filter((l) => l.accountCode || Number(l.rate)).map((l) => ({
-        itemId: l.itemId ? Number(l.itemId) : null, description: l.description || null, accountCode: l.accountCode, hsnSac: l.hsnSac || null,
-        quantity: Number(l.quantity) || 0, rate: Number(l.rate) || 0, gstRate: Number(l.gstRate) || 0,
-      })),
+      adjustment: Number(v.adjustment) || 0, tdsSection: v.tdsSection || null, tdsRate: v.tdsRate === "" ? null : Number(v.tdsRate), lines,
     });
   };
   const expenseAccounts = accountOptions(meta.accounts.expense);
@@ -318,11 +327,24 @@ export function BillForm({ bill, meta, vendors, items }) {
           <Select value={v.vendorId} onChange={pickVendor} options={vendors.map((x) => ({ value: String(x.id), label: x.displayName }))} placeholder="Select a Vendor" />
           {vendor && <p className="mt-1 text-xs text-ink-muted">{TREATMENT_LABEL[vendor.gstTreatment]}{vendor.gstin ? ` · GSTIN ${vendor.gstin}` : ""}{vendor.sourceState ? ` · ${vendor.sourceState}` : ""}</p>}
         </Row>
-        <Row label="Bill#" required error={errors.billNo}><Input value={v.billNo} onChange={set("billNo")} /></Row>
-        <Row label="Order Number" error={errors.orderNo}><Input value={v.orderNo} onChange={set("orderNo")} /></Row>
-        <Row label="Bill Date" required error={errors.billDate}><Input type="date" value={v.billDate} onChange={set("billDate")} /></Row>
-        <Row label="Due Date" error={errors.dueDate} hint="Empty = bill date + the vendor's payment terms."><Input type="date" value={v.dueDate} onChange={set("dueDate")} /></Row>
-        <Row label="Reverse Charge"><Checkbox checked={v.reverseCharge} onChange={set("reverseCharge")} label="This transaction is applicable for reverse charge" /></Row>
+        {isCredit ? (
+          <>
+            <Row label="Credit Note#" required error={errors.creditNo}><Input value={v.billNo} onChange={set("billNo")} /></Row>
+            <Row label="Credit Note Date" required error={errors.date}><Input type="date" value={v.billDate} onChange={set("billDate")} /></Row>
+            <Row label="Against Bill" error={errors.billId} hint="Optional: the bill this credit note is for.">
+              <Select value={v.refBillId} onChange={set("refBillId")} placeholder="None"
+                options={bills.filter((b) => String(b.vendorId) === v.vendorId).map((b) => ({ value: String(b.id), label: `${b.billNo} · ${b.billDate} · ₹${fmt(b.payable)}` }))} />
+            </Row>
+          </>
+        ) : (
+          <>
+            <Row label="Bill#" required error={errors.billNo}><Input value={v.billNo} onChange={set("billNo")} /></Row>
+            <Row label="Order Number" error={errors.orderNo}><Input value={v.orderNo} onChange={set("orderNo")} /></Row>
+            <Row label="Bill Date" required error={errors.billDate}><Input type="date" value={v.billDate} onChange={set("billDate")} /></Row>
+            <Row label="Due Date" error={errors.dueDate} hint="Empty = bill date + the vendor's payment terms."><Input type="date" value={v.dueDate} onChange={set("dueDate")} /></Row>
+            <Row label="Reverse Charge"><Checkbox checked={v.reverseCharge} onChange={set("reverseCharge")} label="This transaction is applicable for reverse charge" /></Row>
+          </>
+        )}
         <Row label="Subject" error={errors.subject}><Textarea value={v.subject} onChange={set("subject")} rows={2} maxLength={250} /></Row>
       </Card>
       <Card className="mt-4 overflow-x-auto px-0 py-0">
@@ -355,18 +377,19 @@ export function BillForm({ bill, meta, vendors, items }) {
             <div className="flex justify-between"><span>Sub Total</span><span className="tabular">{fmt(totals.sub)}</span></div>
             <div className="flex items-center justify-between gap-2"><span>Discount (₹)</span><Input type="number" min="0" step="0.01" value={v.discount} onChange={set("discount")} className="w-28 text-right" /></div>
             <div className="flex justify-between"><span>{intra ? "CGST + SGST" : "IGST"}{v.reverseCharge ? " (reverse charge, we pay)" : ""}</span><span className="tabular">{fmt(totals.tax)}</span></div>
-            <div className="flex items-center justify-between gap-2"><span>Adjustment (₹)</span><Input type="number" step="0.01" value={v.adjustment} onChange={set("adjustment")} className="w-28 text-right" /></div>
+            {!isCredit && <div className="flex items-center justify-between gap-2"><span>Adjustment (₹)</span><Input type="number" step="0.01" value={v.adjustment} onChange={set("adjustment")} className="w-28 text-right" /></div>}
             <div className="flex justify-between border-t border-line pt-2 font-semibold"><span>Total</span><span className="tabular">₹{fmt(totals.total)}</span></div>
-            <div className="flex items-center justify-between gap-2">
+            {!isCredit && <div className="flex items-center justify-between gap-2">
               <span>TDS</span>
               <span className="flex gap-1"><Input value={v.tdsSection} onChange={set("tdsSection")} placeholder="194C" className="w-20" /><Input type="number" min="0" max="30" step="0.01" value={v.tdsRate} onChange={set("tdsRate")} placeholder="%" className="w-16 text-right" /></span>
-            </div>
-            {totals.tds > 0 && <div className="flex justify-between text-ink-soft"><span>TDS kept back · payable to vendor</span><span className="tabular">-{fmt(totals.tds)} · ₹{fmt(totals.payable)}</span></div>}
+            </div>}
+            {!isCredit && totals.tds > 0 && <div className="flex justify-between text-ink-soft"><span>TDS kept back · payable to vendor</span><span className="tabular">-{fmt(totals.tds)} · ₹{fmt(totals.payable)}</span></div>}
           </div>
         </div>
       </Card>
       <Card className="mt-4 px-5 py-3"><Row label="Notes" error={errors.notes} hint="Internal, not on any PDF."><Textarea value={v.notes} onChange={set("notes")} rows={2} /></Row></Card>
-      <Footer pending={pending} message={message} label="Save as Open" cancelHref={bill ? `${PURCHASES}/bills/${bill.id}` : `${PURCHASES}/bills`} />
+      <Footer pending={pending} message={message} label={isCredit ? "Save" : "Save as Open"}
+        cancelHref={isCredit ? (bill?.id ? `${PURCHASES}/vendor-credits/${bill.id}` : `${PURCHASES}/vendor-credits`) : bill?.id ? `${PURCHASES}/bills/${bill.id}` : `${PURCHASES}/bills`} />
     </form>
   );
 }

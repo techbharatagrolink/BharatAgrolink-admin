@@ -7,7 +7,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
-import { editJournalAction } from "@/lib/actions/admin/finance-books";
+import { createManualJournalAction, editJournalAction } from "@/lib/actions/admin/finance-books";
 import { cn } from "@/lib/utils";
 import { BOOKS, BooksTable, td, tdR, th, thR } from "./books-parts";
 
@@ -18,20 +18,22 @@ const blank = () => ({ key: Math.random().toString(36).slice(2), accountId: "", 
 /**
  * Edit an entry by hand (Super Admin). Saving reverses the entry and posts this one in its place; the
  * automatic rules then leave the item alone. accounts: postable accounts [{ id, code, name }].
+ * Without `journal` it makes a new manual journal (Accountant > Manual Journals).
  */
-export function JournalEditForm({ journal, accounts }) {
+export function JournalEditForm({ journal, accounts, today = "" }) {
+  const isNew = !journal;
   const router = useRouter();
   const { notify } = useToast();
   const [pending, start] = useTransition();
   const [message, setMessage] = useState("");
-  const [entryDate, setEntryDate] = useState(String(journal.entryDate ?? "").slice(0, 10));
-  const [reference, setReference] = useState(journal.reference ?? "");
-  const [narration, setNarration] = useState(journal.narration ?? "");
+  const [entryDate, setEntryDate] = useState(isNew ? today : String(journal.entryDate ?? "").slice(0, 10));
+  const [reference, setReference] = useState(journal?.reference ?? "");
+  const [narration, setNarration] = useState(journal?.narration ?? "");
   const [reason, setReason] = useState("");
-  const [lines, setLines] = useState(() => journal.lines.map((l) => ({
+  const [lines, setLines] = useState(() => (isNew ? [blank(), blank()] : journal.lines.map((l) => ({
     key: `l${l.lineNo}`, accountId: String(l.accountId), debit: l.debit ? String(l.debit) : "", credit: l.credit ? String(l.credit) : "",
     description: l.description ?? "",
-  })));
+  }))));
 
   const options = useMemo(() => accounts.map((a) => ({ value: String(a.id), label: `${a.code} ${a.name}` })), [accounts]);
   const dr = lines.reduce((s, l) => s + paise(l.debit), 0);
@@ -56,6 +58,14 @@ export function JournalEditForm({ journal, accounts }) {
     if (used.some((l) => !l.accountId)) return setMessage("Choose an account on every line.");
     if (used.some((l) => (paise(l.debit) > 0) === (paise(l.credit) > 0))) return setMessage("Each line needs either a debit or a credit.");
     if (diff !== 0) return setMessage(`Debits and credits differ by ₹${rupees(Math.abs(diff))}.`);
+    if (isNew) {
+      if (!entryDate) return setMessage("Pick the date.");
+      if (narration.trim().length < 3) return setMessage("Write what this entry is for.");
+      const made = await createManualJournalAction({ entryDate, reference, narration, lines: used });
+      if (!made.ok) return setMessage(made.message);
+      notify(`Posted ${made.data?.journalNo ?? "the journal"}.`);
+      return router.push(made.data?.id ? `${BOOKS}/journals/${made.data.id}` : `${BOOKS}/manual-journals`);
+    }
     if (reason.trim().length < 3) return setMessage("Give a reason for the change.");
     const result = await editJournalAction(journal.id, { entryDate, reference, narration, reason, lines: used });
     if (!result.ok) return setMessage(result.message);
@@ -73,10 +83,12 @@ export function JournalEditForm({ journal, accounts }) {
           <Field label="Reference">
             <Input value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />
           </Field>
-          <Field label="Reason for the change" required>
-            <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. wrong account, amount corrected" />
-          </Field>
-          <Field label="Narration" className="sm:col-span-3">
+          {!isNew && (
+            <Field label="Reason for the change" required>
+              <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. wrong account, amount corrected" />
+            </Field>
+          )}
+          <Field label="Narration" required={isNew} className={isNew ? "sm:col-span-2" : "sm:col-span-3"}>
             <Input value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={500} />
           </Field>
         </div>
@@ -132,14 +144,18 @@ export function JournalEditForm({ journal, accounts }) {
         </BooksTable>
       </Card>
 
+      {isNew ? (
+        <p className="text-xs text-ink-muted">The journal is posted at once. To undo it later, reverse it from its page.</p>
+      ) : (
       <p className="text-xs text-ink-muted">
         Saving reverses {journal.journalNo} and posts this entry in its place. Both stay in the books, linked. The automatic rules
         will not change this item any more; reverse the new entry to hand it back to them.
       </p>
+      )}
       {message && <p className="text-sm text-danger-ink">{message}</p>}
       <div className="flex gap-2">
-        <Button onClick={save} loading={pending}>Save changes</Button>
-        <ButtonLink href={`${BOOKS}/journals/${journal.id}`}>Cancel</ButtonLink>
+        <Button onClick={save} loading={pending}>{isNew ? "Post journal" : "Save changes"}</Button>
+        <ButtonLink href={isNew ? `${BOOKS}/manual-journals` : `${BOOKS}/journals/${journal.id}`}>Cancel</ButtonLink>
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ export function documentEditHref(doc) {
   if (doc.kind === "expense") return `${BOOKS}/purchases/expenses/${doc.id}/edit`;
   if (doc.kind === "bill") return `${BOOKS}/purchases/bills/${doc.id}/edit`;
   if (doc.kind === "payment") return `${BOOKS}/purchases/payments/${doc.id}`;
+  if (doc.kind === "credit") return `${BOOKS}/purchases/vendor-credits/${doc.id}/edit`;
   return null;
 }
 export const BOOKS_PERMISSION = "finance.books";
@@ -54,10 +55,12 @@ export const SOURCE_LABEL = {
   expense: "Expense",
   bill: "Bill",
   vendor_payment: "Payment made",
+  vendor_credit: "Vendor credit",
   seller_payout: "Seller payout",
   razorpay_settlement: "Razorpay settlement",
   order_refund: "Refund",
   courier_wallet: "Delhivery wallet",
+  zoho_wallet: "Zoho wallet journal",
   sales_doc: "Sales invoice",
   sales_receipt: "Payment received",
 };
@@ -113,3 +116,10 @@ const Z_TONE = { success: "text-[#12a453]", warning: "text-[#e88d14]", danger: "
 export function ZStatus({ tone = "neutral", children }) {
   return <span className={cn("whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.04em]", Z_TONE[tone] ?? Z_TONE.neutral)}>{children}</span>;
 }
+
+/** Zoho's "Transaction Type" for an entry source (Journal, Expense, Bill, Invoice ...). */
+const TXN_TYPE = {
+  manual: "Journal", opening: "Opening Balance", reversal: "Journal", expense: "Expense", bill: "Bill", vendor_payment: "Payment Made",
+  vendor_credit: "Vendor Credits", sales_doc: "Invoice", sales_receipt: "Customer Payment", bank: "Bank Transaction", zoho_wallet: "Journal",
+};
+export const txnType = (source) => TXN_TYPE[source] ?? sourceLabel(source);

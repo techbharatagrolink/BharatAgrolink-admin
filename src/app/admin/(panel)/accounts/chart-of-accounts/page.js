@@ -73,7 +73,7 @@ export default async function AccountsPage({ searchParams }) {
                   <td className={td}>
                     <div style={{ paddingLeft: `${a.depth * 16}px` }} className={cn(a.isGroup ? "font-semibold" : "")}>
                       {a.isGroup ? a.name : (
-                        <Link href={`${BOOKS}/general-ledger?accountId=${a.id}`} className="hover:text-[#408dfb] hover:underline">{a.name}</Link>
+                        <Link href={`${BOOKS}/chart-of-accounts/${a.id}`} className="hover:text-[#408dfb] hover:underline">{a.name}</Link>
                       )}
                       {!a.isActive && <Badge tone="neutral" className="ml-2">Inactive</Badge>}
                       {a.caReview && <Badge tone="warning" className="ml-2">CA review</Badge>}

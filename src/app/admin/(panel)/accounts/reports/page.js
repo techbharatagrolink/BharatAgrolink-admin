@@ -24,12 +24,15 @@ const CATEGORIES = [
     { name: "Day Book / Journal Report", href: `${REPORTS}/day-book` },
     { name: "Account Transactions", href: `${REPORTS}/account-transactions` },
     { name: "Journals", href: `${BOOKS}/journals` },
+    { name: "Manual Journals", href: `${BOOKS}/manual-journals` },
   ] },
   { name: "Taxes", reports: [
     { name: "GST Summary (output, input, TCS)", href: `${REPORTS}/gst-summary` },
-    { name: "GSTR-1 / GSTR-3B", later: "GST Filing" },
+    { name: "GSTR-1 (with portal JSON)", href: `${REPORTS}/gstr-1` },
+    { name: "GSTR-3B", href: `${REPORTS}/gstr-3b` },
+    { name: "GSTR-2B Reconciliation", href: `${REPORTS}/gstr-2b` },
+    { name: "HSN-wise Summary", href: `${REPORTS}/gstr-1` },
     { name: "TCS Payable Summary (GSTR-8)", later: "GST Filing" },
-    { name: "HSN-wise Summary", later: "GST Filing" },
   ] },
   { name: "Sales & Receivables", reports: [
     { name: "Customer Balance Summary", href: `${BOOKS}/sales/customers` },
@@ -45,13 +48,16 @@ const CATEGORIES = [
     { name: "AP Aging Summary", href: `${REPORTS}/ap-aging` },
     { name: "Bill Details", href: `${BOOKS}/purchases/bills` },
     { name: "Payments Made", href: `${BOOKS}/purchases/payments` },
+    { name: "Vendor Credit Details", href: `${BOOKS}/purchases/vendor-credits` },
+    { name: "Recurring Bills / Expenses", href: `${BOOKS}/purchases/recurring` },
   ] },
   { name: "Banking", reports: [
     { name: "Reconciliation Status", href: `${BOOKS}/banking` },
     { name: "Bank Rules", href: `${BOOKS}/banking/rules` },
   ] },
   { name: "Activity", reports: [
-    { name: "Activity Logs & Audit Trail", href: `${BOOKS}/settings` },
+    { name: "Activity Logs & Audit Trail", href: `${REPORTS}/audit-trail` },
+    { name: "Transaction Proof", href: `${REPORTS}/transaction-proof` },
     { name: "Exception Report (posting rules)", href: `${BOOKS}` },
   ] },
 ];

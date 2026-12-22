@@ -37,7 +37,7 @@ export const getBankAccounts = (user) => read("accounts", user, {}, "the bank ac
 export const getBankLines = (code, sp, user) => {
   const status = str(sp.status);
   return read("lines", user, {
-    accountCode: code, status: BANK_STATUSES.includes(status) ? status : "all", from: date(sp.from), to: date(sp.to), q: str(sp.q), page: int(sp.page) ?? 1,
+    accountCode: code, status: BANK_STATUSES.includes(status) ? status : "all", from: date(sp.from), to: date(sp.to), q: str(sp.q), page: int(sp.page) ?? 1, limit: [25, 50, 100, 200].includes(int(sp.limit)) ? int(sp.limit) : 200,
   }, "the statement");
 };
 export const getBankImports = (code, user) => read("imports", user, { accountCode: code }, "the imports");

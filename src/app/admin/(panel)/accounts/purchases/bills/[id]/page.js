@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/format";
 import { Amount, BOOKS_PERMISSION, BooksTable, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 import { Field, HistoryList, JournalLink, PURCHASES, rupee, StatusBadge } from "@/components/admin/finance/purchases/purchase-parts";
 import { VoidButton } from "@/components/admin/finance/purchases/purchase-forms";
+import { MakeRecurringButton } from "@/components/admin/finance/purchases/recurring-parts";
 
 export const metadata = { title: "Bill" };
 
@@ -41,11 +42,13 @@ export default async function BillPage({ params }) {
         meta={<StatusBadge status={b.status} dueDate={b.dueDate} />}
         actions={(
           <div className="flex flex-wrap gap-2">
-            {live && canEdit && (b.paid > 0
-              ? <Button variant="secondary" size="sm" disabled title="Void its payments first">Edit</Button>
+            {live && canEdit && ((b.paid > 0 || b.creditsApplied > 0)
+              ? <Button variant="secondary" size="sm" disabled title="Void its payments / remove credits first">Edit</Button>
               : <ButtonLink href={`${PURCHASES}/bills/${b.id}/edit`}>Edit</ButtonLink>)}
             {can(user, BOOKS_PERMISSION, "add") && <ButtonLink href={`${PURCHASES}/bills/new?clone=${b.id}`}>Clone</ButtonLink>}
-            {live && can(user, BOOKS_PERMISSION, "delete") && <VoidButton kind="bill" id={b.id} disabledReason={b.paid > 0 ? "Void its payments first." : undefined} />}
+            {live && can(user, BOOKS_PERMISSION, "add") && <MakeRecurringButton kind="bill" templateId={b.id} defaultName={`${b.vendorName} bill`} />}
+            {live && b.balanceDue > 0 && can(user, BOOKS_PERMISSION, "add") && <ButtonLink href={`${PURCHASES}/vendor-credits/new?billId=${b.id}`}>Vendor Credit</ButtonLink>}
+            {live && can(user, BOOKS_PERMISSION, "delete") && <VoidButton kind="bill" id={b.id} disabledReason={b.paid > 0 || b.creditsApplied > 0 ? "Void its payments and remove its credits first." : undefined} />}
             {live && b.balanceDue > 0 && can(user, BOOKS_PERMISSION, "add") && (
               <ButtonLink href={`${PURCHASES}/payments/new?vendorId=${b.vendorId}`} variant="primary">Record Payment</ButtonLink>
             )}
@@ -103,6 +106,7 @@ export default async function BillPage({ params }) {
             {b.tdsAmount > 0 && <Sum label={`TDS ${b.tdsSection ?? ""} @ ${b.tdsRate}%`} value={`− ${rupee(b.tdsAmount)}`} />}
             <Sum label="Payable to vendor" value={rupee(b.payable)} strong />
             <Sum label="Payments made" value={`− ${rupee(b.paid)}`} />
+            {b.creditsApplied > 0 && <Sum label="Credits applied" value={`− ${rupee(b.creditsApplied)}`} />}
             <Sum label="Balance due" value={rupee(live ? b.balanceDue : 0)} strong />
             {b.reverseCharge && <p className="mt-2 text-xs text-warning-ink">Reverse charge: GST is paid by us, not to the vendor.</p>}
           </Card>
@@ -119,6 +123,19 @@ export default async function BillPage({ params }) {
               </ul>
             )}
           </Card>
+          {(b.credits ?? []).length > 0 && (
+            <Card className="px-5 py-4">
+              <h3 className="mb-2 text-sm font-semibold text-ink">Vendor credits applied</h3>
+              <ul className="space-y-1 text-sm">
+                {b.credits.map((c) => (
+                  <li key={`${c.id}-${c.date}-${c.amount}`} className="flex justify-between">
+                    <Link href={`${PURCHASES}/vendor-credits/${c.id}`} className="text-[#408dfb] hover:underline">{c.creditNo} · {formatDate(c.date)}</Link>
+                    <span className="tabular">{rupee(c.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           <Card className="px-5 py-4">
             <h3 className="mb-2 text-sm font-semibold text-ink">History</h3>
             <HistoryList result={history} />

@@ -9,6 +9,8 @@ import { api, ApiError } from "@/lib/api";
  *   GET  /expenses/by-category?from&to
  *   GET|POST /bills?status&vendorId&q&page · GET|PATCH /bills/:id · POST /bills/:id/void
  *   GET|POST /payments?vendorId&q&page · GET /payments/:id · POST /payments/:id/void
+ *   GET|POST /vendor-credits · GET|PATCH /vendor-credits/:id · POST /vendor-credits/:id/void|apply · DELETE .../applications/:aid
+ *   GET|POST /recurring · PATCH /recurring/:id · POST /recurring/:id/create
  *   GET  /reports/ap-aging?asOf · GET /history/:entity/:id
  * Saving posts the ledger entry at once; voiding reverses it (the API does the accounting).
  */
@@ -69,12 +71,19 @@ export const getBill = (id, user) => read(`bills/${id}`, user, {}, "the bill");
 export const getVendorPayments = (sp, user) => read("payments", user, { vendorId: int(sp.vendorId), q: str(sp.q), page: int(sp.page) ?? 1 }, "payments made");
 export const getVendorPayment = (id, user) => read(`payments/${id}`, user, {}, "the payment");
 
+export const CREDIT_FILTERS = ["all", "open", "closed", "void"];
+export const getVendorCredits = (sp, user) => read("vendor-credits", user, {
+  status: CREDIT_FILTERS.includes(one(sp.status)) ? one(sp.status) : "all", vendorId: int(sp.vendorId), q: str(sp.q), page: int(sp.page) ?? 1,
+}, "vendor credits");
+export const getVendorCredit = (id, user) => read(`vendor-credits/${id}`, user, {}, "the vendor credit");
+export const getRecurringProfiles = (user) => read("recurring", user, {}, "recurring bills and expenses");
+
 export const getApAging = (sp, user) => read("reports/ap-aging", user, { asOf: date(sp.asOf) }, "the AP aging");
 export const getPurchaseHistory = (entity, id, user) => read(`history/${entity}/${id}`, user, {}, "the history");
 
 /* ---------- writes ---------- */
 
-const KINDS = { vendor: "vendors", expense: "expenses", bill: "bills", payment: "payments" };
+const KINDS = { vendor: "vendors", expense: "expenses", bill: "bills", payment: "payments", credit: "vendor-credits" };
 
 export function savePurchase(kind, id, body, user) {
   const base = KINDS[kind];
@@ -87,3 +96,10 @@ export function voidPurchase(kind, id, reason, user) {
   if (!base || kind === "vendor") return Promise.resolve({ ok: false, message: "This cannot be voided." });
   return write(`${base}/${id}/void`, user, "POST", { reason }, `Could not void the ${kind}.`);
 }
+
+export const applyVendorCredit = (id, body, user) => write(`vendor-credits/${Number.parseInt(id, 10) || 0}/apply`, user, "POST", body, "Could not apply the credit.");
+export const removeCreditApplication = (id, applicationId, user) =>
+  write(`vendor-credits/${Number.parseInt(id, 10) || 0}/applications/${Number.parseInt(applicationId, 10) || 0}`, user, "DELETE", undefined, "Could not remove the credit from the bill.");
+export const createRecurringProfile = (body, user) => write("recurring", user, "POST", body, "Could not save the recurring profile.");
+export const updateRecurringProfile = (id, body, user) => write(`recurring/${Number.parseInt(id, 10) || 0}`, user, "PATCH", body, "Could not change the recurring profile.");
+export const createRecurringNow = (id, body, user) => write(`recurring/${Number.parseInt(id, 10) || 0}/create`, user, "POST", body, "Could not create it.");
