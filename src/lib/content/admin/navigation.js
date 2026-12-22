@@ -626,6 +626,7 @@ export const navigation = [
           { key: "books-accounts", label: "Chart of Accounts", href: "/admin/accounts/chart-of-accounts", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-journals", label: "Journals", href: "/admin/accounts/journals", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-manual-journals", label: "Manual Journals", href: "/admin/accounts/manual-journals", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-vouchers", label: "Vouchers", href: "/admin/accounts/vouchers", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-manager-ledger", label: "Manager's Ledger", href: "/admin/accounts/manager-ledger", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-settings", label: "Transaction Locking", href: "/admin/accounts/settings", page: "finance_ledger.php", permission: "finance.books" },
         ],

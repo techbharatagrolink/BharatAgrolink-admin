@@ -75,6 +75,21 @@ export function getJournals(searchParams, user) {
   }, "the journal entries");
 }
 
+/** Accounts > Vouchers: receipt (RCV), refund (RFV) and payment (PV) vouchers. */
+export function getVouchers(searchParams, user) {
+  const type = String(one(searchParams.type) ?? "");
+  const status = String(one(searchParams.status) ?? "");
+  return read("vouchers", user, {
+    type: ["RCV", "RFV", "PV"].includes(type) ? type : undefined,
+    status: ["active", "cancelled"].includes(status) ? status : undefined,
+    from: dateParam(searchParams.from),
+    to: dateParam(searchParams.to),
+    q: String(one(searchParams.q) ?? "").trim().slice(0, 100) || undefined,
+    page: intParam(searchParams.page),
+    limit: 50,
+  }, "the vouchers");
+}
+
 export const getJournal = (id, user) => read(`journals/${Number.parseInt(id, 10) || 0}`, user, undefined, "the entry");
 /** [{ key, no, label }]: the invoices an entry was posted from (View / Download invoice). */
 export const getJournalDocuments = (id, user) => read(`journals/${Number.parseInt(id, 10) || 0}/documents`, user, undefined, "the invoices of the entry");
