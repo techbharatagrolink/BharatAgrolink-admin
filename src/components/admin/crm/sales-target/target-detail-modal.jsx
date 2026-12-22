@@ -131,7 +131,7 @@ function OrdersView({ data: raw }) {
   return (
     <div className="space-y-2">
       <p className="text-xs text-ink-muted">
-        Orders this agent placed in the admin panel (Create Manual Order), plus their B2B orders, counted at the order&apos;s grand total (after prepaid / partial discount, coupon, shipping, handling and wallet) on the order date; an order with several products shows each product&apos;s share. If an order is later cancelled, rejected or RTO, or refunded, that amount is taken off on the same date.
+        Orders this agent placed in the admin panel (Create Manual Order), plus their B2B orders, counted at the order&apos;s Total as Manage Orders shows it (price × quantity of its products; bulk orders: items + GST) on the order date; an order with several products shows each product&apos;s share. If an order is later cancelled, rejected or RTO, or refunded, that amount is taken off on the same date.
       </p>
       <Table>
         <thead className="bg-surface-muted">
@@ -222,7 +222,7 @@ function DailyView({ data: raw, summary }) {
         ) : null}
       </div>
       <p className="text-xs text-ink-muted">
-        Achieved is the grand total of the orders the agent placed that day; Delivered (for reference only) is what was delivered that day. Each day&apos;s target is the monthly target (daily target × working days) still open, shared equally over the working days left (today included). A missed amount is added to the following days; extra sales are taken off them equally, below the daily target too. The last working day takes the exact remainder. Closed days keep their target.
+        Achieved is the Total (as in Manage Orders) of the orders the agent placed that day; Delivered (for reference only) is what was delivered that day. Each day&apos;s target is the monthly target (daily target × working days) still open, shared equally over the working days left (today included). A missed amount is added to the following days; extra sales are taken off them equally, below the daily target too. The last working day takes the exact remainder. Closed days keep their target.
       </p>
       {!data.rows.length ? (
         <EmptyState title="No working days" description="This month has no working days for this agent." className="py-8" />
