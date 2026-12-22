@@ -34,8 +34,8 @@ export function UploadStatement({ accounts, accountCode }) {
         <Select name="accountCode" defaultValue={accountCode ?? "1101"} className="mt-1"
           options={accounts.map((a) => ({ value: a.code, label: `${a.name} (${a.code})` }))} />
       </label>
-      <FileInput name="file" accept=".csv,.txt,.xlsx" preview={false}
-        hint="HDFC NetBanking: Account statement → Delimited (.txt) or Excel saved as .xlsx. Lines already imported are skipped." />
+      <FileInput name="file" accept=".xls,.xlsx,.csv,.txt" preview={false}
+        hint="HDFC NetBanking statement as downloaded (.xls), or .xlsx / .csv / .txt. Lines already imported are skipped." />
       <Button type="submit" variant="primary" loading={pending}>Import &amp; match</Button>
       {result && (
         <p className="text-xs text-ink-soft">
