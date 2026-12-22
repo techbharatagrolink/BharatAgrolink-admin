@@ -28,7 +28,7 @@ export default async function Gstr1Page({ searchParams }) {
     <>
       <PageHeader
         title="GSTR-1"
-        description="Outward supplies of the month in the portal's tables (B2B, B2CS, credit notes, HSN, documents). Download the JSON and upload it in the GST offline tool or portal."
+        description="Outward supplies of the month in the portal's tables (B2B, B2C Large, B2CS, credit notes, HSN, documents). The JSON is checked against the portal's rules before you download it."
         actions={d && <DownloadJson data={d.json} fileName={`GSTR1_${d.gstin}_${month.replace("-", "")}.json`} />}
       />
       <Card>
@@ -54,6 +54,23 @@ export default async function Gstr1Page({ searchParams }) {
       {d && (
         <div className="mt-4 space-y-4">
           <Card>
+            <CardHeader title="Portal check of the JSON" />
+            <div className="space-y-2 px-4 py-3">
+              {d.checks.length === 0
+                ? <Notice tone="success">The JSON passes the GST portal&apos;s format rules (GSTIN, dates, invoice numbers, rates, place of supply, values, HSN, documents).</Notice>
+                : (
+                  <>
+                    <Notice tone="warning">{d.checks.length} problem(s) the portal would reject. Fix the documents (or edit the numbers on the portal) before filing.</Notice>
+                    <ul className="max-h-64 list-disc space-y-1 overflow-auto pl-5 font-mono text-xs text-ink-muted">
+                      {d.checks.map((c, i) => <li key={i}>{c}</li>)}
+                    </ul>
+                  </>
+                )}
+              {d.warnings.map((w) => <Notice key={w} tone="warning">{w}</Notice>)}
+            </div>
+          </Card>
+
+          <Card>
             <CardHeader title="4A · B2B invoices (registered buyers)" />
             <BooksTable>
               <thead><tr><th className={th}>GSTIN</th><th className={th}>Buyer</th><th className={th}>Invoice#</th><th className={th}>Date</th><th className={th}>POS</th><th className={thR}>Rate</th><th className={thR}>Invoice value</th><TaxHead /></tr></thead>
@@ -65,6 +82,20 @@ export default async function Gstr1Page({ searchParams }) {
               </tbody>
             </BooksTable>
           </Card>
+
+          {(d.b2cl.length > 0 || d.cdnur.length > 0) && (
+            <Card>
+              <CardHeader title="5 · B2C Large and 9B · credit notes (unregistered, inter-state, above ₹1 lakh)" />
+              <BooksTable>
+                <thead><tr><th className={th}>Type</th><th className={th}>Buyer</th><th className={th}>Doc#</th><th className={th}>Date</th><th className={th}>POS</th><th className={thR}>Rate</th><th className={thR}>Value</th><TaxHead /></tr></thead>
+                <tbody>
+                  {[...d.b2cl.map((r) => ({ ...r, kind: "Invoice" })), ...d.cdnur.map((r) => ({ ...r, kind: "Credit note" }))].map((r) => (
+                    <tr key={r.docNo}><td className={td}>{r.kind}</td><td className={td}>{r.name}</td><td className={td}>{r.docNo}</td><td className={td}>{formatDate(r.date)}</td><td className={td}>{r.pos}</td><td className={tdR}>{r.rate}%</td><td className={tdR}><Amount value={r.value} /></td><Tax r={r} /></tr>
+                  ))}
+                </tbody>
+              </BooksTable>
+            </Card>
+          )}
 
           <Card>
             <CardHeader title="7 · B2C (others): by place of supply and rate" />
