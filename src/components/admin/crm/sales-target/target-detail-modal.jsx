@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ExternalLink } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/form";
@@ -9,6 +11,9 @@ import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format";
 import { salesTargetDetailsAction } from "@/lib/actions/admin/sales-targets";
 import { dayLabel, monthLabel, rupees } from "./target-format";
+
+/** The order's details page: Manage Orders for a manual order, Bulk Orders for a bulk order. */
+const orderHref = (l) => (l.source === "B2B" ? `/admin/bulk-orders/orders/${encodeURIComponent(l.orderId)}` : `/admin/orders/${encodeURIComponent(l.orderId)}`);
 
 /*
  * KPI card pop-up over the CRM Lead Sheet (no page change): order-level sales records, day-by-day performance
@@ -131,7 +136,7 @@ function OrdersView({ data: raw }) {
   return (
     <div className="space-y-2">
       <p className="text-xs text-ink-muted">
-        Orders this agent placed in the admin panel (Create Manual Order), plus their B2B orders, counted at the order&apos;s Total as Manage Orders shows it (price × quantity of its products; bulk orders: items + GST) on the order date; an order with several products shows each product&apos;s share. If an order is later cancelled, rejected or RTO, or refunded, that amount is taken off on the same date.
+        Every order this agent placed in the admin panel (Create Manual Order) and every bulk order, with the exact Total that Manage Orders (or the bulk order page: items + GST) shows. Cancelled, rejected and RTO orders are listed too: their amount shows under &quot;Not counted&quot; and is left out of the target, on the date the order was placed. Refunds are left out the same way.
       </p>
       <Table>
         <thead className="bg-surface-muted">
@@ -139,43 +144,73 @@ function OrdersView({ data: raw }) {
             <th className={th}>Order</th>
             <th className={th}>Product</th>
             <th className={th}>Order date</th>
-            <th className={cn(th, "text-right")}>Eligible</th>
-            <th className={cn(th, "text-right")}>Adjustments</th>
-            <th className={cn(th, "text-right")}>Net</th>
+            <th className={th}>Status</th>
+            <th className={cn(th, "text-right")} title="The order's Total as Manage Orders / the bulk order page shows it">Order total</th>
+            <th className={cn(th, "text-right")} title="Cancelled, rejected, RTO or refunded: left out of the target">Not counted</th>
+            <th className={cn(th, "text-right")} title="What counts toward the target (Achieved)">Counted</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
           {data.lines.map((l) => (
-            <tr key={l.key}>
+            <tr key={l.key} className={cn(l.lost + l.refunded > 0 && !l.net && "bg-danger-bg/40")}>
               <td className={td}>
-                <span className="font-medium text-ink">{l.orderId}</span> <Badge tone={l.source === "B2B" ? "info" : "neutral"}>{l.source === "B2B" ? "Bulk order" : "Manual order"}</Badge>
+                <Link
+                  href={orderHref(l)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={l.source === "B2B" ? "Open this bulk order in a new tab" : "Open this order in Manage Orders (new tab)"}
+                  className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline"
+                >
+                  {l.orderId}
+                  <ExternalLink className="size-3" aria-hidden="true" />
+                </Link>{" "}
+                <Badge tone={l.source === "B2B" ? "info" : "neutral"}>{l.source === "B2B" ? "Bulk order" : "Manual order"}</Badge>
               </td>
               <td className={cn(td, "max-w-56 truncate whitespace-normal")}>{l.product || "—"}{l.qty ? ` × ${l.qty}` : ""}</td>
               <td className={td}>{dayLabel(l.placedOn)}</td>
-              <td className={cn(td, "text-right")}>{rupees(l.eligible)}</td>
-              <td className={cn(td, "text-right", l.adjustments < 0 && "text-danger-ink")}>
-                {l.adjustments ? rupees(l.adjustments) : "—"}
-                {l.events.some((e) => !["ORDER", "DELIVERY"].includes(e.type)) && (
-                  <span className="block text-micro text-ink-muted">{l.events.filter((e) => !["ORDER", "DELIVERY"].includes(e.type)).map((e) => (e.type === "RETURN" ? "Refund" : "RTO / cancelled")).join(", ")}</span>
-                )}
+              <td className={cn(td, "max-w-40 truncate whitespace-normal")}>
+                <OrderStatus line={l} />
               </td>
-              <td className={cn(td, "text-right font-semibold text-ink")}>{rupees(l.net)}</td>
+              <td className={cn(td, "text-right")}>{rupees(l.eligible)}</td>
+              <td className={cn(td, "text-right", l.lost + l.refunded > 0 && "text-danger-ink")}>
+                {l.lost + l.refunded > 0 ? rupees(l.lost + l.refunded) : "—"}
+                {l.lost + l.refunded > 0 && <span className="block text-micro text-ink-muted">{lostReason(l)}</span>}
+              </td>
+              <td className={cn(td, "text-right font-semibold text-ink", !l.net && "text-ink-muted")}>{rupees(l.net)}</td>
             </tr>
           ))}
         </tbody>
         <tfoot className="bg-surface-muted font-semibold">
           <tr>
-            <td className={td} colSpan={3}>
-              {data.totals.orders} order{data.totals.orders === 1 ? "" : "s"}
+            <td className={td} colSpan={4}>
+              {data.totals.orders} order{data.totals.orders === 1 ? "" : "s"} counted
+              {data.totals.lostOrders ? <span className="font-normal text-ink-muted"> · {data.totals.lostOrders} cancelled / RTO / refunded</span> : null}
             </td>
             <td className={cn(td, "text-right")}>{rupees(data.totals.eligible)}</td>
-            <td className={cn(td, "text-right")}>{rupees(data.totals.adjustments)}</td>
+            <td className={cn(td, "text-right", data.totals.lost > 0 && "text-danger-ink")}>{data.totals.lost ? rupees(data.totals.lost) : "—"}</td>
             <td className={cn(td, "text-right")}>{rupees(data.totals.net)}</td>
           </tr>
         </tfoot>
       </Table>
     </div>
   );
+}
+
+const titleCase = (v) => String(v ?? "").toLowerCase().replace(/(^|[\s/-])\w/g, (c) => c.toUpperCase());
+
+/** Why an order's amount is not counted: "RTO", "Cancelled", "Refunded" ... */
+function lostReason(l) {
+  const parts = (l.lostStatuses ?? []).map((s) => (/^RTO/.test(s) ? "RTO" : titleCase(s)));
+  if (l.refunded > 0) parts.push("Refunded");
+  return [...new Set(parts)].join(", ") || "Not counted";
+}
+
+/** The order's status now; red when it no longer counts. */
+function OrderStatus({ line: l }) {
+  const statuses = String(l.status ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (!statuses.length) return "—";
+  const gone = !l.net && l.lost + l.refunded > 0;
+  return <Badge tone={gone ? "danger" : l.lost + l.refunded > 0 ? "warning" : "neutral"}>{[...new Set(statuses.map(titleCase))].join(", ")}</Badge>;
 }
 
 const DAY_STATUS = {
@@ -192,8 +227,19 @@ function SourceSplit({ sources }) {
     sources?.manual || sources?.manualOrders ? `Manual ${rupees(sources.manual)}${n(sources.manualOrders)}` : null,
     sources?.bulk || sources?.bulkOrders ? `Bulk ${rupees(sources.bulk)}${n(sources.bulkOrders)}` : null,
   ].filter(Boolean);
-  if (!parts.length) return null;
-  return <span className="block text-micro text-ink-muted">{parts.join(" · ")}</span>;
+  const lost = sources?.lost ? (
+    <span className="block text-micro text-danger-ink" title="Cancelled, rejected, RTO or refunded orders placed this day: left out of Achieved">
+      Not counted {rupees(sources.lost)}
+      {n(sources.lostOrders)} · cancelled / RTO
+    </span>
+  ) : null;
+  if (!parts.length && !lost) return null;
+  return (
+    <>
+      {parts.length ? <span className="block text-micro text-ink-muted">{parts.join(" · ")}</span> : null}
+      {lost}
+    </>
+  );
 }
 
 function DailyView({ data: raw, summary }) {
