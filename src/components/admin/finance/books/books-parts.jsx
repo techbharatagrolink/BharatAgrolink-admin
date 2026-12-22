@@ -116,3 +116,10 @@ const Z_TONE = { success: "text-[#12a453]", warning: "text-[#e88d14]", danger: "
 export function ZStatus({ tone = "neutral", children }) {
   return <span className={cn("whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.04em]", Z_TONE[tone] ?? Z_TONE.neutral)}>{children}</span>;
 }
+
+/** Zoho's "Transaction Type" for an entry source (Journal, Expense, Bill, Invoice ...). */
+const TXN_TYPE = {
+  manual: "Journal", opening: "Opening Balance", reversal: "Journal", expense: "Expense", bill: "Bill", vendor_payment: "Payment Made",
+  vendor_credit: "Vendor Credits", sales_doc: "Invoice", sales_receipt: "Customer Payment", bank: "Bank Transaction", zoho_wallet: "Journal",
+};
+export const txnType = (source) => TXN_TYPE[source] ?? sourceLabel(source);
