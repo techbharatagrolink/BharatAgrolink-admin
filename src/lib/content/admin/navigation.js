@@ -726,7 +726,6 @@ export const navigation = [
           { key: "customers-all", label: "Manage All User", href: "/admin/customers", page: "app-user.php", permission: "customers" },
           { key: "users-new", label: "Add Staff", href: "/admin/users/new", page: "add-staff.php", permission: "users.add" },
           { key: "access-users", label: "Staff User", href: "/admin/users", page: "manage-staff.php", permission: "users" },
-          { key: "access-users-deleted", label: "Deleted Staff Log", href: "/admin/users/deleted", page: "manage-staff.php", permission: "users" },
         ],
       },
       {
@@ -796,6 +795,8 @@ export const navigation = [
 
 /** Routes not shown in the sidebar but needing a breadcrumb label. */
 export const hiddenRoutes = [
+  // Deleted Staff Log: a section of the Staff User page (its "Deleted staff log" tab), not a sidebar item
+  { pattern: /^\/admin\/users\/deleted$/, label: "Deleted Staff Log", parent: "/admin/users" },
   // Marketplace, App & Seller Updates: opened from the megaphone in the top bar, open to every admin (no menu permission)
   // "My Orders" left the sidebar (Manage Orders took its place); the page stays, reached from the Command Center / Team Dashboard.
   { pattern: /^\/admin\/operations\/team\/assignments$/, label: "Order Assignment", parent: "/admin/operations/team" },

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
+import { GridTable } from "@/components/data-table/grid-table";
+import { MobileCards } from "@/components/data-table/mobile-cards";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/form";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
@@ -22,9 +24,9 @@ const orderHref = (l) => (l.source === "B2B" ? `/admin/bulk-orders/orders/${enco
  */
 
 const TABS = [
-  { key: "orders", label: "Orders" },
-  { key: "daily", label: "Daily performance" },
-  { key: "adjustments", label: "Adjustments & history" },
+  { key: "orders", label: "Orders", short: "Orders" },
+  { key: "daily", label: "Daily performance", short: "Daily" },
+  { key: "adjustments", label: "Adjustments & history", short: "History" },
 ];
 
 function lastMonths(current, n = 12) {
@@ -70,7 +72,8 @@ function DetailBody({ initialType, initialScope, summary }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Details" className="flex flex-wrap gap-1 rounded-lg bg-surface-muted p-1">
+        {/* phones: three equal tabs on one row (short names), the month picker full width under them */}
+        <div role="tablist" aria-label="Details" className="grid w-full grid-cols-3 gap-1 rounded-lg bg-surface-muted p-1 sm:flex sm:w-auto sm:flex-wrap">
           {TABS.map((tab) => (
             <button
               key={tab.key}
@@ -78,9 +81,10 @@ function DetailBody({ initialType, initialScope, summary }) {
               role="tab"
               aria-selected={type === tab.key}
               onClick={() => setType(tab.key)}
-              className={cn("rounded-md px-3 py-1.5 text-xs font-medium", type === tab.key ? "bg-surface text-ink shadow-sm" : "text-ink-muted hover:text-ink")}
+              className={cn("rounded-md px-2 py-2 text-center text-xs font-medium sm:px-3 sm:py-1.5", type === tab.key ? "bg-surface text-ink shadow-sm" : "text-ink-muted hover:text-ink")}
             >
-              {tab.label}
+              <span className="sm:hidden">{tab.short}</span>
+              <span className="hidden sm:inline">{tab.label}</span>
             </button>
           ))}
         </div>
@@ -130,14 +134,95 @@ function Table({ children }) {
   );
 }
 
+/** The order id, opening the order (Manage Orders / Bulk Orders) in a new tab. */
+function OrderLink({ line: l }) {
+  return (
+    <Link
+      href={orderHref(l)}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={l.source === "B2B" ? "Open this bulk order in a new tab" : "Open this order in Manage Orders (new tab)"}
+      className="inline-flex items-center gap-1 font-medium break-all text-brand-700 hover:underline"
+    >
+      {l.orderId}
+      <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+    </Link>
+  );
+}
+
+/** A table's totals row on phones: label / value lines under the cards. */
+function MobileTotals({ items }) {
+  return (
+    <dl className="rounded-lg border border-line bg-surface-muted px-3 py-1 text-table md:hidden">
+      {items.map(([label, value]) => (
+        <div key={label} className="flex items-start justify-between gap-3 border-b border-line/60 py-1.5 last:border-0">
+          <dt className="font-semibold text-ink-soft">{label}</dt>
+          <dd className="text-right font-semibold text-ink tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function OrdersView({ data: raw }) {
   const data = { ...raw, lines: raw?.lines ?? [], totals: raw?.totals ?? { orders: 0, eligible: 0, adjustments: 0, net: 0 } };
   if (!data.lines.length) return <EmptyState title="No orders placed" description={data.scope === "today" ? "No orders placed today yet." : "No orders placed this month yet."} className="py-8" />;
   return (
     <div className="space-y-2">
       <p className="text-xs text-ink-muted">
-        Every order this agent placed in the admin panel (Create Manual Order) and every bulk order, with the exact Total that Manage Orders (or the bulk order page: items + GST) shows. Cancelled, rejected and RTO orders are listed too: their amount shows under &quot;Not counted&quot; and is left out of the target, on the date the order was placed. Refunds are left out the same way.
+        Every order this agent placed in the admin panel (Create Manual Order) and every bulk order, with the exact Total that Manage Orders (or the bulk order page: items + GST) shows. &quot;Counted&quot; shows an order&apos;s amount only once it is delivered (₹0 until then, with the amount awaiting delivery under it). Cancelled, rejected and RTO orders are listed too, under &quot;Not counted&quot;; refunds the same way. Achieved and the targets in Daily performance still count every order on the day it was placed.
       </p>
+      <MobileCards
+        className="md:hidden"
+        rows={data.lines}
+        rowKey="key"
+        rowClassName={(l) => (l.lost + l.refunded > 0 && !l.net ? "bg-danger-bg/40" : undefined)}
+        lead={(l) => (
+          <span className="flex flex-wrap items-center gap-1.5">
+            <OrderLink line={l} />
+            <Badge tone={l.source === "B2B" ? "info" : "neutral"}>{l.source === "B2B" ? "Bulk order" : "Manual order"}</Badge>
+          </span>
+        )}
+        badge={(l) => <OrderStatus line={l} />}
+        lines={[
+          { key: "product", label: "Product", render: (l) => (l.product ? `${l.product}${l.qty ? ` × ${l.qty}` : ""}` : null) },
+          { key: "date", label: "Order date", render: (l) => dayLabel(l.placedOn) },
+        ]}
+        tiles={[
+          { key: "total", label: "Order total", render: (l) => rupees(l.eligible) },
+          {
+            key: "counted",
+            label: "Counted",
+            render: (l) => (
+              <span className={l.delivered > 0 ? "text-success-ink" : "text-ink-muted"}>
+                {rupees(l.delivered ?? 0)}
+                {l.net - (l.delivered ?? 0) > 0 && <span className="block text-micro font-normal text-warning-ink">{rupees(l.net - (l.delivered ?? 0))} awaiting delivery</span>}
+              </span>
+            ),
+          },
+          {
+            key: "lost",
+            label: "Not counted",
+            render: (l) =>
+              l.lost + l.refunded > 0 ? (
+                <span className="text-danger-ink">
+                  {rupees(l.lost + l.refunded)}
+                  <span className="block text-micro font-normal text-ink-muted">{lostReason(l)}</span>
+                </span>
+              ) : null,
+          },
+        ]}
+      />
+      <MobileTotals
+        items={[
+          [`${data.lines.length} order${data.lines.length === 1 ? "" : "s"}`, `${data.totals.deliveredOrders ?? 0} delivered${data.totals.lostOrders ? ` · ${data.totals.lostOrders} cancelled / RTO` : ""}`],
+          ["Order total", rupees(data.totals.eligible)],
+          ["Counted (delivered)", rupees(data.totals.delivered ?? 0)],
+          ...(data.totals.awaiting > 0 ? [["Awaiting delivery", rupees(data.totals.awaiting)]] : []),
+          ...(data.totals.lost > 0 ? [["Not counted", rupees(data.totals.lost)]] : []),
+        ]}
+      />
+      <div className="hidden md:block">
       <Table>
         <thead className="bg-surface-muted">
           <tr>
@@ -147,28 +232,19 @@ function OrdersView({ data: raw }) {
             <th className={th}>Status</th>
             <th className={cn(th, "text-right")} title="The order's Total as Manage Orders / the bulk order page shows it">Order total</th>
             <th className={cn(th, "text-right")} title="Cancelled, rejected, RTO or refunded: left out of the target">Not counted</th>
-            <th className={cn(th, "text-right")} title="What counts toward the target (Achieved)">Counted</th>
+            <th className={cn(th, "text-right")} title="Counted once the order is delivered; ₹0 until then">Counted</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
           {data.lines.map((l) => (
             <tr key={l.key} className={cn(l.lost + l.refunded > 0 && !l.net && "bg-danger-bg/40")}>
               <td className={td}>
-                <Link
-                  href={orderHref(l)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={l.source === "B2B" ? "Open this bulk order in a new tab" : "Open this order in Manage Orders (new tab)"}
-                  className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline"
-                >
-                  {l.orderId}
-                  <ExternalLink className="size-3" aria-hidden="true" />
-                </Link>{" "}
+                <OrderLink line={l} />{" "}
                 <Badge tone={l.source === "B2B" ? "info" : "neutral"}>{l.source === "B2B" ? "Bulk order" : "Manual order"}</Badge>
               </td>
               <td className={cn(td, "max-w-56 truncate whitespace-normal")}>{l.product || "—"}{l.qty ? ` × ${l.qty}` : ""}</td>
               <td className={td}>{dayLabel(l.placedOn)}</td>
-              <td className={cn(td, "max-w-40 truncate whitespace-normal")}>
+              <td className={cn(td, "max-w-48 whitespace-normal")}>
                 <OrderStatus line={l} />
               </td>
               <td className={cn(td, "text-right")}>{rupees(l.eligible)}</td>
@@ -176,22 +252,31 @@ function OrdersView({ data: raw }) {
                 {l.lost + l.refunded > 0 ? rupees(l.lost + l.refunded) : "—"}
                 {l.lost + l.refunded > 0 && <span className="block text-micro text-ink-muted">{lostReason(l)}</span>}
               </td>
-              <td className={cn(td, "text-right font-semibold text-ink", !l.net && "text-ink-muted")}>{rupees(l.net)}</td>
+              <td className={cn(td, "text-right font-semibold", l.delivered > 0 ? "text-success-ink" : "text-ink-muted")}>
+                {rupees(l.delivered ?? 0)}
+                {l.net - (l.delivered ?? 0) > 0 && <span className="block text-micro font-normal text-warning-ink">{rupees(l.net - (l.delivered ?? 0))} awaiting delivery</span>}
+              </td>
             </tr>
           ))}
         </tbody>
         <tfoot className="bg-surface-muted font-semibold">
           <tr>
             <td className={td} colSpan={4}>
-              {data.totals.orders} order{data.totals.orders === 1 ? "" : "s"} counted
-              {data.totals.lostOrders ? <span className="font-normal text-ink-muted"> · {data.totals.lostOrders} cancelled / RTO / refunded</span> : null}
+              {data.lines.length} order{data.lines.length === 1 ? "" : "s"}
+              <span className="font-normal text-ink-muted">
+                {" "}· {data.totals.deliveredOrders ?? 0} delivered{data.totals.lostOrders ? ` · ${data.totals.lostOrders} cancelled / RTO / refunded` : ""}
+              </span>
             </td>
             <td className={cn(td, "text-right")}>{rupees(data.totals.eligible)}</td>
             <td className={cn(td, "text-right", data.totals.lost > 0 && "text-danger-ink")}>{data.totals.lost ? rupees(data.totals.lost) : "—"}</td>
-            <td className={cn(td, "text-right")}>{rupees(data.totals.net)}</td>
+            <td className={cn(td, "text-right text-success-ink")}>
+              {rupees(data.totals.delivered ?? 0)}
+              {data.totals.awaiting > 0 && <span className="block text-micro font-normal text-warning-ink">{rupees(data.totals.awaiting)} awaiting delivery</span>}
+            </td>
           </tr>
         </tfoot>
       </Table>
+      </div>
     </div>
   );
 }
@@ -205,12 +290,37 @@ function lostReason(l) {
   return [...new Set(parts)].join(", ") || "Not counted";
 }
 
-/** The order's status now; red when it no longer counts. */
+/** One colour per order stage, so the status reads at a glance. */
+const STATUS_STYLES = [
+  [/rto|return to origin/i, "bg-rose-100 text-rose-800", "bg-rose-600"],
+  [/cancel|reject|fail/i, "bg-red-100 text-red-700", "bg-red-600"],
+  [/refund|return/i, "bg-orange-100 text-orange-800", "bg-orange-500"],
+  [/^delivered|order delivered|completed|shipped\/delivered/i, "bg-emerald-100 text-emerald-800", "bg-emerald-600"],
+  [/out for delivery/i, "bg-teal-100 text-teal-800", "bg-teal-600"],
+  [/transit|shipped|dispatch|picked/i, "bg-violet-100 text-violet-800", "bg-violet-600"],
+  [/pack|ready|manifest/i, "bg-indigo-100 text-indigo-800", "bg-indigo-600"],
+  [/confirm|accept|process/i, "bg-sky-100 text-sky-800", "bg-sky-600"],
+  [/new|placed|created|pending/i, "bg-amber-100 text-amber-800", "bg-amber-500"],
+];
+const styleOf = (status) => STATUS_STYLES.find(([re]) => re.test(status)) ?? [null, "bg-neutral-bg text-neutral-ink", "bg-neutral-ink"];
+
+/** The order's status now (each product's for a manual order), one coloured chip per status. */
 function OrderStatus({ line: l }) {
-  const statuses = String(l.status ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const statuses = [...new Set(String(l.status ?? "").split(",").map((x) => titleCase(x.trim())).filter(Boolean))];
   if (!statuses.length) return "—";
-  const gone = !l.net && l.lost + l.refunded > 0;
-  return <Badge tone={gone ? "danger" : l.lost + l.refunded > 0 ? "warning" : "neutral"}>{[...new Set(statuses.map(titleCase))].join(", ")}</Badge>;
+  return (
+    <span className="flex flex-wrap gap-1">
+      {statuses.map((st) => {
+        const [, chip, dot] = styleOf(st);
+        return (
+          <span key={st} className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-micro font-medium leading-5 whitespace-nowrap", chip)}>
+            <span className={cn("size-1.5 rounded-full", dot)} aria-hidden="true" />
+            {st}
+          </span>
+        );
+      })}
+    </span>
+  );
 }
 
 const DAY_STATUS = {
@@ -242,6 +352,101 @@ function SourceSplit({ sources }) {
   );
 }
 
+/** A day's Met / Missed (past days) or Today / Upcoming. */
+function dayStatusOf(r) {
+  if (r.status === "CLOSED" && r.target != null) return (r.achieved ?? 0) >= r.target ? { label: "Met", tone: "success" } : { label: "Missed", tone: "danger" };
+  return DAY_STATUS[r.status] ?? DAY_STATUS.UPCOMING;
+}
+
+/** Daily rows with plain values, so the grid can sort and filter every column. */
+const dailyRows = (rows) =>
+  rows.map((r) => ({
+    ...r,
+    day: dayLabel(r.date),
+    achievedAmount: r.achieved ?? r.achievedNow ?? 0,
+    deliveredAmount: r.delivered?.amount ?? 0,
+    statusLabel: dayStatusOf(r).label,
+  }));
+
+const money2 = (v) => (v == null ? -Infinity : Number(v));
+
+/** Daily performance in the admin panel's AG Grid (sort, filter and choose columns from each header). */
+const DAILY_COLUMNS = [
+  {
+    key: "day",
+    label: "Day",
+    width: 130,
+    sortValue: (r) => r.date,
+    render: (r) => (
+      <span className={cn("font-medium text-ink", r.status === "OPEN" && "text-brand-700")}>
+        {r.day}
+        {r.status === "OPEN" && <span className="block text-micro font-normal text-brand-700">Today</span>}
+      </span>
+    ),
+  },
+  {
+    key: "target",
+    label: "Target",
+    type: "currency",
+    align: "right",
+    sortValue: (r) => money2(r.target),
+    render: (r) =>
+      r.target != null ? (
+        <span className="tabular-nums">
+          {rupees(r.target)}
+          {r.carry > 0 && <span className="block text-micro text-ink-muted">{rupees(r.base)} + {rupees(r.carry)}</span>}
+          {r.carry < 0 && <span className="block text-micro text-success-ink">{rupees(r.base)} − {rupees(-r.carry)}</span>}
+        </span>
+      ) : (
+        <span className="text-ink-muted">—</span>
+      ),
+  },
+  {
+    key: "achievedAmount",
+    label: "Achieved (orders placed)",
+    type: "currency",
+    align: "right",
+    width: 220,
+    render: (r) => (
+      <span className={cn("tabular-nums", r.target != null && r.achievedAmount >= r.target && r.achievedAmount > 0 && "text-success-ink")}>
+        {rupees(r.achievedAmount)}
+        <SourceSplit sources={r.sources} />
+      </span>
+    ),
+  },
+  {
+    key: "deliveredAmount",
+    label: "Delivered",
+    type: "currency",
+    align: "right",
+    width: 190,
+    render: (r) => (
+      <span className="tabular-nums text-ink-muted" title="Orders delivered that day. Shown for reference; targets and pending use orders placed.">
+        {rupees(r.deliveredAmount)}
+        <SourceSplit sources={r.delivered} />
+      </span>
+    ),
+  },
+  {
+    key: "pending",
+    label: "Pending",
+    type: "currency",
+    align: "right",
+    sortValue: (r) => money2(r.pending),
+    render: (r) => (r.pending != null ? <span className={cn("tabular-nums", r.pending > 0 && "text-danger-ink")}>{rupees(r.pending)}</span> : <span className="text-ink-muted">—</span>),
+  },
+  { key: "daysLeft", label: "Days left", type: "number", align: "right", width: 100, sortValue: (r) => money2(r.daysLeft), render: (r) => <span className="tabular-nums">{r.daysLeft ?? "—"}</span> },
+  {
+    key: "statusLabel",
+    label: "Status",
+    width: 120,
+    render: (r) => {
+      const st = dayStatusOf(r);
+      return <Badge tone={st.tone}>{st.label}</Badge>;
+    },
+  },
+];
+
 function DailyView({ data: raw, summary }) {
   const data = { ...raw, rows: raw?.rows ?? [], offDaySales: raw?.offDaySales ?? [] };
   const isCurrent = data.month === summary.month;
@@ -263,7 +468,7 @@ function DailyView({ data: raw, summary }) {
             <span className="block text-micro text-ink-muted uppercase">How today&apos;s target is worked out</span>
             ({rupees(summary.monthlyTarget)} − {rupees(summary.todayDeliveredBefore)} sold before today) ÷ {summary.todayDaysLeft} working day{summary.todayDaysLeft === 1 ? "" : "s"} left
             {" "}= {rupees(summary.todayRemainingBefore)} ÷ {summary.todayDaysLeft}
-            {summary.todayCarry > 0 ? " " : `, below the ${rupees(summary.todayBase)} base, so the base applies `}= <strong>{rupees(summary.todayTarget)}</strong>
+{" "}= <strong>{rupees(summary.todayTarget)}</strong>
           </p>
         ) : null}
       </div>
@@ -273,60 +478,21 @@ function DailyView({ data: raw, summary }) {
       {!data.rows.length ? (
         <EmptyState title="No working days" description="This month has no working days for this agent." className="py-8" />
       ) : (
-        <Table>
-          <thead className="bg-surface-muted">
-            <tr>
-              <th className={th}>Day</th>
-              <th className={cn(th, "text-right")}>Target</th>
-              <th className={cn(th, "text-right")}>Achieved (orders placed)</th>
-              <th className={cn(th, "text-right")} title="Orders delivered that day. Shown for reference; targets and pending use orders placed.">Delivered</th>
-              <th className={cn(th, "text-right")}>Pending</th>
-              <th className={cn(th, "text-right")}>Days left</th>
-              <th className={th}>Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {data.rows.map((r) => {
-              // a past day: met or missed its target
-              const status =
-                r.status === "CLOSED" && r.target != null
-                  ? (r.achieved ?? 0) >= r.target
-                    ? { label: "Met", tone: "success" }
-                    : { label: "Missed", tone: "danger" }
-                  : DAY_STATUS[r.status] ?? DAY_STATUS.UPCOMING;
-              return (
-                <tr key={r.date} className={r.status === "OPEN" ? "bg-brand-50/40" : undefined}>
-                  <td className={td}>{dayLabel(r.date)}</td>
-                  <td className={cn(td, "text-right")}>
-                    {r.target != null ? (
-                      <>
-                        {rupees(r.target)}
-                        {r.carry > 0 && <span className="block text-micro text-ink-muted">{rupees(r.base)} + {rupees(r.carry)}</span>}
-                        {r.carry < 0 && <span className="block text-micro text-success-ink">{rupees(r.base)} − {rupees(-r.carry)}</span>}
-                      </>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className={cn(td, "text-right", r.target != null && r.achieved >= r.target ? "text-success-ink" : undefined)}>
-                    {rupees(r.achieved ?? r.achievedNow ?? 0)}
-                    {r.achievedAtClose != null && r.achievedAtClose !== r.achieved && <span className="block text-micro text-ink-muted">{rupees(r.achievedAtClose)} when the day closed</span>}
-                    <SourceSplit sources={r.sources} />
-                  </td>
-                  <td className={cn(td, "text-right text-ink-muted")}>
-                    {rupees(r.delivered?.amount ?? 0)}
-                    <SourceSplit sources={r.delivered} />
-                  </td>
-                  <td className={cn(td, "text-right", r.pending > 0 && "text-danger-ink")}>{r.pending != null ? rupees(r.pending) : "—"}</td>
-                  <td className={cn(td, "text-right")}>{r.daysLeft ?? "—"}</td>
-                  <td className={td}>
-                    <Badge tone={status.tone}>{status.label}</Badge>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </Table>
+        <>
+          <MobileCards
+            className="md:hidden"
+            rows={dailyRows(data.rows)}
+            rowKey="date"
+            rowClassName={(r) => (r.status === "OPEN" ? "bg-brand-50/40" : undefined)}
+            lead={(r) => DAILY_COLUMNS[0].render(r)}
+            badge={(r) => DAILY_COLUMNS[6].render(r)}
+            // Achieved (orders placed) first, across the card; then Target, Delivered, Pending, Days left two by two
+            tiles={[2, 1, 3, 4, 5].map((i) => ({ key: DAILY_COLUMNS[i].key, label: DAILY_COLUMNS[i].label, render: DAILY_COLUMNS[i].render, wide: i === 2 }))}
+          />
+          <div className="hidden md:block">
+            <GridTable id="sales-target-daily" rows={dailyRows(data.rows)} rowKey="date" columns={DAILY_COLUMNS} quickView={false} />
+          </div>
+        </>
       )}
       {data.offDaySales?.length > 0 && (
         <p className="text-xs text-ink-muted">
@@ -357,6 +523,10 @@ function change(before, after) {
   return `${fmt(before)} → ${fmt(after)}`;
 }
 
+const monthResult = (m) => (
+  <Badge tone={m.outcome === "ACHIEVED" ? "success" : m.outcome === "UNACHIEVED" ? "danger" : "info"}>{m.outcome === "OPEN" ? "Open" : m.outcome === "ACHIEVED" ? "Achieved" : "Not achieved"}</Badge>
+);
+
 function AdjustmentsView({ data: raw }) {
   const data = { months: raw?.months ?? [], calendar: raw?.calendar ?? [], audit: raw?.audit ?? [] };
   return (
@@ -366,6 +536,35 @@ function AdjustmentsView({ data: raw }) {
         {!data.months.length ? (
           <EmptyState title="No months yet" className="py-6" />
         ) : (
+          <>
+          <MobileCards
+            className="md:hidden"
+            rows={data.months}
+            rowKey="month"
+            lead={(m) => monthLabel(m.month)}
+            badge={monthResult}
+            tiles={[
+              { key: "base", label: "Daily base", render: (m) => (m.source === "OVERRIDE" ? <>{rupees(m.baseDaily)}<span className="block text-micro font-normal text-ink-muted">set for agent</span></> : rupees(m.baseDaily)) },
+              { key: "days", label: "Working days", render: (m) => m.workingDays },
+              { key: "target", label: "Target", render: (m) => rupees(m.monthlyTarget) },
+              {
+                key: "sales",
+                label: "Sales",
+                render: (m) =>
+                  m.finalDelivered != null ? rupees(m.finalDelivered) : m.salesSoFar != null ? <>{rupees(m.salesSoFar)}<span className="block text-micro font-normal text-ink-muted">so far</span></> : "In progress",
+              },
+              {
+                key: "short",
+                label: "Shortfall",
+                render: (m) => {
+                  const v = m.shortfall ?? m.pendingSoFar;
+                  if (v == null) return "—";
+                  return <span className={v > 0 ? "text-danger-ink" : undefined}>{rupees(v)}{m.shortfall == null && <span className="block text-micro font-normal text-ink-muted">still to sell</span>}</span>;
+                },
+              },
+            ]}
+          />
+          <div className="hidden md:block">
           <Table>
             <thead className="bg-surface-muted">
               <tr>
@@ -388,8 +587,30 @@ function AdjustmentsView({ data: raw }) {
                   </td>
                   <td className={cn(td, "text-right")}>{m.workingDays}</td>
                   <td className={cn(td, "text-right")}>{rupees(m.monthlyTarget)}</td>
-                  <td className={cn(td, "text-right")}>{m.finalDelivered != null ? rupees(m.finalDelivered) : "In progress"}</td>
-                  <td className={cn(td, "text-right", m.shortfall > 0 && "text-danger-ink")}>{m.shortfall != null ? rupees(m.shortfall) : "—"}</td>
+                  <td className={cn(td, "text-right")}>
+                    {m.finalDelivered != null ? (
+                      rupees(m.finalDelivered)
+                    ) : m.salesSoFar != null ? (
+                      <>
+                        {rupees(m.salesSoFar)}
+                        <span className="block text-micro text-ink-muted">so far (in progress)</span>
+                      </>
+                    ) : (
+                      "In progress"
+                    )}
+                  </td>
+                  <td className={cn(td, "text-right", (m.shortfall ?? m.pendingSoFar) > 0 && "text-danger-ink")}>
+                    {m.shortfall != null ? (
+                      rupees(m.shortfall)
+                    ) : m.pendingSoFar != null ? (
+                      <>
+                        {rupees(m.pendingSoFar)}
+                        <span className="block text-micro text-ink-muted">still to sell</span>
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                   <td className={td}>
                     <Badge tone={m.outcome === "ACHIEVED" ? "success" : m.outcome === "UNACHIEVED" ? "danger" : "info"}>{m.outcome === "OPEN" ? "Open" : m.outcome === "ACHIEVED" ? "Achieved" : "Not achieved"}</Badge>
                   </td>
@@ -397,6 +618,8 @@ function AdjustmentsView({ data: raw }) {
               ))}
             </tbody>
           </Table>
+          </div>
+          </>
         )}
       </section>
 
