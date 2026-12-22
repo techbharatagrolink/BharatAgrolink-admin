@@ -156,6 +156,7 @@ export const resourceRoutes = {
 
   "/admin/users": "users",
   "/admin/audit": "audit",
+  "/admin/users/deleted": "users.deleted",
   "/admin/masters/geography": "masters.geography",
   "/admin/masters/reject-reasons": "masters.rejectReasons",
   "/admin/masters/currency": "masters.currency",

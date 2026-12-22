@@ -45,7 +45,7 @@ export function AisensyAutoSync({ canSync = true }) {
 }
 
 /** "Sync AiSensy" (admins and managers): shown in the sales target panel's header on the CRM Lead Sheet. */
-export function SyncAisensyButton() {
+export function SyncAisensyButton({ size = "sm" } = {}) {
   const router = useRouter();
   const { notify } = useToast();
   const [busy, setBusy] = useState(false);
@@ -60,7 +60,7 @@ export function SyncAisensyButton() {
     }
   };
   return (
-    <Button size="sm" variant="secondary" loading={busy} onClick={sync}>
+    <Button size={size} variant="secondary" loading={busy} onClick={sync}>
       Sync AiSensy
     </Button>
   );
