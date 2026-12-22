@@ -60,6 +60,7 @@ export const SOURCE_LABEL = {
   razorpay_settlement: "Razorpay settlement",
   order_refund: "Refund",
   courier_wallet: "Delhivery wallet",
+  zoho_wallet: "Zoho wallet journal",
   sales_doc: "Sales invoice",
   sales_receipt: "Payment received",
 };
