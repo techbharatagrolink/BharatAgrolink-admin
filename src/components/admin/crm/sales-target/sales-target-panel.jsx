@@ -229,7 +229,7 @@ export function SalesTargetPanel({ initial, canSync = false, filters = {} }) {
                 <KpiCard
                   label="Today's target"
                   value={t.isWorkingDay ? rupees(t.todayTarget) : "Day off"}
-                  note={t.isWorkingDay ? (t.todayCarry > 0 ? `Base ${rupees(t.todayBase)} + ${rupees(t.todayCarry)} carried` : `Base target ${rupees(t.todayBase || t.baseDaily)}`) : t.nextDay ? `Next: ${dayLabel(t.nextDay.date)}` : "No working days left"}
+                  note={t.isWorkingDay ? (t.todayCarry > 0 ? `Base ${rupees(t.todayBase)} + ${rupees(t.todayCarry)} carried` : t.todayCarry < 0 ? `Base ${rupees(t.todayBase)} − ${rupees(-t.todayCarry)} (ahead)` : `Base target ${rupees(t.todayBase || t.baseDaily)}`) : t.nextDay ? `Next: ${dayLabel(t.nextDay.date)}` : "No working days left"}
                   tone="brand"
                   onClick={() => open("daily")}
                 />
@@ -248,10 +248,10 @@ export function SalesTargetPanel({ initial, canSync = false, filters = {} }) {
                   value={t.nextDay ? rupees(t.nextDay.target) : "—"}
                   note={
                     t.nextDay
-                      ? `${dayLabel(t.nextDay.date)} · ${t.nextDay.carry > 0 ? `+${rupees(t.nextDay.carry)} shortfall shared` : "base target (ahead or on track)"}`
+                      ? `${dayLabel(t.nextDay.date)} · ${t.nextDay.carry > 0 ? `+${rupees(t.nextDay.carry)} shortfall shared` : t.nextDay.carry < 0 ? `−${rupees(-t.nextDay.carry)} extra sales shared` : "base target (on track)"}`
                       : "Month ends today"
                   }
-                  tone={t.nextDay?.carry > 0 ? "warning" : "neutral"}
+                  tone={t.nextDay?.carry > 0 ? "warning" : t.nextDay?.carry < 0 ? "success" : "neutral"}
                   onClick={() => open("daily")}
                 />
               </section>
