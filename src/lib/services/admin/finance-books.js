@@ -310,3 +310,13 @@ export const importItems = (rows, user) =>
 
 export const updateItemHsn = (id, hsnSac, user) =>
   writeItem(`items/${Number.parseInt(id, 10) || 0}`, user, "PATCH", { hsnSac: String(hsnSac ?? "").trim() }, "Could not save the code.");
+
+/* Activity reports (Reports Center > Activity). */
+const str80 = (v) => String(one(v) ?? "").trim().slice(0, 80) || undefined;
+export const getAuditTrail = (sp, user) => read("reports/audit-trail", user, {
+  ...periodQuery(sp), entity: str80(sp.entity), action: str80(sp.action), user: str80(sp.user), q: str80(sp.q), page: pageParam(sp.page),
+}, "the audit trail");
+export const getTransactionProof = (sp, user) => read("reports/transaction-proof", user, {
+  ...periodQuery(sp), source: str80(sp.source), level: ["strong", "internal", "missing"].includes(String(one(sp.level))) ? String(one(sp.level)) : undefined,
+  q: str80(sp.q), page: pageParam(sp.page),
+}, "the transaction proof report");

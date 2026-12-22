@@ -56,7 +56,8 @@ const CATEGORIES = [
     { name: "Bank Rules", href: `${BOOKS}/banking/rules` },
   ] },
   { name: "Activity", reports: [
-    { name: "Activity Logs & Audit Trail", href: `${BOOKS}/settings` },
+    { name: "Activity Logs & Audit Trail", href: `${REPORTS}/audit-trail` },
+    { name: "Transaction Proof", href: `${REPORTS}/transaction-proof` },
     { name: "Exception Report (posting rules)", href: `${BOOKS}` },
   ] },
 ];
