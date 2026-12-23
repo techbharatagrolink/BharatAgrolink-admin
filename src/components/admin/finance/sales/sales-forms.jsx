@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
-import { createReceiptAction, createSalesDocAction, runSalesAction, voidSalesAction } from "@/lib/actions/admin/finance-sales";
+import { createReceiptAction, createSalesDocAction, runSalesAction, updateReceiptAction, updateSalesDocAction, voidSalesAction } from "@/lib/actions/admin/finance-sales";
 
 /* Accounts > Sales client parts. The API posts every entry; these forms only cover what happens outside the app. */
 
@@ -17,12 +17,13 @@ function Err({ errors, name }) {
 }
 
 /** Offline ad invoice (or credit note): customer, amount before GST, GST rate; IGST or CGST+SGST from the customer's state. */
-export function AdInvoiceForm({ customers, states, docType = "invoice", base }) {
+/** initial = values to start from (Clone / Edit); editId = the document being edited (Save changes instead of a new one). */
+export function AdInvoiceForm({ customers, states, docType = "invoice", base, initial = null, editId = null }) {
   const router = useRouter();
   const { notify } = useToast();
   const [pending, start] = useTransition();
   const [errors, setErrors] = useState({});
-  const [v, setV] = useState({ customerId: "", customerName: "", placeOfSupply: "", date: today(), taxable: "", gstRate: "18", description: "Banner advertisement", refDocNo: "", notes: "" });
+  const [v, setV] = useState({ customerId: "", customerName: "", placeOfSupply: "", date: today(), taxable: "", gstRate: "18", description: "Banner advertisement", refDocNo: "", notes: "", docNo: "", reason: "", ...(initial ?? {}) });
   const set = (k) => (e) => setV((s) => ({ ...s, [k]: e.target.value }));
   const cust = customers.find((c) => String(c.id) === v.customerId);
   const pos = v.placeOfSupply || cust?.state || "MP";
@@ -35,9 +36,11 @@ export function AdInvoiceForm({ customers, states, docType = "invoice", base }) 
         placeOfSupply: v.placeOfSupply || null, date: v.date, taxable: Number(v.taxable), gstRate: Number(v.gstRate),
         description: v.description, refDocNo: v.refDocNo || null, notes: v.notes || null,
       };
-      const r = await createSalesDocAction(body);
+      const r = editId
+        ? await updateSalesDocAction(editId, { ...body, docNo: v.docNo || null, reason: v.reason || null })
+        : await createSalesDocAction(body);
       if (!r.ok) { setErrors(r.fieldErrors ?? {}); notify({ tone: "error", message: r.message }); return; }
-      notify({ tone: "success", message: `${r.data.no} saved and posted.` });
+      notify({ tone: "success", message: editId ? `${r.data.no} saved; its entry was re-posted.` : `${r.data.no} saved and posted.` });
       router.push(`${base}/${r.data.id}`);
     });
   };
@@ -71,11 +74,17 @@ export function AdInvoiceForm({ customers, states, docType = "invoice", base }) 
         <label className="text-xs text-ink-muted sm:col-span-2">Against invoice#<Input value={v.refDocNo} onChange={set("refDocNo")} className="mt-1" placeholder="BAL/AD/26-27/001" /></label>
       )}
       <label className="text-xs text-ink-muted sm:col-span-2">Notes<Textarea value={v.notes} onChange={set("notes")} rows={2} className="mt-1" /></label>
+      {editId && (
+        <>
+          <label className="text-xs text-ink-muted">{docType === "credit_note" ? "Credit note#" : "Invoice#"}<Input value={v.docNo} onChange={set("docNo")} className="mt-1" /><Err errors={errors} name="docNo" /></label>
+          <label className="text-xs text-ink-muted">Reason for change<Input value={v.reason} onChange={set("reason")} className="mt-1" placeholder="e.g. wrong amount" /></label>
+        </>
+      )}
       <p className="text-sm text-ink-soft sm:col-span-2">
         {pos === "MP" ? `CGST ₹${r2(gst / 2)} + SGST ₹${r2(gst - r2(gst / 2))}` : `IGST ₹${gst}`} · Total ₹{r2((Number(v.taxable) || 0) + gst)}.
         Posts Dr Sundry Debtors / Cr Banner Advertising Income + output GST{docType === "credit_note" ? " (reversed for a credit note)" : ""}.
       </p>
-      <div className="sm:col-span-2"><Button type="submit" variant="primary" loading={pending}>Save &amp; post</Button></div>
+      <div className="sm:col-span-2"><Button type="submit" variant="primary" loading={pending}>{editId ? "Save changes" : "Save & post"}</Button></div>
     </form>
   );
 }
@@ -86,13 +95,13 @@ const DEPOSITS = [
 ];
 
 /** Money received against an ad invoice. Give the UTR / UPI ref: the bank line then matches this receipt by itself. */
-export function ReceiptForm({ invoices, docId }) {
+export function ReceiptForm({ invoices, docId, initial = null, editId = null }) {
   const router = useRouter();
   const { notify } = useToast();
   const [pending, start] = useTransition();
   const [errors, setErrors] = useState({});
   const first = invoices.find((i) => String(i.id) === String(docId ?? ""));
-  const [v, setV] = useState({ docId: docId ? String(docId) : "", date: today(), amount: first ? String(first.due) : "", mode: "UPI", reference: "", depositCode: "1101", notes: "" });
+  const [v, setV] = useState({ docId: docId ? String(docId) : "", date: today(), amount: first ? String(first.due) : "", mode: "UPI", reference: "", depositCode: "1101", notes: "", reason: "", ...(initial ?? {}) });
   const set = (k) => (e) => setV((s) => ({ ...s, [k]: e.target.value }));
   const pickDoc = (e) => {
     const inv = invoices.find((i) => String(i.id) === e.target.value);
@@ -101,16 +110,18 @@ export function ReceiptForm({ invoices, docId }) {
   const submit = (e) => {
     e.preventDefault();
     start(async () => {
-      const r = await createReceiptAction({ ...v, docId: Number(v.docId) || null, amount: Number(v.amount) });
+      const r = editId
+        ? await updateReceiptAction(editId, { date: v.date, amount: Number(v.amount), mode: v.mode, reference: v.reference || null, depositCode: v.depositCode, notes: v.notes || null, reason: v.reason || null })
+        : await createReceiptAction({ ...v, docId: Number(v.docId) || null, amount: Number(v.amount) });
       if (!r.ok) { setErrors(r.fieldErrors ?? {}); notify({ tone: "error", message: r.message }); return; }
-      notify({ tone: "success", message: "Payment recorded and posted." });
-      router.push("/admin/accounts/sales/payments");
+      notify({ tone: "success", message: editId ? "Payment saved; its entry was re-posted." : "Payment recorded and posted." });
+      router.push(editId ? `/admin/accounts/sales/payments/${editId}` : "/admin/accounts/sales/payments");
     });
   };
   return (
     <form onSubmit={submit} className="grid max-w-3xl gap-3 sm:grid-cols-2">
       <label className="text-xs text-ink-muted sm:col-span-2">Invoice
-        <Select value={v.docId} onChange={pickDoc} placeholder="Select an unpaid invoice" className="mt-1" required
+        <Select value={v.docId} onChange={pickDoc} placeholder="Select an unpaid invoice" className="mt-1" required disabled={!!editId}
           options={invoices.map((i) => ({ value: String(i.id), label: `${i.no} · ${i.customer} · due ₹${i.due}` }))} />
         <Err errors={errors} name="docId" />
       </label>
@@ -122,7 +133,8 @@ export function ReceiptForm({ invoices, docId }) {
         <Input value={v.reference} onChange={set("reference")} className="mt-1" placeholder="e.g. 631856473085" />
       </label>
       <label className="text-xs text-ink-muted sm:col-span-2">Notes<Textarea value={v.notes} onChange={set("notes")} rows={2} className="mt-1" /></label>
-      <div className="sm:col-span-2"><Button type="submit" variant="primary" loading={pending}>Save &amp; post</Button></div>
+      {editId && <label className="text-xs text-ink-muted sm:col-span-2">Reason for change<Input value={v.reason} onChange={set("reason")} className="mt-1" /></label>}
+      <div className="sm:col-span-2"><Button type="submit" variant="primary" loading={pending}>{editId ? "Save changes" : "Save & post"}</Button></div>
     </form>
   );
 }

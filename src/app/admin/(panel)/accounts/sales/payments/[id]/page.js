@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ChevronDown, ChevronRight, FileText, Plus, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight, FileText, Pencil, Plus, Printer, X } from "lucide-react";
 import { checkPermission } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
-import { getReceipt, getReceipts } from "@/lib/services/admin/finance-sales";
+import { getCustomer, getHistory, getReceipt, getReceipts } from "@/lib/services/admin/finance-sales";
 import { Notice, PageHeader } from "@/components/ui/page";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { BOOKS, BOOKS_PERMISSION } from "@/components/admin/finance/books/books-parts";
+import { BOOKS, BOOKS_PERMISSION, invoiceHref } from "@/components/admin/finance/books/books-parts";
 import { SALES } from "@/components/admin/finance/sales/sales-parts";
 import { VoidSalesButton } from "@/components/admin/finance/sales/sales-forms";
 import { DocJournal, ReceiptPaper, inr } from "@/components/admin/finance/sales/sales-view";
+import { CommentsHistory, RefundButton, SendButton } from "@/components/admin/finance/sales/sales-tools";
 
 export const metadata = { title: "Payment Received" };
 
@@ -31,6 +32,14 @@ export default async function PaymentReceivedPage({ params, searchParams }) {
   const [result, list] = await Promise.all([getReceipt(id, user), getReceipts({ source: sp.source, page: sp.page }, user)]);
   if (!result.ok) return (<><PageHeader title="Payment Received" /><Notice tone="warning">{result.message}</Notice></>);
   const r = result.data;
+  const [history, cust] = await Promise.all([
+    getHistory("sales_receipt", r.id, user),
+    r.customerId ? getCustomer(r.customerId, user) : Promise.resolve(null),
+  ]);
+  const refunds = r.refunds ?? [];
+  const refundLeft = Math.round((r.amount - refunds.reduce((t, x) => t + x.amount, 0)) * 100) / 100;
+  const editable = r.source === "offline" && r.status === "active" && r.amount > 0;
+  const docKey = `receipt:${r.id}`;
   const rows = list.ok ? list.data.rows : [];
   const base = `${SALES}/payments`;
   const keep = (extra = {}) => {
@@ -74,6 +83,18 @@ export default async function PaymentReceivedPage({ params, searchParams }) {
           <Link href={base} title="Close" className="text-[#d6475d]"><X className="size-5" /></Link>
         </div>
         <div className="flex flex-wrap items-center border-b border-[#ebeaf2] bg-[#f9f9fb]">
+          {editable && can(user, BOOKS_PERMISSION, "edit") && <Link href={`${base}/${r.id}/edit`} className={tool}><Pencil className="size-3.5" />Edit</Link>}
+          {r.status === "active" && (
+            <details className="relative border-r border-[#ebeaf2]">
+              <summary className={cn(tool, "cursor-pointer list-none border-r-0")}><Printer className="size-3.5" />PDF/Print <ChevronDown className="size-3.5" /></summary>
+              <div className="absolute left-0 z-40 mt-1 w-44 rounded-md border border-line bg-white py-1 shadow-lg">
+                <a href={invoiceHref({ docKey })} target="_blank" rel="noopener noreferrer" className="block px-4 py-2 text-sm hover:bg-[#408dfb] hover:text-white">View PDF</a>
+                <a href={invoiceHref({ docKey }, true)} target="_blank" rel="noopener noreferrer" className="block px-4 py-2 text-sm hover:bg-[#408dfb] hover:text-white">Download / Print</a>
+              </div>
+            </details>
+          )}
+          {r.status === "active" && can(user, BOOKS_PERMISSION, "add") && <SendButton kind="sales_receipt" id={r.id} no={`Payment ${r.id}`} to={cust?.ok ? cust.data.email : ""} />}
+          {r.status === "active" && r.amount > 0 && r.depositCode && can(user, BOOKS_PERMISSION, "add") && <RefundButton id={r.id} max={refundLeft} depositCode={r.depositCode} />}
           {r.doc && <Link href={`${SALES}/invoices/${r.doc.id}`} className={tool}><FileText className="size-3.5" />Invoice {r.doc.no}</Link>}
           {r.journal && <Link href={`${BOOKS}/journals/${r.journal.id}`} className={tool}>Journal {r.journal.no}</Link>}
           {canVoid && <span className="px-3"><VoidSalesButton kind="receipt" id={r.id} /></span>}
@@ -96,10 +117,32 @@ export default async function PaymentReceivedPage({ params, searchParams }) {
             <div className="mb-4 rounded bg-[#eaf2fe] px-4 py-3 text-[13px] text-ink">Deducted from the seller payout: no money came into a bank, so this payment posts no entry of its own; the payout entry carries it.</div>
           )}
           <ReceiptPaper r={r} />
+          {refunds.length > 0 && (
+            <div className="mt-5 max-w-3xl">
+              <h3 className="mb-2 text-[15px] font-medium text-ink">Refund History</h3>
+              <table className="w-full text-[13px]">
+                <thead className="border-y border-[#ebeaf2] bg-[#f9f9fb] text-[11px] uppercase tracking-[0.04em] text-[#6c718a]"><tr><th className="px-3 py-2 text-left">Date</th><th className="px-3 py-2 text-left">Payment Mode</th><th className="px-3 py-2 text-left">Reference#</th><th className="px-3 py-2 text-right">Amount Refunded</th></tr></thead>
+                <tbody>
+                  {refunds.map((x) => (
+                    <tr key={x.id} className="border-b border-[#f0f0f4]">
+                      <td className="px-3 py-2"><Link href={`${base}/${x.id}`} className="text-[#408dfb] hover:underline">{formatDate(x.date)}</Link></td>
+                      <td className="px-3 py-2">{x.mode ?? ""}</td>
+                      <td className="px-3 py-2">{x.reference ?? ""}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{inr(x.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         <DocJournal kind="Customer Payment" date={r.journalDate ?? r.date} lines={r.journalLines} journal={r.journal}
           empty={r.source === "payout" ? "No journal of its own: the service charge was deducted in the seller payout entry." : "No entry posted for this payment."} />
+        <div className="border-t border-[#ebeaf2] px-6 py-5">
+          <h3 className="mb-3 text-[15px] font-medium text-ink">Comments &amp; History</h3>
+          <CommentsHistory kind="sales_receipt" id={r.id} events={history.ok ? history.data : []} />
+        </div>
       </section>
     </div>
   );

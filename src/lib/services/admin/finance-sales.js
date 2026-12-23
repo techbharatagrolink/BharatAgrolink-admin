@@ -70,3 +70,25 @@ export const createReceipt = (body, user) => write("receipts", user, body, "Coul
 export const voidSales = (kind, id, user) => write(`${kind === "receipt" ? "receipts" : "docs"}/${id}/void`, user, {}, "Could not void it.");
 export const runSales = (user) => write("run", user, {}, "Could not run the sales rules.");
 export const getReceipt = (id, user) => read(`receipts/${id}`, user, {}, "the payment");
+
+/* Zoho screens: customer view / edit, edit invoice + payment, refund, comments & history, send by email. */
+async function send(path, user, method, body, fallback) {
+  try {
+    const { data } = await api(`${PATH}/${path}`, { token: user.token, method, body });
+    return { ok: true, data };
+  } catch (error) {
+    if (!(error instanceof ApiError)) return { ok: false, message: fallback };
+    const fieldErrors = {};
+    for (const issue of Array.isArray(error.details) ? error.details : []) if (issue?.path) fieldErrors[String(issue.path)] ??= issue.message;
+    if (error.details?.field) fieldErrors[error.details.field] ??= error.message;
+    return { ok: false, message: error.message, ...(Object.keys(fieldErrors).length ? { fieldErrors } : {}) };
+  }
+}
+export const getCustomer = (id, user) => read(`customers/${id}`, user, {}, "the customer");
+export const saveCustomer = (id, body, user) => (id ? send(`customers/${id}`, user, "PATCH", body, "Could not save the customer.") : send("customers", user, "POST", body, "Could not save the customer."));
+export const updateSalesDoc = (id, body, user) => send(`docs/${id}`, user, "PATCH", body, "Could not save the invoice.");
+export const updateReceipt = (id, body, user) => send(`receipts/${id}`, user, "PATCH", body, "Could not save the payment.");
+export const refundReceipt = (id, body, user) => send(`receipts/${id}/refund`, user, "POST", body, "Could not record the refund.");
+export const getHistory = (kind, id, user) => read(`history/${kind}/${id}`, user, {}, "the history");
+export const addComment = (kind, id, body, user) => send(`comments/${kind}/${id}`, user, "POST", { body }, "Could not add the comment.");
+export const sendSalesDoc = (kind, id, body, user) => send(`send/${kind}/${id}`, user, "POST", body, "Could not send the email.");

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { checkPermission } from "@/lib/auth/session";
+import { can } from "@/lib/auth/permissions";
+import { ButtonLink } from "@/components/ui/button";
 import { getCustomers } from "@/lib/services/admin/finance-sales";
 import { Notice, PageHeader } from "@/components/ui/page";
 import { Card } from "@/components/ui/card";
@@ -23,6 +25,7 @@ export default async function CustomersPage({ searchParams }) {
   return (
     <>
       <PageHeader title="Vendors"
+        actions={can(user, BOOKS_PERMISSION, "add") && <ButtonLink href={`${SALES}/customers/new`} variant="primary">+ New</ButtonLink>}
         description="Who we bill: sellers for the Bharat Agrolink service charge and advertisers for banner ads. Filled automatically from sellers and the ads module." />
       <Card>
         <form method="get" className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
@@ -41,7 +44,7 @@ export default async function CustomersPage({ searchParams }) {
               {rows.length === 0 && <tr><td colSpan={9} className={cn(td, "py-8 text-center text-ink-muted")}>No vendors yet.</td></tr>}
               {rows.map((c) => (
                 <tr key={c.id}>
-                  <td className={td}><Link href={`${SALES}/invoices?customerId=${c.id}`} className="text-[#408dfb] hover:underline">{c.name}</Link></td>
+                  <td className={td}><Link href={`${SALES}/customers/${c.id}`} className="text-[#408dfb] hover:underline">{c.name}</Link></td>
                   <td className={td}>{c.gstin ?? "—"}</td>
                   <td className={td}>{c.state ?? "—"}</td>
                   <td className={tdR}>{c.docs}</td>

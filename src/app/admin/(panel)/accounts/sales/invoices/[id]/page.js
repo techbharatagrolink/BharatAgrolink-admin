@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronDown, Plus, Printer, Wallet, X } from "lucide-react";
+import { ChevronDown, Copy, Pencil, Plus, Printer, Wallet, X } from "lucide-react";
 import { checkPermission } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
-import { getSalesDoc, getSalesDocs } from "@/lib/services/admin/finance-sales";
+import { getCustomer, getHistory, getSalesDoc, getSalesDocs } from "@/lib/services/admin/finance-sales";
 import { Notice, PageHeader } from "@/components/ui/page";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
@@ -12,6 +12,7 @@ import { BOOKS, BOOKS_PERMISSION, invoiceHref } from "@/components/admin/finance
 import { SALES, SalesStatus, SourceBadge } from "@/components/admin/finance/sales/sales-parts";
 import { VoidSalesButton } from "@/components/admin/finance/sales/sales-forms";
 import { DocJournal, inr } from "@/components/admin/finance/sales/sales-view";
+import { CommentsHistory, SendButton } from "@/components/admin/finance/sales/sales-tools";
 
 export const metadata = { title: "Invoice" };
 
@@ -33,7 +34,11 @@ export default async function InvoicePage({ params, searchParams }) {
   if (!result.ok) return (<><PageHeader title="Invoice" /><Notice tone="warning">{result.message}</Notice></>);
   const d = result.data;
   const credit = d.type === "credit_note";
-  const list = await getSalesDocs(d.type, { source: sp.source, status: sp.status, page: sp.page }, user);
+  const [list, history, cust] = await Promise.all([
+    getSalesDocs(d.type, { source: sp.source, status: sp.status, page: sp.page }, user),
+    getHistory("sales_doc", d.id, user),
+    d.customerId ? getCustomer(d.customerId, user) : Promise.resolve(null),
+  ]);
   const rows = list.ok ? list.data.rows : [];
   const listBase = `${SALES}/${credit ? "credit-notes" : "invoices"}`;
   const keep = (extra = {}) => {
@@ -78,6 +83,8 @@ export default async function InvoicePage({ params, searchParams }) {
           <Link href={listBase} title="Close" className="text-[#d6475d]"><X className="size-5" /></Link>
         </div>
         <div className="flex flex-wrap items-center border-b border-[#ebeaf2] bg-[#f9f9fb]">
+          {offline && can(user, BOOKS_PERMISSION, "edit") && <Link href={`${SALES}/invoices/${d.id}/edit`} className={tool}><Pencil className="size-3.5" />Edit</Link>}
+          {d.status !== "void" && can(user, BOOKS_PERMISSION, "add") && <SendButton kind="sales_doc" id={d.id} no={d.no} to={cust?.ok ? cust.data.email : ""} />}
           {offline && !credit && d.due > 0 && can(user, BOOKS_PERMISSION, "add") && <Link href={`${SALES}/payments/new?docId=${d.id}`} className={tool}><Wallet className="size-3.5" />Record Payment</Link>}
           {d.status !== "void" && (
             <details className="relative border-r border-[#ebeaf2]">
@@ -88,6 +95,7 @@ export default async function InvoicePage({ params, searchParams }) {
               </div>
             </details>
           )}
+          {d.source === "offline" && !credit && can(user, BOOKS_PERMISSION, "add") && <Link href={`${SALES}/invoices/new?clone=${d.id}`} className={tool}><Copy className="size-3.5" />Clone</Link>}
           {offline && can(user, BOOKS_PERMISSION, "delete") && <span className="px-3"><VoidSalesButton kind="doc" id={d.id} /></span>}
           <span className="ml-auto flex items-center gap-3 px-4 text-xs"><SourceBadge source={d.source} /><SalesStatus status={d.status} dueDate={d.dueDate} settledBy={d.settledBy} /></span>
         </div>
@@ -144,6 +152,10 @@ export default async function InvoicePage({ params, searchParams }) {
               ? "The order delivery entries of these payout lines are not posted yet, so the service charge is not in the books yet."
               : "No entry posted for this document."} />
         )}
+        <div className="border-t border-[#ebeaf2] px-6 py-5">
+          <h3 className="mb-3 text-[15px] font-medium text-ink">Comments &amp; History</h3>
+          <CommentsHistory kind="sales_doc" id={d.id} events={history.ok ? history.data : []} />
+        </div>
       </section>
     </div>
   );
