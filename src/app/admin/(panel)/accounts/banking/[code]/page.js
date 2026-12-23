@@ -284,6 +284,7 @@ export default async function BankAccountPage({ params, searchParams }) {
                 <table className="w-full border-collapse text-sm">
                   <thead className="border-y border-[#ebeaf2] bg-[#f9f9fb]">
                     <tr>
+                      <th className={cn(zth, "w-14 text-right")}>#</th>
                       <th className={cn(zth, "w-36")}>Date</th>
                       <th className={zth}>Statement Details</th>
                       {tab === "all" && <th className={zth}>Status</th>}
@@ -296,14 +297,15 @@ export default async function BankAccountPage({ params, searchParams }) {
                   </thead>
                   <tbody>
                     {d.rows.length === 0 && (
-                      <tr><td colSpan={tab === "all" ? 6 : 5} className="px-4 py-12 text-center text-sm text-ink-muted">
+                      <tr><td colSpan={tab === "all" ? 7 : 6} className="px-4 py-12 text-center text-sm text-ink-muted">
                         {tab === "uncategorized" && pill === "all" ? "Every bank line is explained. Nothing is uncategorized." : "No transactions here."}
                       </td></tr>
                     )}
-                    {d.rows.map((l) => {
+                    {d.rows.map((l, i) => {
                       const open = href({ page: at, line: l.id });
                       return (
                         <tr key={l.id} className={cn("border-b border-[#f0f0f4] hover:bg-[#f7f9fc]", String(sp.line) === String(l.id) && "bg-[#eef5ff]")}>
+                          <td className={cn(ztd, "text-right tabular-nums text-[13px] text-[#6c718a]")}>{first + i}</td>
                           <td className={cn(ztd, "whitespace-nowrap text-[14px]")}><Link href={open} scroll={false} className="text-ink hover:text-[#408dfb]">{formatDate(l.date)}</Link></td>
                           <td className={ztd}><Link href={open} scroll={false} className="block"><StatementDetails l={l} /></Link></td>
                           {tab === "all" && <td className={cn(ztd, "whitespace-nowrap text-[13px] font-medium", STATUS_TONE[l.status])}>{STATUS_TEXT[l.status] ?? "—"}</td>}
