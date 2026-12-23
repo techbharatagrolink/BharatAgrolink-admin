@@ -20,7 +20,7 @@ function tabHref(pathname, searchParams, field, value) {
 }
 
 /** Server component rendering any registry resource with permission checks. */
-export async function ResourcePage({ resourceKey, pathname, searchParams, actions, children }) {
+export async function ResourcePage({ resourceKey, pathname, searchParams, actions, children, aside }) {
   const resource = getResource(resourceKey);
   const { user, allowed } = await checkPermission(resource.permission, "view");
   if (!allowed) {
@@ -32,10 +32,17 @@ export async function ResourcePage({ resourceKey, pathname, searchParams, action
     );
   }
 
-  const data = await listResource(resourceKey, searchParams, user);
   // `capability` = a B2B capability the API also checks (derived from the role's menu grants).
   const permitted = (list = []) =>
     list.filter((a) => can(user, resource.permission, a.permission ?? "edit") && (!a.adminOnly || user.role?.superAdmin) && (!a.capability || user.role.superAdmin || user.b2b?.capabilities?.includes(a.capability)));
+  // the list, action reasons, filter options and form options all load at the same time (they ran one after another)
+  const [data, rowActions, resolvedFilters, bulkActions, optionSets] = await Promise.all([
+    listResource(resourceKey, searchParams, user),
+    withReasonOptions(permitted(resource.rowActions), user),
+    resolveFilterOptions(resource, user),
+    withReasonOptions(permitted(resource.bulkActions), user),
+    resolveFormOptions(resource, user),
+  ]);
   const tabField = resource.tabs?.field;
   const activeTab = tabField ? (Array.isArray(searchParams[tabField]) ? searchParams[tabField][0] : searchParams[tabField]) || "" : "";
   const tabs = tabField
@@ -51,11 +58,9 @@ export async function ResourcePage({ resourceKey, pathname, searchParams, action
     : null;
 
   const tableData = { rows: data.rows, total: data.total, page: data.page, pageSize: data.pageSize, pageCount: data.pageCount };
-  const rowActions = await withReasonOptions(permitted(resource.rowActions), user);
   // The row already opens its detail page via rowHref (first column); mirror that as an explicit
   // "View" action too, since some rows hide/truncate that column or users expect it in the menu.
   const viewAction = resource.rowHref && !rowActions.some((a) => a.href === resource.rowHref) ? [{ id: "view", label: "View", href: resource.rowHref }] : [];
-  const resolvedFilters = await resolveFilterOptions(resource, user);
   const links = (resource.headerActions ?? []).filter((a) => can(user, a.permission ?? resource.permission, a.action ?? "view"));
   const headerActions =
     actions || links.length ? (
@@ -73,11 +78,11 @@ export async function ResourcePage({ resourceKey, pathname, searchParams, action
       </>
     ) : null;
 
-  return (
+  // `sections`: pages that belong together (e.g. Staff users | Deleted staff log), shown as tabs above the list
+  const sections = resource.sections?.length ? resource.sections.map((s) => ({ value: s.href, label: s.label, href: s.href })) : null;
+  const table = (
     <>
-      <PageHeader title={resource.title} description={resource.description} actions={headerActions} />
-      {data.unavailable ? <Notice tone="warning">{data.unavailable}</Notice> : null}
-      {typeof children === "function" ? children(data) : children}
+      {sections && <LinkTabs tabs={sections} active={pathname} />}
       {tabs && <LinkTabs tabs={tabs} active={activeTab} />}
       <ResourceTable
         resourceKey={resourceKey}
@@ -87,6 +92,7 @@ export async function ResourcePage({ resourceKey, pathname, searchParams, action
           filters: resolvedFilters,
           search: resource.search,
           searchFields: resource.searchFields,
+          resetKeys: tabField ? [tabField] : [],
           dateRange: resource.dateRange,
           columnFilters: resource.columnFilters,
           rowHref: resource.rowHref,
@@ -97,9 +103,25 @@ export async function ResourcePage({ resourceKey, pathname, searchParams, action
         data={tableData}
         canAdd={Boolean(resource.form) && can(user, resource.permission, "add") && !resource.noAdd}
         rowActions={[...viewAction, ...rowActions]}
-        bulkActions={await withReasonOptions(permitted(resource.bulkActions), user)}
-        optionSets={await resolveFormOptions(resource, user)}
+        bulkActions={bulkActions}
+        optionSets={optionSets}
       />
+    </>
+  );
+
+  return (
+    <>
+      <PageHeader title={resource.title} description={resource.description} actions={headerActions} />
+      {data.unavailable ? <Notice tone="warning">{data.unavailable}</Notice> : null}
+      {typeof children === "function" ? children(data) : children}
+      {aside ? (
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="min-w-0 space-y-4">{table}</div>
+          {aside}
+        </div>
+      ) : (
+        table
+      )}
     </>
   );
 }

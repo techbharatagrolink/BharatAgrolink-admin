@@ -1,6 +1,6 @@
 import "server-only";
 import { api } from "@/lib/api";
-import { RANGES } from "./dashboards";
+import { rangeQuery } from "./dashboards";
 
 /**
  * Module dashboards. Planned APIs:
@@ -14,11 +14,7 @@ import { RANGES } from "./dashboards";
  */
 
 export async function getProfitLoss(range, user) {
-  const value = Array.isArray(range) ? range[0] : range;
-  const { data } = await api("admin/panel-dashboards/pnl", {
-    token: user.token,
-    query: { range: RANGES.some((item) => item.value === value) ? value : "30d" },
-  });
+  const { data } = await api("admin/panel-dashboards/pnl", { token: user.token, query: rangeQuery(range) });
   return data;
 }
 

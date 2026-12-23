@@ -586,7 +586,7 @@ export function AgDataGrid({
 
   return (
     <GridState.Provider value={state}>
-      <div ref={wrapRef} className={cn("ba-grid transition-opacity", pending && "opacity-55")} style={{ height }}>
+      <div ref={wrapRef} className={cn("ba-grid isolate transition-opacity", pending && "opacity-55")} style={{ height }}>
         <AgGridReact
           theme={gridTheme}
           rowData={rows}

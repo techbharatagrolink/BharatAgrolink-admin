@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 const storeUrl = (slug) => (slug ? `${storefrontUrl.replace(/\/$/, "")}/product/${slug}` : null);
 const ago = (days) => (days == null ? "—" : days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} ago`);
 const SOURCE_LABELS = {
+  app: "Mobile App",
   search_page: "Search Page",
   suggestion: "Search Suggestion",
   search: "Search Results",

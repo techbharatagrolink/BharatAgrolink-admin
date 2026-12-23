@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { unstable_isUnrecognizedActionError, usePathname, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -9,6 +10,84 @@ import { FileInput } from "@/components/ui/file-input";
 import { Notice } from "@/components/ui/page";
 import { ProductHtmlEditor } from "@/components/admin/products/product-html-editor";
 import { formFieldsFor, validateForm } from "@/lib/validation/admin/forms";
+import { leadLookupAction } from "@/lib/actions/admin/crm-sheet";
+
+export const SOURCE_LABEL = { account: "website / app account", order: "last order" };
+
+/**
+ * `lookup: "crmLead"` on the mobile field of "Add lead": once 10 digits are typed, fill the empty fields from what is
+ * already known (website account, last order) and say if this number already has a lead (one lead per mobile).
+ * Fields the user already typed are never overwritten.
+ */
+export function useCrmLeadLookup(enabled, setValues, fields = []) {
+  const [state, setState] = useState(null);
+  const asked = useRef("");
+  /** Called with every new value of the mobile field. */
+  const check = (mobile) => {
+    const digits = String(mobile ?? "").replace(/\D/g, "").slice(-10);
+    if (!enabled) return;
+    if (!/^[6-9]\d{9}$/.test(digits)) {
+      asked.current = "";
+      setState(null);
+      return;
+    }
+    if (asked.current === digits) return;
+    asked.current = digits;
+    setState({ loading: true });
+    leadLookupAction(digits).then((res) => {
+      if (asked.current !== digits) return; // the number changed meanwhile
+      if (!res?.ok) return setState({ error: res?.message || "Could not look the number up." });
+      const { existingLead, fill = {}, from = {} } = res.data ?? {};
+      setValues((v) => {
+        const next = { ...v };
+        const filled = [];
+        for (const [field, value] of Object.entries(fill)) {
+          // empty, or still the field's default (e.g. Land unit "Acre"): the known value may replace it
+          const def = fields.find((f) => f.name === field)?.default;
+          const untouched = !String(next[field] ?? "").trim() || (def != null && String(next[field]) === String(def));
+          if (field in next && untouched && value != null && value !== "") {
+            next[field] = String(value);
+            filled.push(field);
+          }
+        }
+        setState({ existingLead, filled, from });
+        return next;
+      });
+    });
+  };
+  return { state, check };
+}
+
+function LookupNotice({ state, fields }) {
+  if (!state) return null;
+  if (state.loading) return <p className="text-small text-ink-muted">Checking this number…</p>;
+  if (state.error) return <p className="text-small text-ink-muted">{state.error}</p>;
+  const lead = state.existingLead;
+  const label = (name) => fields.find((f) => f.name === name)?.label ?? name;
+  const sources = [...new Set((state.filled ?? []).map((f) => SOURCE_LABEL[state.from?.[f]] ?? state.from?.[f]).filter(Boolean))];
+  return (
+    <div className="space-y-2">
+      {lead ? (
+        <Notice tone="warning">
+          This number already has lead <b>{lead.code || `#${lead.id}`}</b>
+          {lead.name ? ` (${lead.name})` : ""}
+          {lead.agent ? `, agent ${lead.agent}` : ""}. One lead per number:{" "}
+          <Link href={`/admin/crm/leads/${lead.id}`} className="font-medium text-brand-700 underline">
+            open that lead
+          </Link>{" "}
+          instead of adding it again.
+        </Notice>
+      ) : null}
+      {state.filled?.length ? (
+        <p className="text-small text-success-ink">
+          Filled {state.filled.map(label).join(", ")} from the customer&apos;s {sources.join(" and ")}. Check and change if needed.
+        </p>
+      ) : !lead ? (
+        <p className="text-small text-ink-muted">New number: nothing saved about this customer yet.</p>
+      ) : null}
+    </div>
+  );
+}
 
 /** `hidden` fields with `fromQuery` take their value from the page URL (e.g. ?attributeId=12) when the record has none. */
 function initialValues(fields, record, query) {
@@ -26,22 +105,107 @@ function initialValues(fields, record, query) {
   return values;
 }
 
+/*
+ * Unsaved form kept across a reload. A save fails without reaching the server when the admin was deployed again
+ * while the form was open (the page's save action no longer exists): the typed values are kept in this tab, the
+ * page reloads onto the new version, and opening the same record's form fills them back in. Kept 2 hours.
+ */
+const DRAFT_PREFIX = "ba_form_draft:";
+const DRAFT_TTL_MS = 2 * 3600e3;
+const draftKey = (pathname, record) => `${DRAFT_PREFIX}${pathname}:${record?.id ?? "new"}`;
+
+function takeDraft(key) {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return null;
+    window.sessionStorage.removeItem(key);
+    const draft = JSON.parse(raw);
+    return draft && Date.now() - Number(draft.at) < DRAFT_TTL_MS && draft.values && typeof draft.values === "object" ? draft.values : null;
+  } catch {
+    return null;
+  }
+}
+
+function keepDraft(key, values) {
+  try {
+    window.sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), values }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/*
+ * Cloudflare's firewall (in front of the admin) scans uploaded files, and the raw bytes of an ordinary photo can
+ * match an attack pattern by chance: that photo is then refused every time and the save fails as "could not reach
+ * the server". The same picture saved again as WebP has different bytes, so a failed save with a photo is retried
+ * with it re-encoded (same size, high quality; WebP keeps PNG transparency). GIF / SVG are left as they are.
+ */
+const REENCODABLE = /^image\/(jpeg|png|webp)$/i;
+const MAX_SIDE = 4096;
+
+async function reencodeImage(file, quality) {
+  if (!file || !REENCODABLE.test(file.type) || typeof createImageBitmap !== "function") return null;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+    if (!blob || blob.type !== "image/webp") return null;
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, "") || "image"}.webp`, { type: "image/webp" });
+  } catch {
+    return null;
+  }
+}
+
+/** The picked files with their photos re-encoded (null when none of them can be). */
+async function reencodedFiles(files, quality) {
+  let changed = false;
+  const out = {};
+  for (const [name, file] of Object.entries(files)) {
+    const again = file ? await reencodeImage(file, quality) : null;
+    if (again) changed = true;
+    out[name] = again ?? file;
+  }
+  return changed ? out : null;
+}
+
 /**
  * Drawer form driven by a resource `form` config. Validates in the browser for
  * quick feedback; the server action validates again and is authoritative.
  */
 export function RecordFormDrawer({ open, onClose, title, description, fields: allFields, record, optionSets = {}, requireReason, onSubmit }) {
-  const fields = formFieldsFor(allFields, !record);
+  const baseFields = formFieldsFor(allFields, !record);
   const query = useSearchParams();
-  const [values, setValues] = useState(() => initialValues(fields, record, query));
+  const pathname = usePathname();
+  const storeKey = draftKey(pathname, record);
+  // values typed before the page had to reload (see takeDraft), else the record's own
+  const [restored] = useState(() => takeDraft(storeKey));
+  const [values, setValues] = useState(() => (restored ? { ...initialValues(baseFields, record, query), ...restored } : initialValues(baseFields, record, query)));
+  // `labelBy: { field, labels }`: a label that follows another field's value (Add lead: "Farmer name" /
+  // "Retailer name" / "Distributor name" from Farmer / Dealer), in the form and in its error messages
+  const fields = baseFields.map((f) => {
+    const label = f.labelBy?.labels?.[values[f.labelBy.field]];
+    return label ? { ...f, label } : f;
+  });
   const [files, setFiles] = useState({});
   const [errors, setErrors] = useState({});
   const [reason, setReason] = useState("");
   const [formError, setFormError] = useState(null);
   const [saving, startSaving] = useTransition();
+  const lookupField = !record ? fields.find((f) => f.lookup === "crmLead") : null;
+  const lookup = useCrmLeadLookup(Boolean(lookupField), setValues, fields);
 
   const set = (name, value) => {
     setValues((v) => ({ ...v, [name]: value }));
+    if (lookupField && name === lookupField.name) lookup.check(value);
     if (errors[name]) setErrors((e) => ({ ...e, [name]: undefined }));
   };
 
@@ -57,12 +221,12 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
   /** With file fields the values travel as JSON in a FormData next to the files. */
   // __version: the record version this form was opened with, so the API refuses the save if someone
   // else changed the record in the meantime (edit-conflict check).
-  const payload = () => {
+  const payload = (sentFiles = files) => {
     const sent = record?._version ? { ...values, __version: record._version } : values;
     if (!fields.some((f) => f.type === "file")) return sent;
     const body = new FormData();
     body.set("__values", JSON.stringify(sent));
-    for (const [name, file] of Object.entries(files)) if (file) body.set(name, file, file.name);
+    for (const [name, file] of Object.entries(sentFiles)) if (file) body.set(name, file, file.name);
     return body;
   };
 
@@ -86,7 +250,61 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
     }
     setFormError(null);
     startSaving(async () => {
-      const result = await onSubmit(payload(), reason.trim());
+      let result;
+      let sentFiles = files;
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          result = await onSubmit(payload(sentFiles), reason.trim());
+          // refused by the firewall on the way to the API (see reencodeImage): same picture re-encoded, twice at most
+          if (result?.blocked && attempt < 3) {
+            const again = await reencodedFiles(files, attempt === 1 ? 0.92 : 0.86);
+            if (again) {
+              sentFiles = again;
+              continue;
+            }
+          }
+          break;
+        } catch (error) {
+          // The admin was deployed again while this form was open: this page's save no longer exists on the server.
+          // Keep what was typed, reload onto the new version; opening this record's form again fills it back in.
+          if (unstable_isUnrecognizedActionError(error)) {
+            const kept = keepDraft(storeKey, values);
+            const pickedFile = Object.values(files).some(Boolean);
+            setFormError(
+              kept
+                ? `The admin panel was just updated, so this page is reloading. Nothing was saved yet: open this record's Edit again and your changes will be filled back in, then press Save.${pickedFile ? " Pick the file again." : ""}`
+                : "The admin panel was just updated. Nothing was saved: copy your changes, reload the page and save again.",
+            );
+            if (kept) setTimeout(() => window.location.reload(), 2500);
+            return;
+          }
+          // A photo refused by the firewall (see reencodeImage): send the same picture re-encoded, twice at most.
+          if (attempt < 3) {
+            const again = await reencodedFiles(files, attempt === 1 ? 0.92 : 0.86);
+            if (again) {
+              sentFiles = again;
+              continue;
+            }
+          }
+          // A network drop (or the admin restarting during a deploy): try once more before giving up.
+          if (attempt < 2) {
+            await wait(1500);
+            continue;
+          }
+          // the browser's own reason ("Failed to fetch", "An unexpected response was received from the server"…)
+          // shown and logged, so a failure that keeps happening can be traced
+          console.error("[record form] save failed", error);
+          const why = String(error?.message ?? "").slice(0, 120);
+          const withImage = Object.values(files).some(Boolean);
+          result = {
+            ok: false,
+            message: withImage
+              ? `Could not save, nothing was saved. The image was probably refused by the website's firewall: save it in another format (e.g. JPG ↔ PNG) or crop it slightly, pick it again and press Save.${why ? ` (Details: ${why})` : ""}`
+              : `Could not reach the server, nothing was saved. Your form is kept — check your connection and press Save again.${why ? ` (Details: ${why})` : ""}`,
+          };
+          break;
+        }
+      }
       if (result?.ok) return;
       setFormError(result?.message || "Could not save.");
       if (result?.fieldErrors) setErrors(result.fieldErrors);
@@ -116,10 +334,12 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
     >
       <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
         {formError && <Notice tone="danger">{formError}</Notice>}
+        {restored && !formError && <Notice tone="info">Your unsaved changes from before the page reloaded are filled back in. Check them and press Save.</Notice>}
         {fields.map((field) => {
           if (field.type === "hidden") return null;
           const options = optionSets[field.name] ?? field.options ?? [];
-          return (
+          const notice = field === lookupField ? <LookupNotice key={`${field.name}-lookup`} state={lookup.state} fields={fields} /> : null;
+          return [
             <Field key={field.name} label={field.label} required={field.required} error={errors[field.name]} hint={field.hint}>
               {({ id, invalid, describedBy }) => {
                 const common = { id, name: field.name, value: values[field.name], "aria-invalid": invalid || undefined, "aria-describedby": describedBy };
@@ -179,8 +399,9 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
                   />
                 );
               }}
-            </Field>
-          );
+            </Field>,
+            notice,
+          ];
         })}
         {requireReason && (
           <Field label="Reason for change (saved in the audit log)" required error={errors.__reason}>

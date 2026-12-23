@@ -15,17 +15,18 @@ export const crmResources = {
     filterFields: ["status", "priority", "source", "assignedTo", "customerType", "cameBack"],
     filters: [
       { key: "priority", label: "Priority", options: ["Hot", "Warm", "Cold"] },
-      { key: "customerType", label: "Farmer / Dealer", options: ["Farmer", "Retailer", "Distributor"] },
+      { key: "customerType", label: "Farmer / Dealer", options: ["Farmer", "Dealer", "Retailer", "Distributor", "Others"] },
       {
         key: "source",
         label: "Source",
         type: "multi",
-        // channels first; "WhatsApp (AiSensy)", "Bulk Enquiry" and "Engagement" (also Cart Tracking + Recently Viewed) cover every value they were saved under
-        options: ["Krishi Salahkar (AI)", "Krishi Assistant", "WhatsApp (AiSensy)", "Bulk Enquiry", "Meta", "ORGANIC", "Engagement", "Cart Tracking", "Recently Viewed", "Delivered", "IMPORTED", "CRM", "Model Login", "new-landing-page form", "Manual Customer", "AI Call (VAPI)", "Missed Call", "CSV Import"],
+        // channels first ("Book an Expert": the app's expert booking requests); "WhatsApp (AiSensy)", "Bulk Enquiry" and "Engagement" (also Cart Tracking + Recently Viewed) cover every value they were saved under
+        options: ["Book an Expert", "Krishi Salahkar (AI)", "Krishi Assistant", "WhatsApp (AiSensy)", "Bulk Enquiry", "Meta", "ORGANIC", "Engagement", "Cart Tracking", "Recently Viewed", "Delivered", "IMPORTED", "CRM", "Model Login", "new-landing-page form", "Manual Customer", "AI Call (VAPI)", "Missed Call", "CSV Import"],
       },
       { key: "assignedTo", label: "Executive", optionsFrom: "lookup:crm-agents?by=name" },
-      // customers of existing leads back on the website after a day or more, not called since (API site-activity.js)
-      { key: "cameBack", label: "Came back", options: ["Came back"] },
+      // customers of existing leads back on the website after a day or more, not called since (API site-activity.js),
+      // or who booked an expert in the app ("Expert booked", API channel-leads.js noteExpertBooking)
+      { key: "cameBack", label: "Came back", options: ["Expert booked", "Came back"] },
     ],
     tabs: { field: "status", values: ["New", "Called", "Interested", "Follow Up", "Not Interested", "Converted"] },
     dateField: "createdAt",
@@ -35,9 +36,9 @@ export const crmResources = {
     rowHref: "/admin/crm/leads/{id}",
     exportable: true,
     columns: [
-      { key: "code", label: "Lead ID", type: "mono", sub: "id" },
-      { key: "createdAt", label: "Date", type: "datetime", sortable: true },
-      { key: "cameBack", label: "Came back", type: "badge", titleKey: "cameBackBasis", tones: { "Came back": "warning" } },
+      { key: "code", label: "Lead ID", type: "mono" },
+      { key: "createdAt", label: "Create Date", type: "datetime", sortable: true },
+      { key: "cameBack", label: "Came back", type: "badge", titleKey: "cameBackBasis", tones: { "Came back": "warning", "Expert booked": "danger" } },
       { key: "lastActiveAt", label: "Last on site", type: "datetime", sortable: true },
       { key: "name", label: "Customer", width: 180 },
       // who they are, from the website account + orders (API lead-profile.js customerLabel); hover for the numbers
@@ -86,10 +87,20 @@ export const crmResources = {
     form: {
       title: "Add lead",
       fields: [
-        { name: "name", label: "Farmer name", type: "text", required: true },
-        { name: "mobile", label: "Mobile", type: "text", required: true, pattern: "^[6-9][0-9]{9}$", patternMessage: "Enter a 10-digit Indian mobile number." },
+        // mobile first: a known number fills the rest (existing lead, website account, last order) - record-form.jsx
+        { name: "mobile", label: "Mobile", type: "text", required: true, pattern: "^[6-9][0-9]{9}$", patternMessage: "Enter a 10-digit Indian mobile number.", lookup: "crmLead", hint: "Type the number: name, crop, place and land holding fill in if we already know this customer." },
+        // Farmer / Dealer (same choices as the lead sheet's "Farmer / Dealer" filter), then the name labelled to match
+        { name: "customerType", label: "Farmer / Dealer", type: "select", options: ["Farmer", "Dealer", "Retailer", "Distributor", "Others"], default: "Farmer", required: true },
+        {
+          name: "name",
+          label: "Farmer name",
+          type: "text",
+          required: true,
+          labelBy: { field: "customerType", labels: { Farmer: "Farmer name", Dealer: "Dealer name", Retailer: "Retailer name", Distributor: "Distributor name", Others: "Customer name" } },
+        },
         { name: "crop", label: "Crop", type: "text", required: true },
-        { name: "acreage", label: "Acreage", type: "number", min: 0, max: 1000 },
+        { name: "landHolding", label: "Land holding", type: "number", min: 0, max: 100000, hint: "How much land the customer farms (leave empty if not known)." },
+        { name: "landUnit", label: "Land unit", type: "select", options: ["Acre", "Hectare", "Bigha"], default: "Acre" },
         { name: "city", label: "District / city", type: "text" },
         { name: "source", label: "Source", type: "select", options: ["Missed Call", "WhatsApp", "Website Engagement", "Bulk Inquiry", "CSV Import"], required: true },
         { name: "priority", label: "Priority", type: "select", options: ["Hot", "Warm", "Cold"], required: true },

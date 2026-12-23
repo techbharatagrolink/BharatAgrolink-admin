@@ -30,9 +30,19 @@ const dateTimeFormatter = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
 });
 
+// amounts with paise keep them (₹1,324.80), never rounded to whole rupees; whole amounts stay whole (₹6,000)
+const inrPaiseFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
 export function formatINR(value, { compact = false } = {}) {
   if (value == null || value === "" || Number.isNaN(Number(value))) return "—";
-  return (compact ? inrCompactFormatter : inrFormatter).format(Number(value));
+  if (compact) return inrCompactFormatter.format(Number(value));
+  const paise = Math.round(Number(value) * 100);
+  return (paise % 100 === 0 ? inrFormatter : inrPaiseFormatter).format(paise / 100);
 }
 
 export function formatNumber(value) {

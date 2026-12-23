@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { GlobalDate } from "@/components/admin/shell/global-date";
+import { UpdatesButton } from "@/components/admin/shell/updates-button";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowUpRight, Bell, BookOpen, ChevronDown, ChevronRight, CircleHelp, CornerDownLeft, Keyboard, LogOut, Mail, Menu, Moon, PanelLeftOpen, Plus, PlusCircle, Search, Sun, UserRound } from "lucide-react";
 import { getBreadcrumbs } from "@/lib/content/admin/navigation";
@@ -12,8 +14,12 @@ import { cn } from "@/lib/utils";
 import { Popover } from "@/components/ui/popover";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { logoutAction } from "@/lib/actions/admin/auth";
+import { globalSearchAction } from "@/lib/actions/admin/search";
+import { MIN_SEARCH, normalizeSearch, searchHint, searchProblem } from "@/lib/smart-search";
 import { RouteProgress, startRouteProgress } from "./route-progress";
 import { NavIcon } from "./icons";
+import { ScreenHelp } from "./screen-help";
+import { pointerMoved, useScrollActiveIntoView } from "@/lib/list-keys";
 
 // On phones the header panels (notifications, help, account) span the screen width just below the bar,
 // instead of hanging off their button and running past the left edge.
@@ -159,19 +165,62 @@ function matchRoutes(routes, query) {
     .map((m) => m.route);
 }
 
+const RECORD_HITS = 3;
+
 function GlobalSearch({ navigation }) {
   const router = useRouter();
   const inputRef = useRef(null);
+  const listRef = useRef(null);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  // live record results for `found.q`
+  const [found, setFound] = useState({ q: "", groups: [], total: 0, error: null });
+  const timer = useRef(null);
+  const ask = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const routes = flattenRoutes(navigation);
   const pages = matchRoutes(routes, query);
-  const q = query.trim();
-  const options = [...pages.map((page) => ({ type: "page", ...page })), ...(q.length >= 2 ? [{ type: "search", key: "__search", label: q }] : [])];
-  const showList = open && options.length > 0;
+  const q = normalizeSearch(query);
+  const problem = searchProblem(q);
+  const hint = searchHint(q);
+  const valid = q.length >= MIN_SEARCH && !problem;
+  const loading = valid && found.q !== q;
+  const groups = valid && found.q === q ? found.groups : [];
+  const records = groups.flatMap((g) => g.hits.slice(0, RECORD_HITS).map((h, i) => ({ type: "record", key: `r-${g.key}-${h.id}`, group: g.label, first: i === 0, ...h })));
+  const options = [
+    ...pages.map((page) => ({ type: "page", ...page })),
+    ...records,
+    ...(valid ? [{ type: "search", key: "__search", label: q }] : []),
+  ];
+  const message = problem
+    ? { tone: "danger", text: problem }
+    : valid && found.q === q && found.error
+      ? { tone: "danger", text: found.error }
+      : valid && found.q === q && !groups.length
+        ? { tone: "muted", text: `No orders, leads, customers or other records match “${q}”.${pages.length ? "" : " Check the spelling, or try a mobile number, order ID or AWB."}` }
+        : null;
+  const showList = open && q.length > 0 && (options.length > 0 || Boolean(message) || loading);
   const current = Math.min(activeIndex, options.length - 1);
+  useScrollActiveIntoView(listRef, current, showList);
+
+  const lookUp = (raw) => {
+    clearTimeout(timer.current);
+    const text = normalizeSearch(raw);
+    if (text.length < MIN_SEARCH || searchProblem(text)) return;
+    timer.current = setTimeout(async () => {
+      const id = ++ask.current;
+      let result;
+      try {
+        result = await globalSearchAction(text);
+      } catch {
+        result = { ok: false, message: "Search failed. Try again." };
+      }
+      if (id !== ask.current) return;
+      setFound(result?.ok ? { q: text, groups: result.groups ?? [], total: result.total ?? 0, error: result.problem ?? null } : { q: text, groups: [], total: 0, error: result?.message ?? "Search failed." });
+    }, 300);
+  };
 
   const choose = (option) => {
     if (!option) return;
@@ -179,7 +228,7 @@ function GlobalSearch({ navigation }) {
     setQuery("");
     inputRef.current?.blur();
     startRouteProgress();
-    router.push(option.type === "page" ? option.href : `/admin/search?q=${encodeURIComponent(option.label)}`);
+    router.push(option.type === "search" ? `/admin/search?q=${encodeURIComponent(option.label)}` : option.href);
   };
 
   const onKeyDown = (event) => {
@@ -191,8 +240,9 @@ function GlobalSearch({ navigation }) {
       setActiveIndex((current + step + options.length) % options.length);
     } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      if (showList) choose(options[current]);
-      else if (q.length >= 2) choose({ type: "search", label: q });
+      if (showList && options[current]) choose(options[current]);
+      else if (valid) choose({ type: "search", label: q });
+      else setOpen(true);
     } else if (event.key === "Escape") {
       if (showList) {
         event.preventDefault();
@@ -215,14 +265,16 @@ function GlobalSearch({ navigation }) {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  const icon = (children) => <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-muted text-ink-muted">{children}</span>;
+
   return (
     <form
       role="search"
       className="relative w-full max-w-xl"
       onSubmit={(event) => {
         event.preventDefault();
-        if (showList) choose(options[current]);
-        else if (q.length >= 2) choose({ type: "search", label: q });
+        if (showList && options[current]) choose(options[current]);
+        else if (valid) choose({ type: "search", label: q });
       }}
     >
       <label htmlFor="admin-global-search" className="sr-only">
@@ -236,69 +288,90 @@ function GlobalSearch({ navigation }) {
         aria-expanded={showList}
         aria-controls="admin-global-search-list"
         aria-autocomplete="list"
-        aria-activedescendant={showList ? `gs-opt-${options[current].key}` : undefined}
+        aria-activedescendant={showList && options[current] ? `gs-opt-${options[current].key}` : undefined}
+        aria-invalid={problem ? true : undefined}
         value={query}
+        maxLength={100}
         onChange={(e) => {
           setQuery(e.target.value);
           setActiveIndex(0);
           setOpen(true);
+          lookUp(e.target.value);
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={() => {
+          setOpen(true);
+          if (valid && found.q !== q) lookUp(q);
+        }}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        placeholder="Search pages, order ID, AWB, product, vendor…"
-        className="h-9 w-full rounded-md border border-line bg-surface-muted pr-3 pl-9 lg:pr-12 text-sm text-ink transition-colors placeholder:text-ink-muted hover:border-line-strong focus:border-brand-600 focus:bg-surface focus:ring-2 focus:ring-brand-600/20 focus:outline-none"
+        placeholder="Search name, mobile, order ID, AWB, page…"
+        className={cn(
+          "h-9 w-full rounded-md border bg-surface-muted pr-3 pl-9 lg:pr-12 text-sm text-ink transition-colors placeholder:text-ink-muted hover:border-line-strong focus:bg-surface focus:ring-2 focus:outline-none",
+          problem ? "border-danger focus:border-danger focus:ring-danger/20" : "border-line focus:border-brand-600 focus:ring-brand-600/20",
+        )}
         autoComplete="off"
       />
       <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line bg-surface px-1.5 text-micro text-ink-muted lg:block">Ctrl K</kbd>
       {showList && (
-        <ul
-          id="admin-global-search-list"
-          role="listbox"
-          aria-label="Search suggestions"
-          className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[min(70vh,26rem)] overflow-y-auto rounded-xl border border-line bg-surface py-1.5 shadow-lg"
+        <div
+          ref={listRef}
+          className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[min(70vh,30rem)] overflow-y-auto rounded-xl border border-line bg-surface py-1.5 shadow-lg"
           onMouseDown={(e) => e.preventDefault()}
         >
-          {pages.length > 0 && <li role="presentation" className="px-3 pt-1 pb-1.5 text-micro font-semibold tracking-wide text-ink-muted uppercase">Pages</li>}
-          {options.map((option, i) => (
-            <li
-              key={option.key}
-              id={`gs-opt-${option.key}`}
-              role="option"
-              aria-selected={i === current}
-              onMouseEnter={() => setActiveIndex(i)}
-              onClick={() => choose(option)}
-              className={cn(
-                "mx-1.5 flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm",
-                i === current ? "bg-brand-50 text-ink" : "text-ink-soft",
-                option.type === "search" && pages.length > 0 && "mt-1",
-              )}
-            >
-              {option.type === "page" ? (
-                <>
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-muted text-ink-muted">
-                    <NavIcon name={option.icon} className="size-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-ink">{option.label}</span>
-                    <span className="block truncate text-xs text-ink-muted">{option.trail}</span>
-                  </span>
+          <ul id="admin-global-search-list" role="listbox" aria-label="Search suggestions">
+            {options.map((option, i) => (
+              <Fragment key={option.key}>
+                {option.type === "page" && i === 0 && <li role="presentation" className="px-3 pt-1 pb-1.5 text-micro font-semibold tracking-wide text-ink-muted uppercase">Pages</li>}
+                {option.type === "record" && option.first && (
+                  <li role="presentation" className="mt-1 px-3 pt-1 pb-1.5 text-micro font-semibold tracking-wide text-ink-muted uppercase">{option.group}</li>
+                )}
+                <li
+                  id={`gs-opt-${option.key}`}
+                  role="option"
+                  aria-selected={i === current}
+                  data-active={i === current || undefined}
+                  onMouseMove={(e) => pointerMoved(e) && setActiveIndex(i)}
+                  onClick={() => choose(option)}
+                  className={cn("mx-1.5 flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm", i === current ? "bg-brand-50 text-ink" : "text-ink-soft", option.type === "search" && "mt-1")}
+                >
+                  {option.type === "page" ? (
+                    <>
+                      {icon(<NavIcon name={option.icon} className="size-4" />)}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium text-ink">{option.label}</span>
+                        <span className="block truncate text-xs text-ink-muted">{option.trail}</span>
+                      </span>
+                    </>
+                  ) : option.type === "record" ? (
+                    <>
+                      {icon(<ArrowUpRight className="size-4" aria-hidden />)}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium text-ink">{option.title || option.id}</span>
+                        {option.subtitle && <span className="block truncate text-xs text-ink-muted">{option.subtitle}</span>}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      {icon(<Search className="size-4" aria-hidden />)}
+                      <span className="min-w-0 flex-1 truncate">
+                        {found.q === q && found.total > records.length ? `See all ${found.total} results for ` : "Search everything for "}
+                        <span className="font-medium text-ink">&ldquo;{option.label}&rdquo;</span>
+                      </span>
+                    </>
+                  )}
                   {i === current && <CornerDownLeft className="size-3.5 shrink-0 text-ink-muted" aria-hidden />}
-                </>
-              ) : (
-                <>
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-muted text-ink-muted">
-                    <Search className="size-4" aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">
-                    Search records for <span className="font-medium text-ink">&ldquo;{option.label}&rdquo;</span>
-                  </span>
-                  {i === current && <CornerDownLeft className="size-3.5 shrink-0 text-ink-muted" aria-hidden />}
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+                </li>
+              </Fragment>
+            ))}
+          </ul>
+          {loading && <p className="px-3 py-2 text-small text-ink-muted">Searching records for “{q}”…</p>}
+          {message && (
+            <p role={message.tone === "danger" ? "alert" : "status"} className={cn("px-3 py-2 text-small", message.tone === "danger" ? "text-danger-ink" : "text-ink-muted")}>
+              {message.text}
+            </p>
+          )}
+          {!message && !loading && hint && <p className="px-3 pt-1 pb-1 text-xs text-ink-muted">{hint}</p>}
+        </div>
       )}
     </form>
   );
@@ -356,6 +429,7 @@ function QuickCreate({ navigation, badges = {} }) {
       // the containing block for this fixed panel, so these offsets are measured from the header — which
       // already starts right of the sidebar — and the panel never slides under the sidebar.
       panelClassName="fixed top-[62px] right-3 left-3 mt-0 w-auto max-w-none md:right-5 md:left-5"
+      inPlace
       trigger={({ toggle, props }) => (
         <button
           type="button"
@@ -443,6 +517,7 @@ function Notifications({ items }) {
       id="admin-notifications-panel"
       label={`Notifications${count ? `, ${count} need attention` : ""}`}
       panelClassName={cn("w-80", PHONE_PANEL)}
+      inPlace
       trigger={({ toggle, props }) => (
         <button type="button" onClick={toggle} {...props} className="relative flex size-9 items-center justify-center rounded-md text-ink-soft hover:bg-neutral-bg hover:text-ink">
           <Bell className="size-[18px]" aria-hidden />
@@ -481,6 +556,7 @@ function Help() {
       id="admin-help-panel"
       label="Help"
       panelClassName={PHONE_PANEL}
+      inPlace
       trigger={({ toggle, props }) => (
         <button type="button" onClick={toggle} {...props} className="flex size-9 items-center justify-center rounded-md text-ink-soft hover:bg-neutral-bg hover:text-ink">
           <CircleHelp className="size-[18px]" aria-hidden />
@@ -490,7 +566,10 @@ function Help() {
       <div className="py-1.5">
         <p className="px-4 pt-1.5 pb-2 text-xs font-semibold tracking-wide text-ink-muted uppercase">Help</p>
         <Link href="/admin/help" className="flex items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-surface-muted">
-          <BookOpen className="size-4 text-ink-muted" aria-hidden /> Admin guide &amp; module map
+          <CircleHelp className="size-4 text-ink-muted" aria-hidden /> Business rules &amp; shortcuts
+        </Link>
+        <Link href="/admin/help/manual" className="flex items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-surface-muted">
+          <BookOpen className="size-4 text-ink-muted" aria-hidden /> User manual
         </Link>
         <a href={`mailto:${site.supportEmail}`} className="flex items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-surface-muted">
           <Mail className="size-4 text-ink-muted" aria-hidden /> Contact tech support
@@ -514,19 +593,20 @@ function AccountMenu({ user }) {
       id="admin-account-panel"
       label="Account menu"
       panelClassName={cn("w-64", PHONE_PANEL)}
+      inPlace
       trigger={({ toggle, props }) => (
         <button type="button" onClick={toggle} {...props} className="flex items-center gap-2 rounded-lg py-1 pr-1.5 pl-1 hover:bg-neutral-bg">
-          <span className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-brand-fg">{initials(user.name)}</span>
+          <span data-pii className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-brand-fg">{initials(user.name)}</span>
           <span className="hidden min-w-0 text-left leading-tight xl:block">
-            <span className="block max-w-36 truncate text-small font-medium text-ink">{user.name}</span>
+            <span data-pii className="block max-w-36 truncate text-small font-medium text-ink">{user.name}</span>
             <span className="block max-w-36 truncate text-micro text-ink-muted">{user.role.name}</span>
           </span>
         </button>
       )}
     >
       <div className="border-b border-line px-4 py-3">
-        <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
-        <p className="truncate text-xs text-ink-muted">{user.email}</p>
+        <p data-pii className="truncate text-sm font-semibold text-ink">{user.name}</p>
+        <p data-pii className="truncate text-xs text-ink-muted">{user.email}</p>
         <p className="mt-1.5 inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-micro font-medium text-brand-700">{user.role.name}</p>
       </div>
       <div className="py-1">
@@ -585,8 +665,9 @@ export function Header({ user, navigation = [], notifications, badges = {}, rail
               <PanelLeftOpen className="size-[18px]" aria-hidden />
             </button>
           )}
-          <div className="hidden min-w-0 lg:block">
+          <div className="hidden min-w-0 items-center gap-1 lg:flex">
             <Breadcrumbs wide navigation={navigation} />
+            <ScreenHelp />
           </div>
         </div>
         <div
@@ -607,7 +688,9 @@ export function Header({ user, navigation = [], notifications, badges = {}, rail
           <button type="button" onClick={openSearch} className="flex size-9 items-center justify-center rounded-md text-ink-soft hover:bg-neutral-bg hover:text-ink sm:hidden" aria-label="Search">
             <Search className="size-[18px]" aria-hidden />
           </button>
+          <GlobalDate className="mr-1 hidden w-56 md:block" />
           <QuickCreate navigation={navigation} badges={badges} />
+          <UpdatesButton />
           <Notifications items={notifications} />
           <Help />
           <ThemeToggle className="max-[359px]:hidden" />
@@ -615,7 +698,11 @@ export function Header({ user, navigation = [], notifications, badges = {}, rail
         </div>
       </div>
       <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2 sm:px-5 lg:hidden">
-        <Breadcrumbs navigation={navigation} />
+        <div className="flex min-w-0 items-center gap-1">
+          <Breadcrumbs navigation={navigation} />
+          <ScreenHelp />
+        </div>
+        <GlobalDate className="w-44 shrink-0 md:hidden" />
       </div>
       <RouteProgress />
     </header>

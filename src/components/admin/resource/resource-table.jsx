@@ -8,10 +8,11 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { DataTable } from "@/components/data-table/data-table";
-import { resourceActionAction, resourceExportAction, resourceRecordAction, resourceSaveAction } from "@/lib/actions/admin/resources";
+import { resourceActionAction, resourceExportAction, resourceRecordAction, resourceSaveAction, resourceSuggestAction } from "@/lib/actions/admin/resources";
 import { syncVisibleOrdersAction } from "@/lib/actions/admin/shipping";
 import { RecordFormDrawer } from "./record-form";
 import { LeadEditDialog } from "@/components/admin/crm/lead-edit-modal";
+import { LeadAddDialog } from "@/components/admin/crm/lead-add-dialog";
 
 const COURIER_FINAL = new Set(["Delivered", "Cancelled", "Rejected", "Return Accepted", "Return Cancelled", "Return Completed"]);
 
@@ -124,8 +125,17 @@ export function ResourceTable({ resourceKey, resource, data, canAdd, rowActions,
         // Lists without a page of their own open the generic record page (app/admin/(panel)/records).
         deepHref={resource.rowHref ? undefined : `/admin/records/${encodeURIComponent(resourceKey)}/{id}`}
         data={data}
-        search={resource.searchFields?.length ? resource.search || "Search…" : undefined}
+        search={
+          resource.searchFields?.length
+            ? {
+                placeholder: resource.search || "Search…",
+                // suggestions honour the filters and date already applied to the list
+                suggest: (q) => resourceSuggestAction(resourceKey, q, Object.fromEntries(new URLSearchParams(window.location.search))),
+              }
+            : undefined
+        }
         filters={resource.filters ?? []}
+        resetKeys={resource.resetKeys ?? []}
         dateRange={resource.dateRange}
         columnFilters={Boolean(resource.columnFilters)}
         rowHref={resource.rowHref}
@@ -144,7 +154,19 @@ export function ResourceTable({ resourceKey, resource, data, canAdd, rowActions,
           ) : null
         }
       />
-      {form && formConfig && (
+      {form && formConfig && resourceKey === "crm.leads" && !form.record ? (
+        // CRM lead sheet: its own "Add lead" pop-up (mobile lookup, Farmer / Dealer, farm, lead)
+        <LeadAddDialog
+          key={form.nonce}
+          fields={formConfig.fields}
+          onSubmit={save}
+          onClose={() => setForm(null)}
+          onOpenLead={(id) => {
+            setForm(null);
+            setLeadEdit(id);
+          }}
+        />
+      ) : form && formConfig && (
         <RecordFormDrawer
           key={form.nonce}
           open

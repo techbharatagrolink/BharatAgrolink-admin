@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 import { orderStatusColor } from "@/lib/content/admin/order-status-color";
 import { cn } from "@/lib/utils";
+import { moveFocusInList } from "@/lib/list-keys";
 
 const control =
   "w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink transition-colors hover:border-ink-muted focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 disabled:bg-surface-muted disabled:text-ink-muted";
@@ -60,7 +61,9 @@ export function StatusDotSelect({ value, options = [], onChange, "aria-label": a
     if (!open || !buttonRef.current || !menuRef.current) return;
     const update = () => placeMenu(buttonRef.current, menuRef.current);
     update();
-    const selectedNode = menuRef.current.querySelector("[aria-selected='true']");
+    // Keyboard: focus starts on the current status, so ↑ / ↓ / Enter work straight away.
+    const selectedNode = menuRef.current.querySelector("[aria-selected='true']") || menuRef.current.querySelector("[role='option']");
+    selectedNode?.focus({ preventScroll: true });
     selectedNode?.scrollIntoView({ block: "nearest" });
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
@@ -78,7 +81,10 @@ export function StatusDotSelect({ value, options = [], onChange, "aria-label": a
       setOpen(false);
     };
     const onKey = (event) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      } else if (event.key === "Tab") setOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -90,6 +96,7 @@ export function StatusDotSelect({ value, options = [], onChange, "aria-label": a
 
   const pick = (next) => {
     setOpen(false);
+    buttonRef.current?.focus();
     if (next !== current) onChange?.({ target: { value: next } });
   };
 
@@ -106,6 +113,12 @@ export function StatusDotSelect({ value, options = [], onChange, "aria-label": a
         aria-controls={open ? listId : undefined}
         disabled={disabled}
         onClick={() => setOpen((value) => !value)}
+        onKeyDown={(event) => {
+          if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
       >
         <StatusDot color={orderStatusColor(current)} />
         {iconOnly ? null : <span className="truncate">{label}</span>}
@@ -119,6 +132,7 @@ export function StatusDotSelect({ value, options = [], onChange, "aria-label": a
             role="listbox"
             aria-label={ariaLabel}
             className="fixed z-50 overflow-y-auto rounded-lg border border-line-strong bg-surface py-1 shadow-xl"
+            onKeyDown={(event) => moveFocusInList(event, event.currentTarget)}
           >
             {items.map((item) => (
               <button
@@ -126,7 +140,7 @@ export function StatusDotSelect({ value, options = [], onChange, "aria-label": a
                 type="button"
                 role="option"
                 aria-selected={item.value === current}
-                className={cn("flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-ink hover:bg-surface-muted", item.value === current && "bg-brand-50")}
+                className={cn("flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-ink outline-none hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600/30", item.value === current && "bg-brand-50")}
                 onClick={() => pick(item.value)}
               >
                 <StatusDot color={orderStatusColor(item.value)} />

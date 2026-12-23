@@ -181,7 +181,7 @@ export async function deleteMarketingExpenseAction(expenseId) {
 
 /* ---------- Engagement panel ---------- */
 
-const ENGAGEMENT_KEYS = ["q", "userType", "type", "date", "sort", "dir", "f_phone", "f_fullname", "f_productName", "f_country", "f_region", "f_city"];
+const ENGAGEMENT_KEYS = ["q", "userType", "type", "status", "date", "sort", "dir", "f_phone", "f_fullname", "f_productName", "f_country", "f_region", "f_city"];
 
 export async function exportEngagementAction(kind, filters) {
   const auth = await assertExport();

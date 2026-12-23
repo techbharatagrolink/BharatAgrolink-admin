@@ -12,8 +12,9 @@ export const metadata = { title: "Order Management Dashboard" };
 export default async function OrdersDashboardPage({ searchParams }) {
   const { user, allowed } = await checkPermission("dashboard.orders");
   if (!allowed) return (<><PageHeader title="Order Management Dashboard" /><PermissionDenied module="the order dashboard" /></>);
-  const { range } = await searchParams;
-  const result = await getOrdersDashboard(range, user).then((data) => ({ data }), (error) => ({ error }));
+  const sp = (await searchParams) ?? {};
+  const { range, from, to } = sp;
+  const result = await getOrdersDashboard({ range, from, to }, user).then((data) => ({ data }), (error) => ({ error }));
   if (result.error) return (<><PageHeader title="Order Management Dashboard" /><ApiUnavailable error={result.error} what="the order dashboard" /></>);
   const d = result.data;
   return (
@@ -21,7 +22,7 @@ export default async function OrdersDashboardPage({ searchParams }) {
       <PageHeader
         title="Order Management Dashboard"
         description="Order volume, fulfilment funnel and payment mix. Statuses are tracked per order line (vendor invoice)."
-        actions={<RangeSwitch pathname="/admin/dashboards/orders" ranges={RANGES} active={d.period.value} />}
+        actions={<RangeSwitch pathname="/admin/dashboards/orders" ranges={RANGES} active={d.period.value} label={d.period.label} />}
       />
       <StatGrid className="xl:grid-cols-6">
         <StatCard label="Orders" value={formatNumber(d.stats.orders)} href="/admin/orders" />

@@ -31,6 +31,7 @@ export const LIVE_RESOURCES = {
   "customers.coupons": { path: "/coupons", page: "coupon.php", permission: "customers.coupons" },
   "customers.reviews": { path: "/reviews", page: "manage_review.php", permission: "customers.reviews" },
   users: { path: "/users", page: "manage-staff.php", permission: "users" },
+  "users.deleted": { path: "/users/deleted-log", page: "manage-staff.php", permission: "users" },
   audit: { path: "/audit-log", page: "manage-role.php", permission: "audit" },
   support: { path: "/support/tickets", page: "admin_dashboard.php", permission: "support" },
   "finance.wallet": { path: "/finance/wallet-withdrawals", page: "finance_payout_dashboard.php", permission: "finance.wallet" },
@@ -74,6 +75,11 @@ export const LIVE_RESOURCES = {
   "crm.followUps": { path: "/crm/follow-ups", page: "crm_leads.php", permission: "crm.leads" },
   "crm.legacy": { path: "/crm/legacy-leads", page: "manager_all_leads.php", permission: "crm.legacy" },
   "crm.whatsapp": { path: "/crm/whatsapp-sessions", page: "whatsapp_leads.php", permission: "crm.whatsapp" },
+  "community.posts": { path: "/community/posts", page: "community_posts.php", permission: "community.posts" },
+  "community.comments": { path: "/community/comments", page: "community_comments.php", permission: "community.comments" },
+  "community.reports": { path: "/community/reports", page: "community_reports.php", permission: "community.reports" },
+  "community.members": { path: "/community/members", page: "community_members.php", permission: "community.members" },
+  "marketing.quizQuestions": { path: "/marketing/quiz-questions", page: "coin_quiz_questions.php", permission: "marketing.quiz" },
   "crm.aiCalls": { path: "/crm/ai-calls", page: "vapi_calls.php", permission: "crm.aiCalls" },
   "crm.callAudit": { path: "/crm/call-audits", page: "call_audit.php", permission: "crm.callAudit" },
   "sales.targets": { path: "/sales/targets", page: "sales_target_management.php", permission: "sales.targets" },
@@ -155,6 +161,9 @@ const EXTRA_PAGES = {
   "crm.legacy": ["manager_all_leads.php", "sales_agent_leads.php"],
   "crm.whatsapp": ["whatsapp_leads.php"],
   "crm.aiCalls": ["vapi_calls.php"],
+  // AI Sales Calls (AI Calling Agent service): its own Menu Master row
+  // the row's link is the route itself (no PHP page); its grant key is "ai-agent" (pageKey)
+  "crm.aiAgent": ["/admin/crm/ai-agent"],
   "crm.callAudit": ["call_audit.php"],
   sales: ["sales_target_management.php"],
   "sales.targets": ["sales_target_management.php"],
@@ -266,6 +275,7 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/crm/legacy-leads",
   "/admin/crm/whatsapp",
   "/admin/crm/ai-calls",
+  "/admin/crm/ai-agent",
   "/admin/crm/call-audit",
   "/admin/crm/circles",
   "/admin/sales",
@@ -275,11 +285,14 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/sales/payouts",
   "/admin/sales/prepaid-incentive",
   "/admin/sales/team",
+  // super admins only: live from the Razorpay API (GET /admin/sales/razorpay-payments)
+  "/admin/sales/razorpay-payments",
   "/admin/cms/blogs",
   "/admin/cms/events",
   "/admin/cms/faqs",
   "/admin/cms/footer",
   "/admin/users",
+  "/admin/users/deleted",
   "/admin/audit",
   "/admin/masters/geography",
   "/admin/masters/reject-reasons",
@@ -320,10 +333,12 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/cms/home-sections",
   "/admin/cms/pages",
   "/admin/cms/redirects",
+  "/admin/cms/corporate-site",
   "/admin/cms/notifications",
   "/admin/roles",
   "/admin/roles/menus",
   "/admin/settings",
+  "/admin/settings/mobile-app",
   "/admin/settings/smtp",
   "/admin/settings/sms",
   "/admin/settings/integrations",
@@ -331,6 +346,9 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/finance/expense-limits",
   "/admin/pricing",
   "/admin/sales/geographical-data",
+  // Help and the User Manual are static content: nothing to connect, so no "not connected" banner.
+  "/admin/help",
+  "/admin/help/manual",
   ...parityLivePaths,
   ...portLivePaths,
 ]);
@@ -339,12 +357,16 @@ export function isLiveAdminPath(pathname) {
   if (LIVE_ADMIN_PATHS.has(pathname)) return true;
   const path = pathname || "";
   if (path.startsWith("/admin/dashboard/cards/")) return true;
+  // Corporate Website: images, contact info and enquiries all read the live /admin/cms/corporate-site API.
+  if (path.startsWith("/admin/cms/corporate-site/")) return true;
   // Inventory Management: every screen reads the live /admin/stock API.
   if (path === "/admin/inventory" || path.startsWith("/admin/inventory/")) return true;
   // Accounts (own books, task #140): every screen reads the live /admin/finance/ledger API.
   if (path.startsWith("/admin/finance/books/") || path.startsWith("/admin/accounts/")) return true;
   // Monetization Center: every screen reads the live /admin/monetization API.
   if (path === "/admin/monetization" || path.startsWith("/admin/monetization/")) return true;
+  // Marketplace, App & Seller Updates: every screen reads the live /admin/release-notes API.
+  if (path === "/admin/updates" || path.startsWith("/admin/updates/")) return true;
   // SEO & AI Command Center: every screen reads the live /admin/seo API.
   if (path === "/admin/seo" || path.startsWith("/admin/seo/")) return true;
   // Behaviour Analytics: every screen reads the live /admin/analytics API.

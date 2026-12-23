@@ -10,6 +10,9 @@ import { AnalyticsLoadState, Tip, analyticsPage } from "@/components/admin/analy
 import { Insight, KpiTiles } from "@/components/admin/analytics/kpi-tiles";
 import { cn } from "@/lib/utils";
 
+import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
+import { FilterForm } from "@/components/data-table/filter-form";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 export const metadata = { title: "Welcome Offer" };
 
 const STATUSES = [
@@ -127,14 +130,15 @@ export default async function AnalyticsOffersPage({ searchParams }) {
       )}
 
       <Card className="mt-4 scroll-mt-4" id="customers">
-        <form method="get" action="/admin/analytics/offers" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
+        <FilterForm method="get" action="/admin/analytics/offers" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
+          <ResetFiltersOnReload keys={["q", "status", "step", "page"]} />
           {status && <input type="hidden" name="status" value={status} />}
           {step && <input type="hidden" name="step" value={step} />}
           <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-medium text-ink-soft">
             Search customer
             <span className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-              <input name="q" defaultValue={q} placeholder="Name, mobile number or order ID" className="h-9 w-full rounded-md border border-line-strong bg-surface pr-3 pl-8 text-sm text-ink outline-none focus:border-brand-600" />
+              <SmartSearchField name="q" maxLength={80} defaultValue={q} placeholder="Name, mobile number or order ID" className="h-9 w-full rounded-md border border-line-strong bg-surface pr-3 pl-8 text-sm text-ink outline-none focus:border-brand-600" />
             </span>
           </label>
           <Button type="submit" size="md" variant="primary">
@@ -155,7 +159,7 @@ export default async function AnalyticsOffersPage({ searchParams }) {
               </ButtonLink>
             ))}
           </div>
-        </form>
+        </FilterForm>
 
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2 text-xs">
           <span className="text-ink-muted">

@@ -9,6 +9,7 @@ import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { RouteExportDropdown } from "@/components/data-table/export-button";
 import { monetizationPage, LoadError } from "@/components/admin/monetization/monetization-page";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { FilterForm } from "@/components/data-table/filter-form";
 
 export const metadata = { title: "Ad Performance" };
 
@@ -75,7 +76,7 @@ export default async function AdPerformancePage({ searchParams }) {
     <>
       {header}
       <LinkTabs active={groupBy} tabs={GROUPS.map(([value, label]) => ({ value, label, href: `/admin/monetization/analytics?${qs({ groupBy: value })}` }))} />
-      <form className="mb-4 flex flex-wrap items-end gap-2" action="/admin/monetization/analytics">
+      <FilterForm className="mb-4 flex flex-wrap items-end gap-2" action="/admin/monetization/analytics">
         <input type="hidden" name="groupBy" value={groupBy} />
         <div className="flex w-full flex-col gap-1 text-xs text-ink-muted sm:w-64">
           Date range
@@ -94,7 +95,7 @@ export default async function AdPerformancePage({ searchParams }) {
         <div className="ml-auto">
           <RouteExportDropdown href={`/admin/monetization/analytics/export?${qs({})}`} label="Export" />
         </div>
-      </form>
+      </FilterForm>
       {error ? (
         <LoadError error={error} what="the ad performance" />
       ) : (

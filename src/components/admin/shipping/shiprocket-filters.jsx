@@ -8,6 +8,8 @@ import { Input, Select } from "@/components/ui/form";
 import { startRouteProgress } from "@/components/admin/shell/route-progress";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 
+import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 const PAGE_SIZES = ["10", "20", "50", "100"];
 const SORTS = [
   { value: "DESC", label: "DESC" },
@@ -57,9 +59,10 @@ export function ShiprocketFilters({ values, statuses }) {
   return (
     // Phones: Search full width; Status | Pickup, Order | Per page, From | To, then Filter / Reset.
     <form key={JSON.stringify(values)} onSubmit={submit} className="grid grid-cols-2 items-end gap-2 border-b border-line px-4 py-3 sm:flex sm:flex-wrap">
+      <ResetFiltersOnReload keys={["pickup", "q", "status", "page"]} />
       <label className="col-span-2 min-w-0 space-y-1 text-xs text-ink-muted sm:min-w-56 sm:flex-1">
         Search
-        <Input name="q" defaultValue={values.q} placeholder="Order ID, AWB…" />
+        <SmartSearchField name="q" maxLength={80} defaultValue={values.q} placeholder="Order ID, AWB…" />
       </label>
       <label className="min-w-0 space-y-1 text-xs text-ink-muted">
         Status

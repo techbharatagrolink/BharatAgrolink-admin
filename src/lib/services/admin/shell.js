@@ -1,6 +1,7 @@
 import "server-only";
 import { api, ApiError } from "@/lib/api";
 import { can } from "@/lib/auth/permissions";
+import { adminKey, swr } from "@/lib/server-cache";
 
 async function total(user, path, query) {
   if (!can(user, query.permission)) return 0;
@@ -42,8 +43,16 @@ async function bannerCounts(user) {
   }
 }
 
-/** Sidebar badge counts from the live lists. Queues without an endpoint stay at 0. */
-export async function getNavBadges(user) {
+/**
+ * Sidebar badge counts from the live lists. Queues without an endpoint stay at 0. Cached a minute per admin
+ * (then served at once and refreshed in the background): they were reloaded on every page, ~100 database
+ * queries that every page's own data had to queue behind.
+ */
+export function getNavBadges(user) {
+  return swr(`badges:${adminKey(user)}`, { ttlMs: 60_000, maxStaleMs: 15 * 60_000 }, () => loadNavBadges(user));
+}
+
+async function loadNavBadges(user) {
   const [pendingProducts, pendingShipments, pendingReturns, pendingVendors, openTickets, stock, banners] = await Promise.all([
     total(user, "/products/pending", { permission: "products.approval" }),
     total(user, "/shipments", { permission: "shipping", params: { status: "Ready to Ship" } }),

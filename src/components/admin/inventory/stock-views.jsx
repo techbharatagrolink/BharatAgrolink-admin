@@ -9,6 +9,8 @@ import { formatDateTime, formatRelative } from "@/lib/format";
 import { ALERT_TYPES, MOVEMENT_TYPES, POOL_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS, STOCK_STATUS, actorLabel, itemName, qty, reasonLabel, signedQty } from "@/lib/content/admin/inventory";
 import { cn } from "@/lib/utils";
 import { AdjustStock } from "./adjust-stock";
+import { FilterForm } from "@/components/data-table/filter-form";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 
 /* Server-rendered building blocks of the Inventory Management screens. */
 
@@ -201,10 +203,10 @@ export function StockFilters({ filters, categories = [], sellers = [] }) {
   const label = "min-w-0 space-y-1 text-small font-medium text-ink-soft";
   return (
     <CardBody className="border-b border-line">
-      <form method="get" action="/admin/inventory/stock" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      <FilterForm method="get" action="/admin/inventory/stock" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <label className={label}>
           <span>Search</span>
-          <Input type="search" name="search" defaultValue={filters.search ?? ""} placeholder="Product name or SKU" />
+          <SmartSearchField name="search" defaultValue={filters.search ?? ""} placeholder="Product name or SKU" />
         </label>
         <label className={label}>
           <span>Status</span>
@@ -234,7 +236,7 @@ export function StockFilters({ filters, categories = [], sellers = [] }) {
             Reset
           </Link>
         </div>
-      </form>
+      </FilterForm>
     </CardBody>
   );
 }

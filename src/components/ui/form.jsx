@@ -6,12 +6,17 @@ import { usePhone } from "./use-phone";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { pointerMoved, useScrollActiveIntoView } from "@/lib/list-keys";
 
 const controlBase =
   "w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 text-field text-ink placeholder:text-ink-muted transition-colors hover:border-ink-muted focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 disabled:bg-surface-muted disabled:text-ink-muted aria-invalid:border-danger aria-invalid:ring-danger/15";
 
+// Date boxes: cap the year at 4 digits (without a max, the browser lets it run to 6).
+const DATE_MAX = { date: "9999-12-31", "datetime-local": "9999-12-31T23:59", month: "9999-12" };
+
 export function Input({ className, ...props }) {
-  return <input className={cn(controlBase, "h-9", className)} {...props} />;
+  const max = props.max ?? DATE_MAX[props.type];
+  return <input className={cn(controlBase, "h-9", className)} {...props} max={max} />;
 }
 
 export function Textarea({ className, rows = 3, ...props }) {
@@ -30,6 +35,7 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
   const rootRef = useRef(null);
   const sheetRef = useRef(null);
   const panelRef = useRef(null);
+  const listRef = useRef(null);
   // Desktop panel: drawn on the page itself (fixed, under / above the box), so a table card or any box with
   // hidden overflow can no longer cut the list off.
   const [pos, setPos] = useState(null);
@@ -47,6 +53,7 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
   // A fixed id (from the Field) keeps server and browser HTML identical; useId only as the fallback.
   const autoListId = useSafeId();
   const listId = `${id || autoListId}-list`;
+  useScrollActiveIntoView(listRef, active, open && (sheet || Boolean(pos)));
 
   useEffect(() => {
     if (!open) return undefined;
@@ -146,7 +153,7 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
   ) : null;
 
   const list = (sizeClass, roomy = false) => (
-    <ul id={listId} role="listbox" className={cn("overflow-y-auto overscroll-contain p-1", sizeClass)}>
+    <ul ref={listRef} id={listId} role="listbox" className={cn("overflow-y-auto overscroll-contain p-1", sizeClass)}>
       {shown.length === 0 && <li className="px-3 py-4 text-center text-small text-ink-muted">No matches for “{query}”.</li>}
       {shown.map((item, index) => {
         const isSelected = item.value === current;
@@ -154,7 +161,8 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
           <li key={item.value || "__all"} role="option" aria-selected={isSelected}>
             <button
               type="button"
-              onMouseEnter={() => setActive(index)}
+              data-active={index === active || undefined}
+              onMouseMove={(event) => pointerMoved(event) && setActive(index)}
               onClick={() => pick(item.value)}
               className={cn(
                 "flex w-full items-center gap-2 rounded-md px-2.5 text-left text-body",
@@ -186,6 +194,13 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
         id={id}
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openPanel())}
+        onKeyDown={(event) => {
+          // Closed: ↓ / ↑ open the list. Open without a search box: keys drive the list from here.
+          if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+            event.preventDefault();
+            openPanel();
+          } else if (open && !searchable) onKeyDown(event);
+        }}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}

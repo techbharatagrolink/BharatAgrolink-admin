@@ -1,4 +1,3 @@
-import { NOW } from "@/lib/mock/admin/seed";
 
 /** manage_orders.php status tabs. "Pickup" is every pickup or manifested line; the rest match a line status that contains the word. */
 const orderStatuses = [
@@ -73,7 +72,8 @@ export const coreResources = {
       { key: "total", label: "Total", type: "currency", sortable: true },
       { key: "takeRate", label: "Take rate", type: "takeRate", sortable: true },
       { key: "contributionMargin", label: "Contribution Margin", type: "contributionMargin", sortable: true },
-      { key: "status", label: "Status", type: "status", lineMix: true },
+      // times: the "i" next to the status lists when each step happened (placed, picked up, in transit...).
+      { key: "status", label: "Status", type: "status", lineMix: true, times: true },
       // Order journey progress bar (Placed → Confirmed → Packed → Shipped → Delivered), drawn from the status.
       { key: "journey", label: "Journey", type: "journey", statusKey: "status", width: 160 },
       { key: "createdAt", label: "Placed", type: "datetime", sortable: true },
@@ -555,7 +555,7 @@ export const coreResources = {
   },
   "crm.followUps": {
     title: "Follow-ups",
-    description: "Leads with a scheduled follow-up, most overdue first. Executives see only their own.",
+    description: "Every lead with a follow-up date (Edit lead, call logs and the old CRM), tracked: done once the lead was contacted on or after the date. Executives see only their own.",
     permission: "crm.leads",
     collection: "leads",
     ownerField: "assignedTo",
@@ -563,23 +563,33 @@ export const coreResources = {
     api: "GET /api/crm_leads/followups",
     search: "Search name, mobile or crop",
     searchFields: ["name", "mobile", "crop"],
-    filterFields: ["assignedTo", "priority", "due"],
+    // overdue / today / upcoming / done, worked out by the API (pending first, most overdue first)
+    tabs: { field: "due", values: ["overdue", "today", "upcoming", "done"], labels: { overdue: "Overdue", today: "Today", upcoming: "Upcoming", done: "Done" } },
+    filterFields: ["assignedTo", "followUpBy", "priority", "followUpFrom"],
     filters: [
-      { key: "due", label: "Due", options: [{ value: "overdue", label: "Overdue" }, { value: "upcoming", label: "Upcoming" }] },
+      { key: "assignedTo", label: "Agent", optionsFrom: "lookup:crm-agents?by=name" },
+      { key: "followUpBy", label: "Set by", optionsFrom: "lookup:crm-agents?by=name" },
       { key: "priority", label: "Priority", options: ["Hot", "Warm", "Cold"] },
+      { key: "followUpFrom", label: "From", options: ["CRM", "Scheduled call", "Call log", "Old CRM"] },
     ],
-    decorate: (row) => ({ ...row, due: new Date(row.nextFollowUp).getTime() <= NOW ? "overdue" : "upcoming" }),
-    defaultSort: "nextFollowUp:asc",
+    defaultSort: "due:asc",
     rowHref: "/admin/crm/leads/{id}",
     columns: [
-      { key: "name", label: "Lead", sub: "id" },
+      { key: "name", label: "Lead", sub: "code" },
       { key: "mobile", label: "Mobile", type: "mobile" },
       { key: "crop", label: "Crop" },
       { key: "priority", label: "Priority", type: "status" },
       { key: "status", label: "Status", type: "status" },
       { key: "assignedTo", label: "Executive" },
-      { key: "due", label: "Due", type: "status", labels: { overdue: "Overdue", upcoming: "Upcoming" } },
-      { key: "nextFollowUp", label: "Follow-up at", type: "datetime", sortable: true },
+      // the agent who scheduled this follow-up (last to save the lead's call details)
+      { key: "followUpBy", label: "Set by" },
+      { key: "lastNote", label: "Last discussion" },
+      { key: "due", label: "Due", type: "status", labels: { overdue: "Overdue", today: "Today", upcoming: "Upcoming", done: "Done" } },
+      { key: "nextFollowUp", label: "Follow-up on", type: "date", sortable: true },
+      { key: "daysLate", label: "Days late", type: "number", sortable: true },
+      { key: "lastContacted", label: "Last contacted", type: "date", sortable: true },
+      // where the date came from: CRM (Edit lead), Scheduled call, Call log, Old CRM
+      { key: "followUpFrom", label: "From" },
     ],
   },
 };

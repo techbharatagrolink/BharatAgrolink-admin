@@ -47,6 +47,50 @@ export const SETTINGS_SECTIONS = {
     fields: [
       { name: "minOrderValue", label: "Minimum order value (₹)", type: "number", required: true, min: 0, max: 1000000 },
       { name: "minCodValue", label: "Minimum COD order (₹)", type: "number", required: true, min: 0, max: 1000000 },
+      { name: "partialMinOrder", label: "Part payment from order total (₹) — below this only Prepaid", type: "number", required: true, min: 0, max: 1000000 },
+      { name: "partialMinAdvance", label: "Part payment minimum advance (₹)", type: "number", required: true, min: 0, max: 100000 },
+      { name: "partialAdvancePercent", label: "Part payment advance (% of order total, higher of this or the minimum)", type: "number", required: true, min: 0, max: 100 },
+      {
+        name: "codEnabled",
+        label: "Cash on Delivery at checkout",
+        type: "select",
+        required: true,
+        options: [
+          { value: "0", label: "Off — hidden at checkout" },
+          { value: "1", label: "On" },
+        ],
+      },
+    ],
+  },
+  mobile: {
+    title: "Mobile App",
+    permission: "settings",
+    api: "PUT /api/v1/admin/settings/mobile → settings row mobile_app_config (+ android_app_link), which the app reads when it opens (GET /api/v1/config/mobile)",
+    fields: [
+      text("Latest app version", { name: "latestAppVersion", maxLength: 11, pattern: "^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$", patternMessage: "Write the version like 1.7.5." }),
+      text("Minimum app version", { name: "minimumAppVersion", required: true, maxLength: 11, pattern: "^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$", patternMessage: "Write the version like 1.7.5." }),
+      {
+        name: "forceUpdate",
+        label: "Force update below the minimum version",
+        type: "select",
+        required: true,
+        options: [
+          { value: "0", label: "Off — older apps see a popup they can close" },
+          { value: "1", label: "On — older apps must update to continue" },
+        ],
+      },
+      {
+        name: "maintenanceMode",
+        label: "Maintenance mode",
+        type: "select",
+        required: true,
+        options: [
+          { value: "0", label: "Off" },
+          { value: "1", label: "On — the app shows only the message below" },
+        ],
+      },
+      text("Maintenance message", { name: "maintenanceMessage", maxLength: 300 }),
+      text("Play Store link (the Update button opens it)", { name: "android_app_link", maxLength: 500, pattern: "^(https://\\S+)?$", patternMessage: "Paste the full link, starting with https://" }),
     ],
   },
   smtp: {

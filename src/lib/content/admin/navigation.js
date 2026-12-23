@@ -241,7 +241,10 @@ export const navigation = [
         key: "offers-promo",
         label: "Offers & Promotions",
         icon: "Tags",
-        children: [{ key: "customers-coupons", label: "Offer & Coupon", href: "/admin/customers/coupons", page: "coupon.php", permission: "customers.coupons" }],
+        children: [
+          { key: "customers-coupons", label: "Offer & Coupon", href: "/admin/customers/coupons", page: "coupon.php", permission: "customers.coupons" },
+          { key: "marketing-quiz", label: "Krishi Quiz Questions", href: "/admin/marketing/quiz-questions", page: "coin_quiz_questions.php", permission: "marketing.quiz" },
+        ],
       },
       {
         key: "website-content",
@@ -288,7 +291,12 @@ export const navigation = [
         key: "sales-overview",
         label: "Sales Overview",
         icon: "LayoutDashboard",
-        children: [{ key: "dashboard-orders", label: "Sales Dashboard", href: "/admin/dashboards/orders", page: "order_management_dashboard.php", permission: "dashboard.orders" }],
+        children: [
+          { key: "dashboard-orders", label: "Sales Dashboard", href: "/admin/dashboards/orders", page: "order_management_dashboard.php", permission: "dashboard.orders" },
+          // super admins and the sales team: the API adds it to their sidebar (razorpay-menu.js); no role can be granted it.
+          // superAdminOnly applies only to this static fallback sidebar (when the API menu cannot load)
+          { key: "sales-razorpay-payments", label: "Razorpay Payment", href: "/admin/sales/razorpay-payments", permission: "dashboard.orders", superAdminOnly: true, icon: "Wallet" },
+        ],
       },
       {
         key: "b2c-sales",
@@ -366,6 +374,8 @@ export const navigation = [
           { key: "crm-unassigned", label: "Unassigned Leads", href: "/admin/crm/unassigned", page: "pending_leads.php", permission: "crm.unassigned" },
           { key: "crm-dead", label: "Dead Leads", href: "/admin/crm/dead", page: "dead_leads.php", permission: "crm.dead" },
           { key: "crm-leads", label: "CRM Lead Sheet", href: "/admin/crm/leads", page: "crm_leads.php", permission: "crm.leads" },
+          // the API adds it to the sidebar right after the lead sheet (crm-menu.js)
+          { key: "crm-agent-activity", label: "Agent Activity", href: "/admin/crm/agent-activity", permission: "crm", icon: "Users" },
           { key: "crm-tracking", label: "Customer Tracking", href: "/admin/crm/customer-tracking", page: "customer_search_tracking.php", permission: "crm.tracking" },
           { key: "crm-requested", label: "Requested Leads", href: "/admin/crm/requested", page: "report_requested_leads.php", permission: "crm.requested" },
           { key: "crm-follow-ups", label: "Follow-ups", href: "/admin/crm/follow-ups", permission: "crm.leads", badge: "dueFollowUps" },
@@ -374,11 +384,24 @@ export const navigation = [
         ],
       },
       {
+        key: "community",
+        label: "Community",
+        icon: "MessagesSquare",
+        children: [
+          { key: "community-posts", label: "Posts & Blogs", href: "/admin/community/posts", page: "community_posts.php", permission: "community.posts" },
+          { key: "community-comments", label: "Comments", href: "/admin/community/comments", page: "community_comments.php", permission: "community.comments" },
+          { key: "community-reports", label: "Reports", href: "/admin/community/reports", page: "community_reports.php", permission: "community.reports" },
+          { key: "community-members", label: "Members & Badges", href: "/admin/community/members", page: "community_members.php", permission: "community.members" },
+        ],
+      },
+      {
         key: "telesales",
         label: "Telesales",
         icon: "Phone",
         children: [
           { key: "crm-ai-calls", label: "AI Calling Agent", href: "/admin/crm/ai-calls", page: "vapi_calls.php", permission: "crm.aiCalls" },
+          // AI Calling Agent service (own database; reads the CRM read-only). Menu Master row link: /admin/crm/ai-agent
+          { key: "crm-ai-agent", label: "AI Sales Calls", href: "/admin/crm/ai-agent", page: "/admin/crm/ai-agent", permission: "crm.aiAgent" },
           { key: "crm-call-audit", label: "AI Call Audit", href: "/admin/crm/call-audit", permission: "crm.callAudit" },
         ],
       },
@@ -496,6 +519,9 @@ export const navigation = [
           { key: "settings-integrations", label: "Integrations", href: "/admin/settings/integrations", permission: "settings" },
         ],
       },
+      // Tech > Marketplace, App & Seller Updates (/admin/release-notes API). admin_menus row: API migration
+      // 2026-12-14-102-release-notes-menu.sql. Everyone can also open it from the top-bar megaphone.
+      { key: "release-notes", label: "Marketplace, App & Seller Updates", href: "/admin/updates", page: "release_notes.php", icon: "Megaphone" },
     ],
   },
   {
@@ -739,6 +765,8 @@ export const navigation = [
         sensitive: true,
         children: [
           { key: "settings-system", label: "General Settings", href: "/admin/settings", page: "system_settings.php", permission: "settings" },
+          // Next-only screen (no admin_menus row): app update prompt and maintenance switches.
+          { key: "settings-mobile-app", label: "Mobile App", href: "/admin/settings/mobile-app", permission: "settings" },
           { key: "settings-languages", label: "Language Settings", href: "/admin/settings/languages", page: "language_settings.php", permission: "settings" },
           { key: "masters-currency", label: "Currency Settings", href: "/admin/masters/currency", page: "currency_settings.php", permission: "masters" },
           { key: "masters-geography", label: "Country / State / City", href: "/admin/masters/geography", permission: "masters" },
@@ -759,18 +787,34 @@ export const navigation = [
     ],
   },
   {
+    section: "Corporate Website",
+    icon: "Building2",
+    items: [
+      { key: "corporate-images", label: "Images", href: "/admin/cms/corporate-site", icon: "LayoutTemplate", permission: "cms" },
+      { key: "corporate-pages", label: "Page content", href: "/admin/cms/corporate-site/pages", icon: "FileText", permission: "cms" },
+      { key: "corporate-contact", label: "Contact info", href: "/admin/cms/corporate-site/contact", icon: "Phone", permission: "cms" },
+      { key: "corporate-enquiries", label: "Enquiries", href: "/admin/cms/corporate-site/enquiries", icon: "Mail", permission: "cms" },
+    ],
+  },
+  {
     section: null,
     items: [{ key: "hiring-vacancies", label: "Hiring Vacancies", icon: "Briefcase", href: "/admin/hiring/vacancies", page: "vacancies.php", permission: "hiring.vacancies" }],
   },
   {
     section: "Help",
     icon: "CircleHelp",
-    items: [{ key: "help", label: "Help & Guide", icon: "CircleHelp", href: "/admin/help" }],
+    items: [
+      { key: "help-manual", label: "User Manual", icon: "BookOpen", href: "/admin/help/manual" },
+      { key: "help", label: "Help & Guide", icon: "CircleHelp", href: "/admin/help" },
+    ],
   },
 ];
 
 /** Routes not shown in the sidebar but needing a breadcrumb label. */
 export const hiddenRoutes = [
+  // Deleted Staff Log: a section of the Staff User page (its "Deleted staff log" tab), not a sidebar item
+  { pattern: /^\/admin\/users\/deleted$/, label: "Deleted Staff Log", parent: "/admin/users" },
+  // Marketplace, App & Seller Updates: opened from the megaphone in the top bar, open to every admin (no menu permission)
   // "My Orders" left the sidebar (Manage Orders took its place); the page stays, reached from the Command Center / Team Dashboard.
   { pattern: /^\/admin\/operations\/team\/assignments$/, label: "Order Assignment", parent: "/admin/operations/team" },
   { pattern: /^\/admin\/orders\/sales-pitch-not-taken$/, label: "Sales Pitch Not Taken", parent: "/admin/orders" },

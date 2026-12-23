@@ -9,6 +9,8 @@ import { parityResources, parityRoutes } from "./parity";
 import { portResources, portRoutes } from "./port";
 import { sellerServiceResources } from "./seller-services";
 import { myOrderResources } from "./my-orders";
+import { communityResources } from "./community";
+import { coinQuizResources } from "./coin-quiz";
 
 const registry = {
   ...coreResources,
@@ -22,6 +24,8 @@ const registry = {
   ...portResources,
   ...sellerServiceResources,
   ...myOrderResources,
+  ...communityResources,
+  ...coinQuizResources,
 };
 
 /**
@@ -152,6 +156,7 @@ export const resourceRoutes = {
 
   "/admin/users": "users",
   "/admin/audit": "audit",
+  "/admin/users/deleted": "users.deleted",
   "/admin/masters/geography": "masters.geography",
   "/admin/masters/reject-reasons": "masters.rejectReasons",
   "/admin/masters/currency": "masters.currency",

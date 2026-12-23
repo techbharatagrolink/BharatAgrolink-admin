@@ -16,8 +16,8 @@ export const metadata = { title: "Profit & Loss" };
 export default async function ProfitLossPage({ searchParams }) {
   const { user, allowed } = await checkPermission("finance");
   if (!allowed) return (<><PageHeader title="Profit & Loss" /><PermissionDenied module="finance" /></>);
-  const { range } = await searchParams;
-  const result = await getProfitLoss(range, user).then((data) => ({ data }), (error) => ({ error }));
+  const { range, from, to } = (await searchParams) ?? {};
+  const result = await getProfitLoss({ range, from, to }, user).then((data) => ({ data }), (error) => ({ error }));
   if (result.error) return (<><PageHeader title="Profit & Loss" /><ApiUnavailable error={result.error} what="the profit and loss report" /></>);
   const d = result.data;
 
@@ -26,7 +26,7 @@ export default async function ProfitLossPage({ searchParams }) {
       <PageHeader
         title="Profit & Loss"
         description="Platform revenue against operating costs for delivered orders. Calculated on the server."
-        actions={<RangeSwitch pathname="/admin/finance" ranges={RANGES} active={d.period.value} />}
+        actions={<RangeSwitch pathname="/admin/finance" ranges={RANGES} active={d.period.value} label={d.period.label} />}
       />
       <div id="gmv_booked" className="scroll-mt-24">
         <StatGrid>

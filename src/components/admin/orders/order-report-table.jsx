@@ -35,16 +35,16 @@ const FACTOR_COLUMNS = COST_FACTORS.flatMap(([code, name]) => FACTOR_PARTS.map((
 const FACTOR_MONEY = COST_FACTORS.flatMap(([code]) => ["Target", "Achievable", "Variance"].map((part) => factorKey(code, part)));
 const FACTOR_PERCENT = COST_FACTORS.flatMap(([code]) => ["TargetPct", "AchievementPct"].map((part) => factorKey(code, part)));
 
-const MONEY = new Set([...FACTOR_MONEY, "deliveryCharge", "price", "taxable", "discount", "advance", "codShipping", "commission", "gstOnCommission", "adAmount", "officeAmount", "profitAmount", "otherCharges", "gstOther", "cgst", "sgst", "igst", "gross", "unitNrv", "totalNrv", "bsa", "serviceExcl", "serviceGst", "serviceIncl", "rtoCharge", "costDisplayPrice", "costTaxable", "costTcs", "costNrv", "costServiceCharge", "costScGst", "costNetServiceCharge", "costFactorsTotal", "costMargin", "costCourierCharge", "costShippingActual", "costShippingDiff", "costAdjustedMargin", "costTcsBalance", "costSellerPayout", "advanceAmount", "prepaidPartialDiscount", "shippingCharges", "codHandlingCharges", "totalShippingCharges", "razorpayCharges", "contributionTarget", "contributionAchievable", "contributionAchievableVariance", "contributionAchieved", "contributionAchievedVariance"]);
-const PERCENT = new Set([...FACTOR_PERCENT, "commissionPct", "adPct", "officePct", "profitPct", "costTakeRatePct", "costMarginPct", "costAdjustedMarginPct", "contributionTargetPct", "contributionAchievablePct", "contributionAchievedPct"]);
+const MONEY = new Set([...FACTOR_MONEY, "deliveryCharge", "price", "taxable", "gstAmount", "discount", "advance", "codShipping", "commission", "gstOnCommission", "adAmount", "officeAmount", "profitAmount", "otherCharges", "gstOther", "cgst", "sgst", "igst", "gross", "unitNrv", "totalNrv", "bsa", "serviceExcl", "serviceGst", "serviceIncl", "rtoCharge", "costDisplayPrice", "costTaxable", "costTcs", "costNrv", "costServiceCharge", "costScGst", "costNetServiceCharge", "costFactorsTotal", "costMargin", "costCourierCharge", "costShippingActual", "costShippingDiff", "costAdjustedMargin", "costTcsBalance", "costSellerPayout", "advanceAmount", "prepaidPartialDiscount", "shippingCharges", "codHandlingCharges", "totalShippingCharges", "razorpayCharges", "contributionTarget", "contributionAchievable", "contributionAchievableVariance", "contributionAchieved", "contributionAchievedVariance"]);
+const PERCENT = new Set([...FACTOR_PERCENT, "gstPct", "commissionPct", "adPct", "officePct", "profitPct", "costTakeRatePct", "costMarginPct", "costAdjustedMarginPct", "contributionTargetPct", "contributionAchievablePct", "contributionAchievedPct"]);
 
 const COLUMNS = [
   ["sr", "Sr No"], ["id", "Item ID"], ["orderId", "Order ID"], ["customer", "Customer Name"], ["customerState", "Customer State"],
   ["invoice", "Invoice ID"], ["balInvoice", "Bharat Agrolink Invoice"], ["awb", "AWB No"], ["productId", "Product ID"], ["product", "Product Name"], ["sku", "SKU"],
   ["manageHref", "Order Manage"], ["customerInvoiceHref", "Customer Invoice"], ["vendorInvoiceHref", "Vendor Invoice"],
   ["vendor", "Vendor Name"], ["vendorState", "Vendor State"], ["vendorGst", "Vendor GST Number"], ["vendorGstState", "Vendor GST State Code"],
-  ["courier", "Delivery Service"], ["deliveryCharge", "Delivery Service Charges"], ["qty", "Quantity (QTY)"], ["price", "Product Price (Display Price)"],
-  ["taxable", "Taxable Amount (S.P.)"], ["discount", "Discount"], ["advance", "Advance Payment"], ["codShipping", "COD Shipping Charges"],
+  ["courier", "Delivery Service"], ["deliveryCharge", "Delivery Service Charges"], ["qty", "Quantity (QTY)"], ["price", "Product Price (1 qty)"],
+  ["taxable", "Taxable Amount (S.P.)"], ["gstPct", "GST %"], ["gstAmount", "GST Amount"], ["discount", "Discount"], ["advance", "Advance Payment"], ["codShipping", "COD Shipping Charges"],
   // ["commissionPct", "Commission %"], ["commission", "Commission Amount"], ["gstOnCommission", "GST on Commission"],
   // ["adPct", "Ad Expense %"], ["adAmount", "Ad Expense Amount"], 
    ["officePct", "Office Expense %"], ["officeAmount", "Office Expense Amount"],
@@ -87,7 +87,7 @@ const GROUPS = [
   ["Order & customer", ["customer", "deliveredAt"], ["id", "invoice", "balInvoice", "awb", "customerState", "status", "paymentStatus", "createdAt", "manageHref", "customerInvoiceHref", "vendorInvoiceHref"]],
   ["RTO", ["rtoCharge", "rtoStatus"], ["rtoDate"]],
   ["Product & vendor", ["product", "sku"], ["productId", "vendor", "vendorState", "vendorGst", "vendorGstState"]],
-  ["Price & tax", ["qty", "gross"], ["price", "taxable", "discount", "cgst", "sgst", "igst"]],
+  ["Price & tax", ["qty", "gross"], ["price", "taxable", "gstPct", "gstAmount", "discount", "cgst", "sgst", "igst"]],
   ["Customer payment", ["customerPaymentType"], ["paymentMode", "advance", "advanceAmount", "prepaidPartialDiscount", "razorpayPaymentId", "razorpayCharges"]],
   ["Shipping", ["totalShippingCharges"], ["courier", "deliveryCharge", "codShipping", "shippingCharges", "codHandlingCharges"]],
   // ["Commission & expenses", ["commission"], ["commissionPct", "gstOnCommission", "adPct", "adAmount", "officePct", "officeAmount", "profitPct", "profitAmount", "otherCharges", "gstOther"]],

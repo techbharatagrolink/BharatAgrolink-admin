@@ -84,9 +84,11 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
   const [productOpen, setProductOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [paymentMode, setPaymentMode] = useState("partial");
-  // No option picked (Partial clicked off): still a partial-payment order with its advance, only without the 1% discount.
-  const payMode = paymentMode || "partial";
   const [advance, setAdvance] = useState("");
+  // No option picked: no payment discount. Advance left empty = the customer pays the full grand total now
+  // (sent as a prepaid order); an advance typed in = a partial-payment order with that advance.
+  const noMode = !paymentMode;
+  const payMode = paymentMode || (Number(advance) > 0 ? "partial" : "prepaid");
   const [advanceEdited, setAdvanceEdited] = useState(false);
   const [advanceNote, setAdvanceNote] = useState("");
   const [couponCode, setCouponCode] = useState("");
@@ -230,7 +232,8 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
           return;
         }
         setQuote(data);
-        if (payMode === "partial" && !advanceEdited) setAdvance(String(data.minimumAdvance || 0));
+        // Only Partial auto-fills the minimum advance; with no option picked the box stays as typed (empty = full payment).
+        if (paymentMode === "partial" && !advanceEdited) setAdvance(String(data.minimumAdvance || 0));
         if (data.cod && !data.cod.available && paymentMode === "cod") setPaymentMode("prepaid");
         setCourierId((current) => {
           if (data.couriers?.some((courier) => courier.id === current)) return current;
@@ -242,6 +245,12 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
     return () => clearTimeout(timer);
   }, [payload, items.length, paymentMode, payMode, advanceEdited]);
 
+  // A new payment option starts the advance afresh: Partial auto-fills it again, no option starts empty.
+  useEffect(() => {
+    setAdvance("");
+    setAdvanceEdited(false);
+  }, [paymentMode]);
+
   function chooseCustomer(row) {
     const address = row.address || {};
     setCustomer(row);
@@ -249,8 +258,11 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
     setCustomerOpen(false);
     setUseWallet(false);
     setWalletAmount("");
+    // address.source "order": the account has no saved address, so the API sent its newest order's details
+    // (guest accounts are named "Guest - 044303"; the order holds the real name).
+    const fromOrder = address.source === "order";
     const fromAccount = {
-      name: row.fullname || "",
+      name: (fromOrder && address.name) || row.fullname || "",
       address1: address.address1 || address.fulladdress || "",
       address2: address.address2 || "",
       pincode: digits(address.pincode, 6),
@@ -258,7 +270,7 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
       city: address.city || address.district || row.city || "",
       state: address.state || row.state || "",
       phone: digits(row.phone, 10),
-      alternateMobile: digits(row.alternatePhone, 10),
+      alternateMobile: digits(row.alternatePhone || (fromOrder ? address.alternateMobile : ""), 10),
     };
     // A looked-up lead's details win over the account's saved address (once, for the lead's customer).
     const fromLead = leadShippingRef.current;
@@ -313,7 +325,7 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
       const amount = Number(advance) || 0;
       if (amount < quote.minimumAdvance) return `Partial advance must be at least Rs. ${Math.round(quote.minimumAdvance)}.`;
       if (amount > quote.total) return `Partial advance cannot be more than Rs. ${Math.round(quote.total)}.`;
-      if (amount > quote.minimumAdvance && !advanceNote.trim()) return "Add a note when the advance is above 10%.";
+      if (amount > quote.minimumAdvance && !advanceNote.trim()) return "Add a note when the advance is above the minimum advance.";
     }
     return "";
   }
@@ -663,12 +675,17 @@ export function ManualOrderForm({ leadCode = "", onCreated, onCreateAnother, too
             </div>
           </div>
 
-          {payMode === "partial" && (
+          {(paymentMode === "partial" || noMode) && (
             <div className="grid gap-3 rounded-lg border border-line bg-surface-muted p-3 md:grid-cols-2">
-              <Field label="Advance amount" hint={`Min 10%: ${formatINR(quote.minimumAdvance)} · Balance ${formatINR(Math.max(0, quote.total - (Number(advance) || 0)))}`}>
+              <Field
+                label="Advance amount"
+                hint={noMode && !(Number(advance) > 0)
+                  ? `Leave empty to collect the full grand total (${formatINR(quote.total)}) now, or enter an advance (min ${formatINR(quote.minimumAdvance)}).`
+                  : `Min advance (₹99 or 10%, whichever is more): ${formatINR(quote.minimumAdvance)} · Balance ${formatINR(Math.max(0, quote.total - (Number(advance) || 0)))}`}
+              >
                 {({ id }) => <Input id={id} inputMode="decimal" value={advance} onChange={(event) => { setAdvanceEdited(true); setAdvance(event.target.value.replace(/[^0-9.]/g, "")); }} />}
               </Field>
-              <Field label="Advance note" hint="Required if the advance is above 10%">
+              <Field label="Advance note" hint="Required if the advance is above the minimum advance">
                 {({ id }) => <Textarea id={id} rows={2} maxLength={500} value={advanceNote} onChange={(event) => setAdvanceNote(event.target.value)} />}
               </Field>
             </div>

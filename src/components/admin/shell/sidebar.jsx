@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { site } from "@/lib/site";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { NavIcon } from "./icons";
+import { pointerMoved, useScrollActiveIntoView } from "@/lib/list-keys";
 
 const pathOf = (href) => (href || "").split(/[?#]/)[0];
 
@@ -299,6 +300,8 @@ export function Sidebar({ navigation, badges = {}, rail, onToggleRail, mobileOpe
   const compact = rail && !mobileOpen;
   const closeRef = useRef(null);
   const [query, setQuery] = useState("");
+  const [hit, setHit] = useState(0);
+  const navRef = useRef(null);
   const q = query.trim().toLowerCase();
   // Flat list of every link with its breadcrumb, for the Zoho-style "Search" box.
   const searchable = useMemo(() => {
@@ -314,6 +317,20 @@ export function Sidebar({ navigation, badges = {}, rail, onToggleRail, mobileOpe
   const results = q
     ? [...searchable.filter((l) => l.label.toLowerCase().includes(q)), ...searchable.filter((l) => !l.label.toLowerCase().includes(q) && l.path.toLowerCase().includes(q))]
     : [];
+  const currentHit = Math.min(hit, results.length - 1);
+  useScrollActiveIntoView(navRef, currentHit, Boolean(q) && !compact);
+  const onSearchKey = (e) => {
+    if (e.key === "Escape") return setQuery("");
+    if (!results.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setHit((currentHit + (e.key === "ArrowDown" ? 1 : -1) + results.length) % results.length);
+    } else if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      // Same as clicking the highlighted result (keeps Link navigation and its onClick).
+      navRef.current?.querySelector('[data-active="true"]')?.click();
+    }
+  };
   // Zoho-style "+" next to a list page: when the role's menu has a create page ".../new" (e.g. Add
   // Seller at /admin/vendors/new), its list page (/admin/vendors, "All Sellers") gets a quick "+".
   const quickAdd = useMemo(() => {
@@ -384,33 +401,48 @@ export function Sidebar({ navigation, badges = {}, rail, onToggleRail, mobileOpe
               <input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setHit(0);
+                }}
+                onKeyDown={onSearchKey}
                 placeholder="Search"
                 aria-label="Search menu"
+                role="combobox"
+                aria-expanded={Boolean(q)}
+                aria-controls="sidebar-search-results"
+                aria-autocomplete="list"
+                aria-activedescendant={q && results[currentHit] ? `sidebar-hit-${currentHit}` : undefined}
                 className="h-9 w-full rounded-lg border border-white/15 bg-white/5 pr-3 pl-8 text-small text-white placeholder:text-nav-muted transition-colors outline-none hover:border-white/25 focus:border-[var(--accent)] focus:bg-white/10 [&::-webkit-search-cancel-button]:invert"
               />
             </div>
           </div>
         )}
 
-        <nav className="nav-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
+        <nav ref={navRef} className="nav-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
           {q && !compact && (
             <div className="px-2.5">
               <p className="px-2.5 pb-1.5 text-micro font-medium tracking-wide text-nav-muted uppercase">
                 {results.length} result{results.length === 1 ? "" : "s"}
               </p>
               {results.length ? (
-                <ul className="space-y-0.5">
-                  {results.map((l) => {
+                <ul id="sidebar-search-results" role="listbox" aria-label="Menu search results" className="space-y-0.5">
+                  {results.map((l, i) => {
                     const active = isActive(pathname, l.href, leafHrefs);
+                    const highlighted = i === currentHit;
                     return (
-                      <li key={l.key}>
+                      <li key={l.key} id={`sidebar-hit-${i}`} role="option" aria-selected={highlighted}>
                         <Link
                           href={l.href}
+                          data-active={highlighted || undefined}
+                          onMouseMove={(e) => pointerMoved(e) && setHit(i)}
                           onClick={() => setQuery("")}
                           aria-current={active ? "page" : undefined}
-                          className={cn("flex items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors", active ? "bg-nav-active text-nav-active-ink" : "text-nav-ink hover:bg-white/8 hover:text-white")}
+                          className={cn(
+                            "flex items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors",
+                            active ? "bg-nav-active text-nav-active-ink" : highlighted ? "bg-white/10 text-white" : "text-nav-ink hover:text-white",
+                            highlighted && "ring-1 ring-white/25",
+                          )}
                         >
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-small">{l.label}</span>

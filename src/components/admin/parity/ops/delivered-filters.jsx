@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 
 const FIELDS = ["from", "to", "orderType", "vendorId", "categoryId", "state", "paymentMode", "minValue", "maxValue", "search"];
 
@@ -119,7 +120,7 @@ export function DeliveredFilters({ query, options }) {
         <Field label="Min Value" className={cn(fold)}>{({ id }) => <Input id={id} type="number" min="0" step="0.01" value={values.minValue} onChange={set("minValue")} />}</Field>
         <Field label="Max Value" className={cn(fold)}>{({ id }) => <Input id={id} type="number" min="0" step="0.01" value={values.maxValue} onChange={set("maxValue")} />}</Field>
         <Field label="Search" className="col-span-2 max-sm:order-first md:col-span-3 xl:col-span-2">
-          {({ id }) => <Input id={id} type="search" value={values.search} onChange={set("search")} placeholder="Order ID, name, mobile, GSTIN" maxLength={120} />}
+          {({ id }) => <SmartSearchField id={id} value={values.search} onChange={set("search")} placeholder="Order ID, name, mobile, GSTIN" maxLength={120} />}
         </Field>
         <button
           type="button"
@@ -139,7 +140,8 @@ export function DeliveredFilters({ query, options }) {
           <Button type="submit" variant="primary">
             Apply
           </Button>
-          <Button type="button" onClick={() => router.push(pathname)}>
+          {/* empties the boxes too (they hold their own values), not only the URL */}
+          <Button type="button" onClick={() => { setValues(Object.fromEntries(FIELDS.map((k) => [k, ""]))); router.push(pathname); }}>
             Reset
           </Button>
         </div>

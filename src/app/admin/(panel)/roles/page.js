@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PermissionDenied } from "@/components/ui/states";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
+import { AddRole } from "@/components/admin/settings/add-role";
 
 export const metadata = { title: "Roles & Permissions" };
 
@@ -16,7 +17,9 @@ export default async function RolesPage() {
 
   return (
     <>
-      <PageHeader title="Roles & Permissions" description="Each role grants view / add / edit / delete per admin menu. The backend re-checks every request; the panel only hides what a role cannot use." />
+      <PageHeader title="Roles & Permissions" description="Each role grants view / add / edit / delete per admin menu. The backend re-checks every request; the panel only hides what a role cannot use."
+        actions={user.role?.superAdmin ? <AddRole roles={roles.map(({ id, name, superAdmin }) => ({ id, name, superAdmin }))} /> : null}
+      />
       <Card>
         <MiniTable
           columns={[

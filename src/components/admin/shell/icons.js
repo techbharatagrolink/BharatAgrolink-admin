@@ -10,6 +10,7 @@ import {
   Cpu,
   Database,
   FileBarChart,
+  FileText,
   FolderTree,
   Gauge,
   IndianRupee,
@@ -50,6 +51,7 @@ import {
 
 const icons = {
   BadgeCheck,
+  BookOpen,
   Boxes,
   Briefcase,
   Building2,
@@ -59,6 +61,7 @@ const icons = {
   Cpu,
   Database,
   FileBarChart,
+  FileText,
   FolderTree,
   Gauge,
   IndianRupee,

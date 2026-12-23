@@ -12,8 +12,29 @@ async function read(user, path) {
   }
 }
 
-export function mySalesTarget(user) {
-  return read(user, "admin/crm/my-target");
+/** Lead sheet activity feed: which agent contacted which customer, status, last discussion (from/to "YYYY-MM-DD", agentId). */
+export async function crmActivity(user, { from, to, agentId } = {}) {
+  // Errors are passed on (not turned into null) so the panel can say why it is empty.
+  const { data } = await api("admin/crm/activity", { token: user.token, query: { from, to, agentId } });
+  return data ?? null;
+}
+
+/** Agent Activity report: which agent attended which lead (from/to "YYYY-MM-DD", agentId, q, page). */
+export async function crmAgentActivity(user, { from, to, agentId, q, page } = {}) {
+  const { data } = await api("admin/crm/agent-activity", { token: user.token, query: { from, to, agentId, q, page, pageSize: 50 } });
+  return data ?? null;
+}
+
+/** One lead's summary and timeline for the lead sheet's right panel. */
+export async function crmLeadTimeline(user, id) {
+  const { data } = await api(`admin/crm/leads/${encodeURIComponent(id)}/timeline`, { token: user.token });
+  return data ?? null;
+}
+
+/** "Add lead" autofill: the existing lead for a mobile, else name / crop / place from the account or last order. */
+export async function leadLookup(user, mobile) {
+  const { data } = await api("admin/crm/leads/lookup", { token: user.token, query: { mobile } });
+  return data ?? null;
 }
 
 export function leadChat(id, user) {

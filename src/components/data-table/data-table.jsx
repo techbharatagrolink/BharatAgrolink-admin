@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { startRouteProgress } from "@/components/admin/shell/route-progress";
 import { useMemo, useState, useTransition, useCallback, useEffect } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Columns3, Copy, Download, FileSpreadsheet, FileText, LayoutGrid, LayoutList, Loader2, MoreHorizontal } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Columns3, Copy, Download, FileSpreadsheet, FileText, LayoutGrid, LayoutList, Loader2, MoreHorizontal, SearchX, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,8 @@ import { csvText, downloadCsv, downloadXlsx, exportFileName, formatExportDate } 
 import { Cell, formatCellValue, resolveHref } from "./cells";
 import { ClearFiltersButton, FilterBar } from "./filter-bar";
 import { applyColumnFilters, columnFilterActive } from "./column-filter";
-import { useQueryState } from "./use-query-state";
+import { useQueryState, useResetOnReload } from "./use-query-state";
+import { searchHint } from "@/lib/smart-search";
 import { useTableColumns } from "./use-table-columns";
 import { AgDataGrid, isColumnSortable } from "./ag-data-grid";
 import { withKeyColumns } from "@/lib/table/key-columns";
@@ -84,6 +85,47 @@ export function download(filename, text) {
 }
 
 /**
+ * Empty list. With a search or filters applied it names them ("No results for “ramesh”") and offers to clear
+ * them, so "nothing found" is never mistaken for "nothing exists".
+ */
+function NoResults({ title, description }) {
+  const { get, setParams, searchParams } = useQueryState();
+  const q = get("q");
+  const filtered = [...searchParams.keys()].filter((k) => !["q", "page", "pageSize", "sort", "tab", "view", "lead"].includes(k));
+  if (!q && !filtered.length) return <EmptyState title={title} description={description} />;
+  const hint = q ? searchHint(q) : null;
+  return (
+    <EmptyState
+      icon={SearchX}
+      title={q ? `No results for “${q}”` : "No records match the filters"}
+      description={
+        q
+          ? `${hint ? `Searched: ${hint}. ` : ""}Check the spelling, or try a mobile number, an ID or fewer words${filtered.length ? ". Filters are applied too: clear them to search everything" : ""}.`
+          : "Change or clear the filters to see more records."
+      }
+      action={
+        <div className="flex flex-wrap justify-center gap-2">
+          {q && (
+            <button type="button" onClick={() => setParams({ q: "" })} className="inline-flex h-8 items-center gap-1 rounded-lg border border-line-strong px-3 text-small font-medium text-ink hover:bg-surface-muted">
+              <X className="size-3.5" aria-hidden /> Clear search
+            </button>
+          )}
+          {filtered.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setParams(Object.fromEntries(filtered.map((k) => [k, ""])))}
+              className="inline-flex h-8 items-center gap-1 rounded-lg px-3 text-small font-medium text-ink-muted hover:bg-neutral-bg hover:text-ink"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      }
+    />
+  );
+}
+
+/**
  * Enterprise table. Data is paginated/filtered on the server; this component
  * only edits URL params. Actions run through a server action (`onAction`) that
  * re-checks permissions and writes the audit log.
@@ -129,6 +171,9 @@ export function DataTable({
   // Deep view (subtask 5): the record's dedicated page for "Open full page" when rows have no rowHref
   // (e.g. "/admin/records/cms.blogs/{id}"). Rows themselves are unchanged.
   deepHref,
+  // more URL keys a page refresh clears (e.g. the status tabs above a resource list), besides the search,
+  // filters, column filters and page
+  resetKeys = [],
 }) {
   const columns = useMemo(
     () => (keyColumns ? withKeyColumns(columnsProp, { keys: Array.isArray(keyColumns) ? keyColumns : undefined }) : columnsProp),
@@ -163,6 +208,14 @@ export function DataTable({
   // Export and "Export selected" are for super admins only (the export actions re-check on the server).
   const canExport = useCanExport();
   const { get, setParams, pending } = useQueryState();
+  // a page refresh opens the list without the filters applied before (the global date stays)
+  useResetOnReload(id, [
+    "q",
+    "page",
+    ...filters.map((f) => f.key),
+    ...columnsProp.filter((c) => c.serverFilter).map((c) => (c.serverFilter === true ? c.key : c.serverFilter)),
+    ...resetKeys,
+  ]);
   const [selected, setSelected] = useState([]);
   const [picks, setPicks] = useState({});
   // Column choices (Columns picker / ⋮ Choose Columns, S.No.) are kept per table in this browser, so they are
@@ -378,7 +431,7 @@ export function DataTable({
     <div className="min-w-0 rounded-xl border border-line bg-surface shadow-[var(--shadow-card)]">
       {(search || filters.length > 0 || dateRange || toolbar || onExport !== undefined) && (
         // Tablet and up: filters and buttons share one row and wrap onto the next when the screen is narrow.
-        <div className={cn("flex flex-col gap-2 border-b border-line p-3 md:flex-row md:flex-wrap md:items-start", !inlineToolbar && "md:justify-between")}>
+        <div className={cn("relative z-[2] flex flex-col gap-2 border-b border-line p-3 md:flex-row md:flex-wrap md:items-start", !inlineToolbar && "md:justify-between")}>
           {/* inlineToolbar: the toolbar sits right after the filters and "Clear filters" gets its own line */}
           {(search || filters.length > 0 || dateRange || !inlineToolbar) && (
             <FilterBar search={search} filters={filters} dateRange={dateRange} hideClear={inlineToolbar} className={cn("min-w-0", !inlineToolbar && "flex-1 md:min-w-[18rem]")} />
@@ -568,7 +621,10 @@ export function DataTable({
         </div>
       )}
 
-      <div className="relative">
+      {/* isolate: the table's own layers (sticky headers, grid pinned columns, loading bar) stay under the
+          filter row above it (z-[2]), so its dropdowns and search suggestions are never covered; both stay
+          below the page's sticky top bar (z-30) */}
+      <div className="relative isolate">
         {pending && (
           <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden bg-brand-100" aria-hidden>
             <div className="ui-indeterminate h-full w-2/5 rounded-full bg-brand-600" />
@@ -742,13 +798,13 @@ export function DataTable({
           (filteredCount === 0 && data.rows.length > 0 ? (
             <EmptyState title="No matching rows" description="No row on this page matches the column filters." />
           ) : (
-            <EmptyState title={emptyTitle} description={emptyDescription} />
+            <NoResults title={emptyTitle} description={emptyDescription} />
           ))}
       </div>
 
       {/* Footer: "Showing x–y of n" on the left, Rows + paging on the right, on one line from tablets up; it stays
           pinned to the bottom of the screen while a long table scrolls, so paging is always in reach. */}
-      <div className="flex flex-col gap-2 rounded-b-xl border-t border-line bg-surface px-3 py-2.5 text-small text-ink-muted sm:sticky sm:bottom-0 sm:z-10 sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 rounded-b-xl border-t border-line bg-surface px-3 py-2.5 text-small text-ink-muted sm:sticky sm:bottom-0 sm:z-[1] sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between">
         <p className="min-w-0 text-center tabular sm:truncate sm:text-left">
           {data.total === 0 ? "No results" : `Showing ${formatNumber(from)}–${formatNumber(to)} of ${formatNumber(data.total)}`}
           {filteredCount != null && (

@@ -14,6 +14,9 @@ import { SlaTicketActions } from "@/components/admin/workflows/sla-actions";
 import { cn } from "@/lib/utils";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 
+import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
+import { FilterForm } from "@/components/data-table/filter-form";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 export const metadata = { title: "Departments & SLA" };
 
 const TITLE = "Departments & SLA";
@@ -192,7 +195,8 @@ export default async function SupportSlaPage({ searchParams }) {
       <Card className="mt-4">
         <CardHeader title={stateLabel} description={`${meta?.total ?? tickets.length} ticket${(meta?.total ?? tickets.length) === 1 ? "" : "s"} · most urgent first`} />
         <CardBody className="border-b border-line">
-          <form method="get" action="/admin/support/sla" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8">
+          <FilterForm method="get" action="/admin/support/sla" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8">
+            <ResetFiltersOnReload keys={["agentId", "priority", "q", "state", "status", "team", "page"]} />
             <label className="min-w-0 space-y-1 text-small font-medium text-ink-soft">
               <span>SLA</span>
               <Select name="state" defaultValue={state} options={SLA_STATES} />
@@ -219,7 +223,7 @@ export default async function SupportSlaPage({ searchParams }) {
             </div>
             <label className="min-w-0 space-y-1 text-small font-medium text-ink-soft">
               <span>Search</span>
-              <Input type="search" name="q" defaultValue={filters.q ?? ""} placeholder="Ticket #, subject, requester" />
+              <SmartSearchField name="q" maxLength={80} defaultValue={filters.q ?? ""} placeholder="Ticket #, subject, requester" />
             </label>
             <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-4 2xl:col-span-8">
               <button type="submit" className={buttonClasses({ variant: "primary", size: "sm" })}>
@@ -229,7 +233,7 @@ export default async function SupportSlaPage({ searchParams }) {
                 Reset
               </Link>
             </div>
-          </form>
+          </FilterForm>
         </CardBody>
         {tickets.length ? (
           <MiniTable

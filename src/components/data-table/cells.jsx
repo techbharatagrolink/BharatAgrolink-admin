@@ -11,6 +11,7 @@ import { formatDate, formatDateTime, formatINR, formatNumber, formatPercent, mas
 import { cn } from "@/lib/utils";
 import { summarizeValue } from "@/lib/format-structured";
 import { OrderProgress, orderStage } from "./order-progress";
+import { StatusTimes } from "./status-times";
 
 /** Orders with products in different statuses: the other statuses under the badge ("+1 In Transit"). */
 function LineMix({ lines, status }) {
@@ -243,7 +244,10 @@ export function Cell({ column, row, activeLineId, onPickLine }) {
   else if (column.type === "status")
     content = (
       <>
-        <StatusBadge status={value} label={column.labels?.[value]} tone={column.tones?.[value]} />
+        <span className="inline-flex items-center">
+          <StatusBadge status={value} label={column.labels?.[value]} tone={column.tones?.[value]} />
+          {column.times ? <StatusTimes lines={row.lines} /> : null}
+        </span>
         {column.lineMix ? <LineMix lines={row.lines} status={value} /> : null}
       </>
     );

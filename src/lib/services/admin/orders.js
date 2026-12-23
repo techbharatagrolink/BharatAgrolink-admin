@@ -100,9 +100,9 @@ function adaptOrder(data, user) {
       subtotal: data.totals?.subtotal ?? 0,
       shippingFee: data.totals?.shippingFee ?? 0,
       handling: data.totals?.handlingFee ?? 0,
-      // orderDiscount (orders.discount) and productDiscount (sum of line.discount * qty) are the same
-      // total discount computed two different ways — adding both doubled the figure shown here.
-      discount: (data.totals?.orderDiscount || 0) + (data.totals?.couponValue || 0),
+      // Coupon only. orders.discount / line discount hold the MRP saving (MRP - selling price), which is already
+      // inside the price, so it is not a discount on this order (BAO-6430 showed a fake 891 discount).
+      discount: data.totals?.couponValue || 0,
       total: data.totals?.orderTotal ?? 0,
       advance: data.payment?.advanceAmount || 0,
       partial: Boolean(data.payment?.isPartial),

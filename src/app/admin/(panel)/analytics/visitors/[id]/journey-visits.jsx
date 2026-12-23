@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
+import { smartMatch } from "@/lib/smart-search";
 
 /**
  * Interactive list of a visitor's visits (Visitor Journey card). The server page prepares every label, link and
@@ -177,7 +179,7 @@ function Meta({ icon: Icon, children }) {
 
 const matches = (item, filter, text) =>
   (filter === "all" || item.kinds.includes(filter)) &&
-  (!text || `${item.label} ${item.detail ?? ""}`.toLowerCase().includes(text));
+  smartMatch([item.label, item.detail], text);
 
 export function JourneyVisits({ visits, initialOpen }) {
   const [open, setOpen] = useState(
@@ -267,7 +269,7 @@ export function JourneyVisits({ visits, initialOpen }) {
               className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-muted"
               aria-hidden
             />
-            <input
+            <SmartSearchField
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Find product, search term, order…"

@@ -13,6 +13,7 @@ import { Select } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { getMyOrdersSla } from "@/lib/services/admin/ops-sla";
 import { OpsSlaBoard } from "@/components/admin/ops-sla/ops-sla-board";
+import { ScrollToTable } from "@/components/admin/orders/scroll-to-table";
 
 export const dynamic = "force-dynamic";
 
@@ -106,6 +107,8 @@ export default async function MyOrdersPage({ searchParams }) {
         </details>
       ) : null}
       {info?.linked && sla?.error ? <Notice tone="warning">Your SLA cards could not be loaded: {sla.error}</Notice> : null}
+      {/* The orders table below is what ops use most: open the page scrolled to it. */}
+      {allowed ? <ScrollToTable /> : null}
     </ResourcePage>
   );
 }

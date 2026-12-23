@@ -6,8 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
-import { AnalyticsLoadState, DEVICE_LABELS, LocationCell, RangeNote, Tip, analyticsPage, locationText, rangeParams, sourceLabel } from "@/components/admin/analytics/analytics-parts";
+import { AnalyticsLoadState, DEVICE_LABELS, LocationCell, RangeNote, Tip, analyticsPage, TrafficSource, locationText, originLabel, rangeParams } from "@/components/admin/analytics/analytics-parts";
 
+import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
+import { FilterForm } from "@/components/data-table/filter-form";
+import { SmartSearchField } from "@/components/ui/smart-search-field";
 export const metadata = { title: "Visitor Journey" };
 
 const TYPES = [
@@ -65,7 +68,8 @@ export default async function VisitorJourneyListPage({ searchParams }) {
       <RangeNote range={{ ...range, comparison: null }} />
 
       <Card>
-        <form method="get" action="/admin/analytics/visitors" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
+        <FilterForm method="get" action="/admin/analytics/visitors" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
+          <ResetFiltersOnReload keys={["ctype", "q", "rto", "type", "page"]} />
           <input type="hidden" name="from" value={range.from} />
           <input type="hidden" name="to" value={range.to} />
           {type !== "all" && <input type="hidden" name="type" value={type} />}
@@ -73,8 +77,8 @@ export default async function VisitorJourneyListPage({ searchParams }) {
           {rto && <input type="hidden" name="rto" value="1" />}
           <label className="flex min-w-64 flex-1 flex-col gap-1 text-xs font-medium text-ink-soft">
             Search visitor
-            <input
-              name="q"
+            <SmartSearchField
+              name="q" maxLength={80}
               defaultValue={q}
               placeholder="Customer name, mobile number, customer ID or visitor ID"
               className="h-9 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink outline-none focus:border-brand-600"
@@ -89,7 +93,7 @@ export default async function VisitorJourneyListPage({ searchParams }) {
               Clear
             </ButtonLink>
           )}
-        </form>
+        </FilterForm>
         {/* Customer type: the counts are for the period and search, before this filter. */}
         <div className="ba-btn-row flex flex-wrap items-center gap-1 border-b border-line px-4 py-2" role="group" aria-label="Customer type">
           <span className="ba-row-full mr-1 text-xs font-medium text-ink-soft">Customer type</span>
@@ -153,7 +157,7 @@ export default async function VisitorJourneyListPage({ searchParams }) {
             { key: "cartAdds", label: "Cart Adds", render: (r) => formatNumber(r.cartAdds) },
             { key: "orders", label: "Orders", render: (r) => (r.orders ? <span className="font-medium text-success-ink">{formatNumber(r.orders)}</span> : "0"), exportValue: (r) => r.orders },
             { key: "device", label: "Device", render: (r) => DEVICE_LABELS[r.device] ?? r.device ?? "—", exportValue: (r) => DEVICE_LABELS[r.device] ?? r.device ?? "" },
-            { key: "source", label: "Traffic Source", render: (r) => sourceLabel(r.source), exportValue: (r) => sourceLabel(r.source) },
+            { key: "source", label: "Traffic Source", render: (r) => <TrafficSource row={r} />, exportValue: (r) => originLabel(r) },
             { key: "firstSeen", label: "First Visit", render: (r) => formatDateTime(r.firstSeen), exportValue: (r) => r.firstSeen },
             { key: "lastSeen", label: "Last Activity", render: (r) => formatDateTime(r.lastSeen), exportValue: (r) => r.lastSeen },
             { key: "customerId", label: "Customer ID", render: (r) => r.customerId ?? "—" },
