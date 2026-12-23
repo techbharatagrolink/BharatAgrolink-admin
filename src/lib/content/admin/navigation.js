@@ -794,7 +794,7 @@ export const navigation = [
       { key: "corporate-pages", label: "Page content", href: "/admin/cms/corporate-site/pages", icon: "FileText", permission: "cms" },
       { key: "corporate-contact", label: "Contact info", href: "/admin/cms/corporate-site/contact", icon: "Phone", permission: "cms" },
       { key: "corporate-enquiries", label: "Enquiries", href: "/admin/cms/corporate-site/enquiries", icon: "Mail", permission: "cms" },
-      { key: "corporate-posts", label: "Blog & News", href: "/admin/cms/corporate-site/posts", icon: "Newspaper", permission: "cms" },
+      { key: "corporate-news", label: "News", href: "/admin/cms/corporate-site/news", icon: "Newspaper", permission: "cms" },
     ],
   },
   {

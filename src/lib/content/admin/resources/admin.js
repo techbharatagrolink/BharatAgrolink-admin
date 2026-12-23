@@ -3,7 +3,6 @@ const HOME_PRODUCT_SECTIONS = ["prod_section_1", "prod_section_2", "prod_section
 const HOME_BANNER_IMAGE = "image/jpeg,image/png,image/webp,image/gif,image/avif,image/svg+xml";
 // Gardening & Farming Knowledge Hub sections - mirrors KNOWLEDGE_HUB_SECTIONS in
 // BharatAgrolink-api-backend/src/modules/blogs/blog.service.js (keep both in sync).
-const CORPORATE_POST_TYPES = ["Blog", "News", "Press Release"];
 const KNOWLEDGE_HUB_SECTIONS = [
   "Kitchen Gardening",
   "Terrace Gardening",
@@ -189,8 +188,8 @@ export const adminResources = {
     rowActions: [
       editAction,
       { id: "enable", label: "Publish now", permission: "edit", effect: { set: { status: "Published" } }, when: { field: "status", notIn: ["Published"] }, confirm: { title: "Publish now?", description: "The post goes live on the website right away." } },
-      { id: "schedule", label: "Schedule publish…", permission: "edit", when: { field: "status", notIn: ["Published"] }, assign: { type: "datetime", label: "Publish on (date and time)", submit: "Schedule", hint: "The post goes live on the website at this time by itself." }, confirm: { title: "Schedule publish", description: "Pick when this post should go live." } },
-      { id: "unschedule", label: "Cancel schedule", permission: "edit", effect: { set: { status: "Draft" } }, when: { field: "status", in: ["Scheduled"] }, confirm: { title: "Cancel the schedule?", description: "The post goes back to Draft and will not go live." } },
+      { id: "schedule", label: "Schedule publish…", permission: "edit", when: { field: "status", notIn: ["Published"] }, assign: { type: "datetime", label: "Publish on (date and time)", submit: "Schedule", hint: "The post goes live on the website at this time by itself." }, confirm: { title: "Schedule publish", description: "Pick when this news should go live." } },
+      { id: "unschedule", label: "Cancel schedule", permission: "edit", effect: { set: { status: "Draft" } }, when: { field: "status", in: ["Scheduled"] }, confirm: { title: "Cancel the schedule?", description: "The news goes back to Draft and will not go live." } },
       { id: "disable", label: "Unpublish", permission: "edit", tone: "danger", effect: { set: { status: "Draft" } }, when: { field: "status", in: ["Published"] }, confirm: { title: "Unpublish this post?", description: "Visitors will no longer see this post." } },
       deleteAction,
     ],
@@ -211,23 +210,23 @@ export const adminResources = {
         { name: "metaKeywords", label: "Meta keywords", type: "text", maxLength: 255 },
         { name: "canonicalUrl", label: "Canonical URL", type: "text", maxLength: 255 },
         { name: "status", label: "Status", type: "select", options: [{ value: "Draft", label: "Draft" }, { value: "Published", label: "Publish now" }, { value: "Scheduled", label: "Schedule" }], required: true, default: "Draft" },
-        { name: "publishedAt", label: "Publish date & time", type: "datetime", hint: "Schedule: the post goes live at this time by itself (must be in the future). Publish now: leave blank for now, or set a past date to back-date it." },
+        { name: "publishedAt", label: "Publish date & time", type: "datetime", hint: "Schedule: the news goes live at this time by itself (must be in the future). Publish now: leave blank for now, or set a past date to back-date it." },
         { name: "featured", label: "Featured", type: "select", options: ["Yes", "No"], required: true, default: "No" },
       ],
     },
   },
-  // Corporate website (corporate-page-bharatagrolink) Blog & News, shown there at /blog. Types mirror POST_TYPES in
-  // BharatAgrolink-api-backend/src/modules/corporate/corporate-posts.service.js (keep both in sync).
+  // Corporate website (corporate-page-bharatagrolink) News, shown there at /news. Every post is News: the API sets the type
+  // (POST_TYPES in BharatAgrolink-api-backend/src/modules/corporate/corporate-posts.service.js), so the form has no type field.
   "corporate.posts": {
-    title: "Corporate Page · Blog & News",
-    description: "Blogs, news and press releases for the corporate website (bharatagrolink.com/blog). Separate from the marketplace Knowledge Hub blogs.",
+    title: "Corporate Page · News",
+    description: "News for the corporate website (bharatagrolink.com/news). Separate from the marketplace Knowledge Hub blogs.",
+    addLabel: "Add news",
     permission: "cms",
     collection: "corporate-posts",
     api: "GET/POST /api/admin/cms/corporate-posts",
     search: "Search title",
-    searchFields: ["title", "author", "type"],
-    filterFields: ["status", "type"],
-    filters: [{ key: "type", label: "Type", options: CORPORATE_POST_TYPES }],
+    searchFields: ["title", "author"],
+    filterFields: ["status"],
     tabs: { field: "status", values: ["Published", "Scheduled", "Draft"] },
     dateField: "publishedAt",
     dateRange: true,
@@ -235,7 +234,6 @@ export const adminResources = {
     defaultSort: "publishedAt:desc",
     columns: [
       { key: "title", label: "Title", emphasis: true, sub: "slug", width: 320 },
-      { key: "type", label: "Type" },
       { key: "author", label: "Author" },
       { key: "featured", label: "Featured" },
       { key: "publishedAt", label: "Publish date", type: "datetime", sortable: true },
@@ -243,38 +241,37 @@ export const adminResources = {
     ],
     rowActions: [
       editAction,
-      { id: "enable", label: "Publish now", permission: "edit", effect: { set: { status: "Published" } }, when: { field: "status", notIn: ["Published"] }, confirm: { title: "Publish now?", description: "The post goes live on the corporate website right away." } },
-      { id: "schedule", label: "Schedule publish…", permission: "edit", when: { field: "status", notIn: ["Published"] }, assign: { type: "datetime", label: "Publish on (date and time)", submit: "Schedule", hint: "The post goes live on the corporate website at this time by itself." }, confirm: { title: "Schedule publish", description: "Pick when this post should go live." } },
-      { id: "unschedule", label: "Cancel schedule", permission: "edit", effect: { set: { status: "Draft" } }, when: { field: "status", in: ["Scheduled"] }, confirm: { title: "Cancel the schedule?", description: "The post goes back to Draft and will not go live." } },
+      { id: "enable", label: "Publish now", permission: "edit", effect: { set: { status: "Published" } }, when: { field: "status", notIn: ["Published"] }, confirm: { title: "Publish now?", description: "The news goes live on the corporate website right away." } },
+      { id: "schedule", label: "Schedule publish…", permission: "edit", when: { field: "status", notIn: ["Published"] }, assign: { type: "datetime", label: "Publish on (date and time)", submit: "Schedule", hint: "The news goes live on the corporate website at this time by itself." }, confirm: { title: "Schedule publish", description: "Pick when this news should go live." } },
+      { id: "unschedule", label: "Cancel schedule", permission: "edit", effect: { set: { status: "Draft" } }, when: { field: "status", in: ["Scheduled"] }, confirm: { title: "Cancel the schedule?", description: "The news goes back to Draft and will not go live." } },
       { id: "feature", label: "Feature", permission: "edit", effect: { set: { featured: "Yes" } }, when: { field: "featured", notIn: ["Yes"] } },
       { id: "unfeature", label: "Remove from featured", permission: "edit", effect: { set: { featured: "No" } }, when: { field: "featured", in: ["Yes"] } },
-      { id: "disable", label: "Unpublish", permission: "edit", tone: "danger", effect: { set: { status: "Draft" } }, when: { field: "status", in: ["Published"] }, confirm: { title: "Unpublish this post?", description: "Visitors to the corporate website will no longer see this post." } },
+      { id: "disable", label: "Unpublish", permission: "edit", tone: "danger", effect: { set: { status: "Draft" } }, when: { field: "status", in: ["Published"] }, confirm: { title: "Unpublish this news?", description: "Visitors to the corporate website will no longer see it." } },
       deleteAction,
     ],
     // Same actions on every ticked row (the API applies each one per row and skips rows it does not fit).
     bulkActions: [
-      { id: "enable", label: "Publish now", permission: "edit", effect: { set: { status: "Published" } }, confirm: { title: "Publish the selected posts?", description: "Drafts and scheduled posts go live on the corporate website right away." } },
-      { id: "disable", label: "Unpublish", permission: "edit", tone: "danger", effect: { set: { status: "Draft" } }, confirm: { title: "Unpublish the selected posts?", description: "Visitors to the corporate website will no longer see them." } },
+      { id: "enable", label: "Publish now", permission: "edit", effect: { set: { status: "Published" } }, confirm: { title: "Publish the selected news?", description: "Drafts and scheduled news go live on the corporate website right away." } },
+      { id: "disable", label: "Unpublish", permission: "edit", tone: "danger", effect: { set: { status: "Draft" } }, confirm: { title: "Unpublish the selected news?", description: "Visitors to the corporate website will no longer see them." } },
       { id: "feature", label: "Feature", permission: "edit", effect: { set: { featured: "Yes" } } },
       { id: "unfeature", label: "Remove from featured", permission: "edit", effect: { set: { featured: "No" } } },
-      { id: "delete", label: "Delete", permission: "delete", tone: "danger", effect: { remove: true }, confirm: { title: "Delete the selected posts permanently?", description: "This cannot be undone." } },
+      { id: "delete", label: "Delete", permission: "delete", tone: "danger", effect: { remove: true }, confirm: { title: "Delete the selected news permanently?", description: "This cannot be undone." } },
     ],
     form: {
       fields: [
         { name: "title", label: "Title", type: "text", required: true, maxLength: 255 },
-        { name: "slug", label: "Slug", type: "text", maxLength: 200, hint: "The web address: bharatagrolink.com/blog/<slug>. Leave blank to build it from the title. It stays unique." },
-        { name: "type", label: "Type", type: "select", options: CORPORATE_POST_TYPES, required: true, default: CORPORATE_POST_TYPES[0] },
-        { name: "excerpt", label: "Short description", type: "textarea", required: true, maxLength: 500, rows: 3, hint: "Shown on the blog list and in search results." },
+        { name: "slug", label: "Slug", type: "text", maxLength: 200, hint: "The web address: bharatagrolink.com/news/<slug>. Leave blank to build it from the title. It stays unique." },
+        { name: "excerpt", label: "Short description", type: "textarea", required: true, maxLength: 500, rows: 3, hint: "Shown on the news list and in search results." },
         { name: "body", label: "Content", type: "html", required: true, maxLength: 500000 },
         { name: "image", label: "Cover image", type: "file", accept: "image/jpeg,image/png,image/webp", hint: "Landscape works best (about 1600 × 900)." },
         { name: "imageAlt", label: "Image alt text", type: "text", maxLength: 255 },
-        { name: "authorName", label: "Author", type: "text", maxLength: 120, hint: "Shown on the post, e.g. \"Bharat Agrolink Team\". Leave blank to show none." },
+        { name: "authorName", label: "Author", type: "text", maxLength: 120, hint: "Shown on the news, e.g. \"Bharat Agrolink Team\". Leave blank to show none." },
         { name: "tags", label: "Tags", type: "text", maxLength: 255, hint: "Comma-separated." },
         { name: "metaTitle", label: "Meta title", type: "text", maxLength: 255, hint: "Uses the title when left blank." },
         { name: "metaDescription", label: "Meta description", type: "textarea", maxLength: 255, rows: 2, hint: "Uses the short description when left blank." },
         { name: "status", label: "Status", type: "select", options: [{ value: "Draft", label: "Draft" }, { value: "Published", label: "Publish now" }, { value: "Scheduled", label: "Schedule" }], required: true, default: "Draft" },
-        { name: "publishedAt", label: "Publish date & time", type: "datetime", hint: "Schedule: the post goes live at this time by itself (must be in the future). Publish now: leave blank for now, or set a past date to back-date it." },
-        { name: "featured", label: "Featured", type: "select", options: ["Yes", "No"], required: true, default: "No", hint: "Featured posts are shown first on the blog page." },
+        { name: "publishedAt", label: "Publish date & time", type: "datetime", hint: "Schedule: the news goes live at this time by itself (must be in the future). Publish now: leave blank for now, or set a past date to back-date it." },
+        { name: "featured", label: "Featured", type: "select", options: ["Yes", "No"], required: true, default: "No", hint: "Featured news is shown first on the news page." },
       ],
     },
   },

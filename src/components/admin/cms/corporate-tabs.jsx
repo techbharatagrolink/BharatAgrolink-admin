@@ -13,7 +13,7 @@ export function CorporateTabs({ active, newEnquiries }) {
         { value: "pages", label: "Page content", href: `${BASE}/pages`, icon: FileText },
         { value: "contact", label: "Contact info", href: `${BASE}/contact`, icon: Phone },
         { value: "enquiries", label: "Enquiries", href: `${BASE}/enquiries`, icon: Inbox, count: newEnquiries || null },
-        { value: "posts", label: "Blog & News", href: `${BASE}/posts`, icon: Newspaper },
+        { value: "news", label: "News", href: `${BASE}/news`, icon: Newspaper },
       ]}
     />
   );

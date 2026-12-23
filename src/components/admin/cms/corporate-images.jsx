@@ -8,11 +8,22 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { FileInput } from "@/components/ui/file-input";
-import { Field, Input } from "@/components/ui/form";
+import { Field, Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { resetCorporateImageAction, saveCorporateImageAction } from "@/lib/actions/admin/corporate-site";
 
 const MAX = 15 * 1024 * 1024;
+// Which part of the photo stays in view when a frame crops it (phones show banners and cards in other shapes than desktops).
+// Same values as FOCUS in the API (corporate-images.service.js) and the site's src/lib/image-focus.js.
+const FOCUS = [
+  { value: "center", label: "Centre", position: "50% 50%" },
+  { value: "top", label: "Top (faces, heads)", position: "50% 20%" },
+  { value: "bottom", label: "Bottom", position: "50% 80%" },
+  { value: "left", label: "Left", position: "25% 50%" },
+  { value: "right", label: "Right", position: "75% 50%" },
+];
+const focusPosition = (focus) => (FOCUS.find((f) => f.value === focus) ?? FOCUS[0]).position;
+const focusLabel = (focus) => (FOCUS.find((f) => f.value === focus) ?? FOCUS[0]).label;
 const when = (iso) =>
   iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
@@ -52,9 +63,11 @@ export function CorporateImages({ slots = [], perms = {}, siteUrl = "" }) {
                   <p className="font-medium text-ink">{slot.label}</p>
                   <p className="text-small text-ink-muted">{slot.usedOn}</p>
                 </div>
-                <Badge tone={slot.image ? "success" : "neutral"}>{slot.image ? "Custom" : "Default"}</Badge>
+                <Badge tone={slot.image ? "success" : "warning"}>{slot.image ? "In admin" : "Not in admin"}</Badge>
               </div>
-              <p className="text-small text-ink-muted">Recommended {slot.size} px</p>
+              <p className="text-small text-ink-muted">
+                Recommended {slot.size} px{slot.image ? ` · Focus: ${focusLabel(slot.focus)}` : ""}
+              </p>
               {slot.updatedAt ? (
                 <p className="text-small text-ink-muted">
                   Changed {when(slot.updatedAt)}
@@ -69,7 +82,7 @@ export function CorporateImages({ slots = [], perms = {}, siteUrl = "" }) {
                 ) : null}
                 {perms.reset && slot.image ? (
                   <Button size="sm" variant="outline" onClick={() => setResetting(slot)}>
-                    Reset to default
+                    Remove
                   </Button>
                 ) : null}
               </div>
@@ -86,14 +99,14 @@ export function CorporateImages({ slots = [], perms = {}, siteUrl = "" }) {
         onConfirm={reset}
         loading={busy}
         title={`Reset "${resetting?.label ?? ""}"?`}
-        description="The corporate website goes back to its built-in photo for this spot."
+        description="The photo is removed from the admin and the corporate website falls back to its built-in copy for this spot."
         confirmLabel="Reset"
       />
     </>
   );
 }
 
-/** The uploaded photo, else the built-in one loaded from the corporate site itself; a placeholder if that cannot load. */
+/** The photo stored in the admin, else the site's built-in copy loaded from the corporate site itself; a placeholder if that cannot load. */
 function SlotPreview({ slot, siteUrl }) {
   const [failed, setFailed] = useState(false);
   const src = slot.image || (siteUrl && slot.defaultPath ? `${siteUrl}${slot.defaultPath}` : "");
@@ -101,11 +114,11 @@ function SlotPreview({ slot, siteUrl }) {
     return (
       <div className="flex size-full flex-col items-center justify-center gap-1 text-ink-muted">
         <ImageOff className="size-6" aria-hidden />
-        <span className="text-small">Using the site&apos;s built-in photo</span>
+        <span className="text-small">Not in the admin yet: upload a photo</span>
       </div>
     );
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={slot.alt || slot.label} className="size-full object-cover" loading="lazy" onError={() => setFailed(true)} />;
+  return <img src={src} alt={slot.alt || slot.label} className="size-full object-cover" style={{ objectPosition: focusPosition(slot.focus) }} loading="lazy" onError={() => setFailed(true)} />;
 }
 
 function EditImage({ slot, onClose }) {
@@ -155,6 +168,9 @@ function EditImage({ slot, onClose }) {
         </Field>
         <Field label="Description (alt text)" hint="What the photo shows. Read by Google and screen readers.">
           <Input name="alt" defaultValue={slot.alt} maxLength={200} placeholder="e.g. Farmer checking a wheat field at sunrise" />
+        </Field>
+        <Field label="Focus" hint="The part of the photo that always stays in view. Phones, tablets and desktops show this photo in different shapes, so the edges may be trimmed; pick Top for group photos and faces.">
+          <Select name="focus" defaultValue={slot.focus || "center"} options={FOCUS.map(({ value, label }) => ({ value, label }))} />
         </Field>
       </form>
     </Dialog>

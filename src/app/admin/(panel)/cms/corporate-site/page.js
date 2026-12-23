@@ -10,7 +10,7 @@ export const metadata = { title: "Corporate Page" };
 
 const TITLE = "Corporate Page";
 const DESCRIPTION =
-  "Banners and photos of the Bharat Agrolink corporate website. Upload a photo to replace one; Reset goes back to the site's built-in photo. Changes show on the site within a minute.";
+  "Every banner and photo of the Bharat Agrolink corporate website. Replace a photo here and the site shows it within a minute.";
 
 export default async function CorporateSitePage() {
   const { user, allowed } = await checkPermission(CORPORATE_SITE_PAGE);

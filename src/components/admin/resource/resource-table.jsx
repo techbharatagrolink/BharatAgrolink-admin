@@ -149,7 +149,7 @@ export function ResourceTable({ resourceKey, resource, data, canAdd, rowActions,
         toolbar={
           canAdd && formConfig ? (
             <Button size="sm" variant="primary" onClick={() => setForm({ record: null, nonce: Date.now() })}>
-              <Plus className="size-4" aria-hidden /> Add
+              <Plus className="size-4" aria-hidden /> {resource.addLabel ?? "Add"}
             </Button>
           ) : null
         }
@@ -171,7 +171,7 @@ export function ResourceTable({ resourceKey, resource, data, canAdd, rowActions,
           key={form.nonce}
           open
           onClose={() => setForm(null)}
-          title={form.record ? `Edit ${formConfig.title || resource.title}` : formConfig.title || `Add to ${resource.title}`}
+          title={form.record ? `Edit ${formConfig.title || resource.title}` : formConfig.title || resource.addLabel || `Add to ${resource.title}`}
           description={form.record ? `Record ${form.record.id}` : undefined}
           fields={formConfig.fields}
           record={form.record}
