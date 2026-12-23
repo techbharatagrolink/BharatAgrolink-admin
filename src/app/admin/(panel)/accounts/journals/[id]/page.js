@@ -85,7 +85,11 @@ export default async function JournalPage({ params, searchParams }) {
   const docs = j.hasDocuments ? await getJournalDocuments(j.id, user) : { ok: true, data: [] };
   const canReverse = user.role?.superAdmin && j.status === "posted" && !j.reversedById && !j.reversesId;
   const docHref = documentEditHref(j.document);
-  const editHref = canReverse ? docHref ?? `${BOOKS}/journals/${j.id}/edit` : null;
+  // Edit is always on the toolbar, like Zoho; when this entry cannot be edited (reversed, a reversal, not a Super
+  // Admin) the edit page says why instead of the button disappearing.
+  const editHref = docHref ?? `${BOOKS}/journals/${j.id}/edit`;
+  const editLabel = docHref ? `Edit ${j.document.kind}` : "Edit";
+  const editNote = !user.role?.superAdmin ? "Only a Super Admin can edit" : j.reversedById ? "Reversed: edit the entry that replaced it" : j.reversesId ? "A reversal: edit the original entry" : j.status !== "posted" ? `This entry is ${j.status}` : "";
   const rows = list.ok ? list.data.items ?? [] : [];
   const listBase = manual ? `${BOOKS}/manual-journals` : `${BOOKS}/journals`;
   const keep = (extra) => {
@@ -140,7 +144,7 @@ export default async function JournalPage({ params, searchParams }) {
           <Link href={listBase} title="Close" className="text-[#d6475d]"><X className="size-5" /></Link>
         </div>
         <div className="flex flex-wrap items-center border-b border-[#ebeaf2] bg-white">
-          {editHref && <Link href={editHref} className={tool}><Pencil className="size-3.5" />Edit</Link>}
+          <Link href={editHref} title={editNote || undefined} className={cn(tool, editNote && "text-ink-muted")}><Pencil className="size-3.5" />{editLabel}</Link>
           <details className="relative border-r border-[#ebeaf2]">
             <summary className={cn(tool, "cursor-pointer list-none border-r-0")}><Printer className="size-3.5" />PDF/Print <ChevronDown className="size-3.5" /></summary>
             <div className="absolute left-0 z-40 mt-1 w-44 rounded-md border border-line bg-white py-1 shadow-lg">
