@@ -1,41 +1,72 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2 } from "lucide-react";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
-import { Field, Input, Select } from "@/components/ui/form";
+import { CirclePlus, GripVertical, Info, Settings, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { createManualJournalAction, editJournalAction } from "@/lib/actions/admin/finance-books";
+import { createManualJournalAction, editJournalAction, reverseJournalAction } from "@/lib/actions/admin/finance-books";
 import { cn } from "@/lib/utils";
-import { BOOKS, BooksTable, td, tdR, th, thR } from "./books-parts";
+import { BOOKS } from "./books-parts";
+
+/*
+ * New / Edit Journal laid out like Zoho Books: Date, Reverse Journal Date, Journal#, Reference#, Notes, Reporting
+ * Method, Currency, then ACCOUNT / DESCRIPTION / CONTACT (INR) / DEBITS / CREDITS rows, Add New Row, Sub Total /
+ * Total / Difference and a Save / Cancel bar at the foot. Dates are typed dd/MM/yyyy (Zoho's format, whatever the
+ * browser's language). Editing reverses the entry and posts the corrected one (the rules then leave it alone).
+ * accounts: [{ id, code, name }]; contacts: [{ type, id, name }].
+ */
 
 const paise = (v) => Math.round((Number(v) || 0) * 100);
-const rupees = (p) => (p / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const blank = () => ({ key: Math.random().toString(36).slice(2), accountId: "", debit: "", credit: "", description: "" });
+const amt = (p) => (p / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const blank = () => ({ key: Math.random().toString(36).slice(2), accountId: "", debit: "", credit: "", description: "", contact: "", refType: null, refId: null });
+const toDmy = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
+/** dd/MM/yyyy (also d/M/yyyy, dd-MM-yyyy) -> yyyy-MM-dd, or "" when it is not a real date. */
+function toIso(dmy) {
+  const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(String(dmy ?? "").trim());
+  if (!m) return "";
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return "";
+  return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+const TYPE_LABEL = { seller: "Sellers", vendor: "Providers", customer: "Customers" };
 
-/**
- * Edit an entry by hand (Super Admin). Saving reverses the entry and posts this one in its place; the
- * automatic rules then leave the item alone. accounts: postable accounts [{ id, code, name }].
- * Without `journal` it makes a new manual journal (Accountant > Manual Journals).
- */
-export function JournalEditForm({ journal, accounts, today = "" }) {
+const label = "pt-2 text-[14px] text-ink";
+const req = "pt-2 text-[14px] text-[#d6475d]";
+const box = "h-9 w-full rounded-md border border-[#d7d9e3] bg-white px-3 text-[14px] text-ink outline-none focus:border-[#408dfb] focus:ring-1 focus:ring-[#408dfb]";
+const cell = "w-full resize-y border-0 bg-transparent px-3 py-2 text-[14px] text-ink outline-none placeholder:text-[#9a9fb4] focus:bg-[#f7faff]";
+const th = "px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6c718a]";
+
+export function JournalEditForm({ journal, accounts, contacts = [], today = "" }) {
   const isNew = !journal;
   const router = useRouter();
   const { notify } = useToast();
   const [pending, start] = useTransition();
   const [message, setMessage] = useState("");
-  const [entryDate, setEntryDate] = useState(isNew ? today : String(journal.entryDate ?? "").slice(0, 10));
+  const [date, setDate] = useState(toDmy(isNew ? today : String(journal.entryDate ?? "").slice(0, 10)));
+  const [reverseDate, setReverseDate] = useState("");
   const [reference, setReference] = useState(journal?.reference ?? "");
-  const [narration, setNarration] = useState(journal?.narration ?? "");
+  const [notes, setNotes] = useState(journal?.narration ?? "");
   const [reason, setReason] = useState("");
   const [lines, setLines] = useState(() => (isNew ? [blank(), blank()] : journal.lines.map((l) => ({
     key: `l${l.lineNo}`, accountId: String(l.accountId), debit: l.debit ? String(l.debit) : "", credit: l.credit ? String(l.credit) : "",
-    description: l.description ?? "",
+    description: l.description ?? "", contact: l.partyType && l.partyId ? `${l.partyType}|${l.partyId}` : "", refType: l.refType ?? null, refId: l.refId ?? null,
   }))));
 
-  const options = useMemo(() => accounts.map((a) => ({ value: String(a.id), label: `${a.code} ${a.name}` })), [accounts]);
+  // the journal's own contacts are always offered, even when missing from the list
+  const contactGroups = useMemo(() => {
+    const groups = { seller: [], vendor: [], customer: [] };
+    const seen = new Set();
+    for (const c of contacts) { if (groups[c.type]) { groups[c.type].push(c); seen.add(`${c.type}|${c.id}`); } }
+    for (const l of journal?.lines ?? []) {
+      const k = `${l.partyType}|${l.partyId}`;
+      if (l.partyType && l.partyId && groups[l.partyType] && !seen.has(k)) { groups[l.partyType].unshift({ type: l.partyType, id: String(l.partyId), name: l.partyName ?? String(l.partyId) }); seen.add(k); }
+    }
+    return groups;
+  }, [contacts, journal]);
+
   const dr = lines.reduce((s, l) => s + paise(l.debit), 0);
   const cr = lines.reduce((s, l) => s + paise(l.credit), 0);
   const diff = dr - cr;
@@ -53,109 +84,158 @@ export function JournalEditForm({ journal, accounts, today = "" }) {
 
   const save = () => start(async () => {
     setMessage("");
+    const entryDate = toIso(date);
+    if (!entryDate) return setMessage("Enter the date as dd/MM/yyyy.");
+    const revIso = reverseDate.trim() ? toIso(reverseDate) : "";
+    if (reverseDate.trim() && !revIso) return setMessage("Enter the reverse journal date as dd/MM/yyyy.");
+    if (revIso && revIso <= entryDate) return setMessage("The reverse journal date must be after the journal date.");
+    if (notes.trim().length < 3) return setMessage("Notes are required.");
     const used = lines.filter((l) => l.accountId || paise(l.debit) || paise(l.credit));
-    if (used.length < 2) return setMessage("An entry needs at least two lines.");
-    if (used.some((l) => !l.accountId)) return setMessage("Choose an account on every line.");
-    if (used.some((l) => (paise(l.debit) > 0) === (paise(l.credit) > 0))) return setMessage("Each line needs either a debit or a credit.");
-    if (diff !== 0) return setMessage(`Debits and credits differ by ₹${rupees(Math.abs(diff))}.`);
-    if (isNew) {
-      if (!entryDate) return setMessage("Pick the date.");
-      if (narration.trim().length < 3) return setMessage("Write what this entry is for.");
-      const made = await createManualJournalAction({ entryDate, reference, narration, lines: used });
-      if (!made.ok) return setMessage(made.message);
-      notify(`Posted ${made.data?.journalNo ?? "the journal"}.`);
-      return router.push(made.data?.id ? `${BOOKS}/journals/${made.data.id}` : `${BOOKS}/manual-journals`);
-    }
-    if (reason.trim().length < 3) return setMessage("Give a reason for the change.");
-    const result = await editJournalAction(journal.id, { entryDate, reference, narration, reason, lines: used });
+    if (used.length < 2) return setMessage("A journal needs at least two rows.");
+    if (used.some((l) => !l.accountId)) return setMessage("Select an account on every row.");
+    if (used.some((l) => (paise(l.debit) > 0) === (paise(l.credit) > 0))) return setMessage("Each row needs either a debit or a credit.");
+    if (diff !== 0) return setMessage(`Debits and credits differ by ₹${amt(Math.abs(diff))}.`);
+    if (!isNew && reason.trim().length < 3) return setMessage("Give the reason for the change.");
+    const body = used.map((l) => {
+      const [partyType, partyId] = l.contact ? l.contact.split("|") : [null, null];
+      return { accountId: l.accountId, debit: l.debit, credit: l.credit, description: l.description, partyType, partyId, refType: l.refType, refId: l.refId };
+    });
+    const result = isNew
+      ? await createManualJournalAction({ entryDate, reference, narration: notes, lines: body })
+      : await editJournalAction(journal.id, { entryDate, reference, narration: notes, reason, lines: body });
     if (!result.ok) return setMessage(result.message);
-    notify(`Saved as ${result.data?.journalNo ?? "a new entry"}; ${journal.journalNo} is reversed.`);
-    router.push(`${BOOKS}/journals/${result.data?.id ?? journal.id}`);
+    const saved = result.data;
+    let note = isNew ? `Saved ${saved?.journalNo ?? "the journal"}.` : `Saved as ${saved?.journalNo ?? "a new entry"}; ${journal.journalNo} is reversed.`;
+    if (revIso && saved?.id) {
+      const rev = await reverseJournalAction(saved.id, revIso, `Reverse journal date ${toDmy(revIso)}`);
+      note += rev.ok ? ` Reversal ${rev.data?.journalNo ?? ""} dated ${toDmy(revIso)}.` : ` Reversal not posted: ${rev.message}`;
+    }
+    notify(note);
+    router.push(saved?.id ? `${BOOKS}/journals/${saved.id}${isNew ? "?from=manual" : ""}` : `${BOOKS}/manual-journals`);
   });
 
+  const cancelHref = isNew ? `${BOOKS}/manual-journals` : `${BOOKS}/journals/${journal.id}`;
+
   return (
-    <div className="space-y-4">
-      <Card>
-        <div className="grid gap-4 p-4 sm:grid-cols-3">
-          <Field label="Date" required>
-            <Input type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} />
-          </Field>
-          <Field label="Reference">
-            <Input value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />
-          </Field>
+    <div className="-mx-3 -mt-5 flex min-h-[calc(100vh-4rem)] flex-col bg-white sm:-mx-5 lg:-mx-6">
+      <div className="flex items-center justify-between border-b border-[#ebeaf2] px-6 py-4">
+        <h1 className="text-[22px] font-normal text-ink">{isNew ? "New Journal" : "Edit Journal"}</h1>
+        <Link href={cancelHref} aria-label="Close" className="text-[#6c718a] hover:text-ink"><X className="size-5" /></Link>
+      </div>
+
+      <div className="max-w-[1100px] flex-1 px-6 py-6">
+        <div className="grid max-w-[620px] grid-cols-[180px_1fr] gap-x-4 gap-y-4">
+          <span className={req}>Date*</span>
+          <input className={box} value={date} onChange={(e) => setDate(e.target.value)} placeholder="dd/MM/yyyy" inputMode="numeric" />
+
+          <span className={label}>Reverse Journal Date</span>
+          <div>
+            <input className={box} value={reverseDate} onChange={(e) => setReverseDate(e.target.value)} placeholder="dd/MM/yyyy" inputMode="numeric" />
+            <p className="mt-1 flex items-center gap-1 text-xs text-ink-soft"><Info className="size-3.5" />A reversing journal dated this day is posted when you save.</p>
+          </div>
+
+          <span className={req}>Journal#*</span>
+          <div className="relative">
+            <input className={cn(box, "bg-[#f7f7fa] pr-9 text-ink-soft")} value={isNew ? "Auto-generated" : journal.journalNo} readOnly />
+            <Settings className="absolute right-3 top-2.5 size-4 text-[#408dfb]" aria-hidden />
+          </div>
+
+          <span className={label}>Reference#</span>
+          <input className={box} value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />
+
+          <span className={req}>Notes*</span>
+          <textarea className={cn(box, "h-20 resize-y py-2")} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
+
+          <span className={label}>Reporting Method</span>
+          <div className="flex flex-wrap items-center gap-5 pt-2 text-[14px]">
+            <label className="inline-flex items-center gap-2"><input type="radio" checked readOnly className="accent-[#408dfb]" />Accrual and Cash</label>
+            <label className="inline-flex items-center gap-2 text-ink-muted" title="The books report one way only"><input type="radio" disabled />Accrual Only</label>
+            <label className="inline-flex items-center gap-2 text-ink-muted" title="The books report one way only"><input type="radio" disabled />Cash Only</label>
+          </div>
+
+          <span className={label}>Currency</span>
+          <select className={box} value="INR" disabled><option value="INR">INR- Indian Rupee</option></select>
+
           {!isNew && (
-            <Field label="Reason for the change" required>
-              <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. wrong account, amount corrected" />
-            </Field>
+            <>
+              <span className={req}>Reason for change*</span>
+              <input className={box} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. wrong date, amount corrected" />
+            </>
           )}
-          <Field label="Narration" required={isNew} className={isNew ? "sm:col-span-2" : "sm:col-span-3"}>
-            <Input value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={500} />
-          </Field>
         </div>
-      </Card>
 
-      <Card>
-        <CardHeader title="Lines" />
-        <BooksTable>
-          <thead>
-            <tr>
-              <th className={th}>Account</th>
-              <th className={th}>Description</th>
-              <th className={cn(thR, "w-40")}>Debit (₹)</th>
-              <th className={cn(thR, "w-40")}>Credit (₹)</th>
-              <th className={cn(th, "w-10")}></th>
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((l) => (
-              <tr key={l.key}>
-                <td className={cn(td, "min-w-64")}>
-                  <Select value={l.accountId} onChange={setLine(l.key, "accountId")} options={options} placeholder="Select an account" />
-                </td>
-                <td className={td}><Input value={l.description} onChange={setLine(l.key, "description")} maxLength={300} /></td>
-                <td className={tdR}><Input type="number" min="0" step="0.01" inputMode="decimal" className="text-right" value={l.debit} onChange={setLine(l.key, "debit")} /></td>
-                <td className={tdR}><Input type="number" min="0" step="0.01" inputMode="decimal" className="text-right" value={l.credit} onChange={setLine(l.key, "credit")} /></td>
-                <td className={td}>
-                  <button type="button" aria-label="Remove line" className="text-ink-muted hover:text-danger-ink disabled:opacity-40"
-                    disabled={lines.length <= 2} onClick={() => setLines((all) => all.filter((x) => x.key !== l.key))}>
-                    <Trash2 className="size-4" aria-hidden />
-                  </button>
-                </td>
-              </tr>
-            ))}
-            <tr className="font-semibold">
-              <td className={td}>
-                <button type="button" className="inline-flex items-center gap-1 text-[#408dfb] hover:underline" onClick={() => setLines((all) => [...all, blank()])}>
-                  <Plus className="size-4" aria-hidden /> Add line
-                </button>
-              </td>
-              <td className={cn(td, "text-right")}>Total</td>
-              <td className={tdR}>{rupees(dr)}</td>
-              <td className={tdR}>{rupees(cr)}</td>
-              <td className={td}></td>
-            </tr>
-            {diff !== 0 && (
+        <div className="mt-10 overflow-x-auto">
+          <table className="w-full min-w-[900px] border-collapse">
+            <thead className="border-y border-[#ebeaf2]">
               <tr>
-                <td className={cn(td, "text-right text-danger-ink")} colSpan={4}>Difference ₹{rupees(Math.abs(diff))}</td>
-                <td className={td}></td>
+                <th className="w-6" />
+                <th className={cn(th, "w-[26%] border-r border-[#ebeaf2]")}>Account</th>
+                <th className={cn(th, "border-r border-[#ebeaf2]")}>Description</th>
+                <th className={cn(th, "w-[20%] border-r border-[#ebeaf2]")}>Contact (INR)</th>
+                <th className={cn(th, "w-32 border-r border-[#ebeaf2] text-right")}>Debits</th>
+                <th className={cn(th, "w-32 text-right")}>Credits</th>
+                <th className="w-8" />
               </tr>
-            )}
-          </tbody>
-        </BooksTable>
-      </Card>
+            </thead>
+            <tbody>
+              {lines.map((l) => (
+                <tr key={l.key} className="group border-b border-[#ebeaf2] align-top">
+                  <td className="pt-3 text-[#c5c7d4]"><GripVertical className="size-4" aria-hidden /></td>
+                  <td className="border-r border-[#ebeaf2]">
+                    <select className={cn(cell, "h-12 cursor-pointer", !l.accountId && "text-[#9a9fb4]")} value={l.accountId} onChange={setLine(l.key, "accountId")}>
+                      <option value="">Select an account</option>
+                      {accounts.map((a) => <option key={a.id} value={String(a.id)}>{a.name} ({a.code})</option>)}
+                    </select>
+                  </td>
+                  <td className="border-r border-[#ebeaf2]"><textarea className={cn(cell, "h-12")} placeholder="Description" value={l.description} onChange={setLine(l.key, "description")} maxLength={300} /></td>
+                  <td className="border-r border-[#ebeaf2]">
+                    <select className={cn(cell, "h-12 cursor-pointer", !l.contact && "text-[#9a9fb4]")} value={l.contact} onChange={setLine(l.key, "contact")}>
+                      <option value="">Select Contact</option>
+                      {Object.entries(contactGroups).filter(([, list]) => list.length).map(([type, list]) => (
+                        <optgroup key={type} label={TYPE_LABEL[type]}>
+                          {list.map((c) => <option key={`${c.type}|${c.id}`} value={`${c.type}|${c.id}`}>{c.name}</option>)}
+                        </optgroup>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="border-r border-[#ebeaf2]"><input type="number" min="0" step="0.01" inputMode="decimal" className={cn(cell, "h-12 text-right tabular-nums")} value={l.debit} onChange={setLine(l.key, "debit")} /></td>
+                  <td><input type="number" min="0" step="0.01" inputMode="decimal" className={cn(cell, "h-12 text-right tabular-nums")} value={l.credit} onChange={setLine(l.key, "credit")} /></td>
+                  <td className="pt-3 text-center">
+                    <button type="button" aria-label="Remove row" disabled={lines.length <= 2}
+                      className="text-[#d6475d] opacity-0 group-hover:opacity-100 disabled:hidden" onClick={() => setLines((all) => all.filter((x) => x.key !== l.key))}>
+                      <X className="size-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-      {isNew ? (
-        <p className="text-xs text-ink-muted">The journal is posted at once. To undo it later, reverse it from its page.</p>
-      ) : (
-      <p className="text-xs text-ink-muted">
-        Saving reverses {journal.journalNo} and posts this entry in its place. Both stay in the books, linked. The automatic rules
-        will not change this item any more; reverse the new entry to hand it back to them.
-      </p>
-      )}
-      {message && <p className="text-sm text-danger-ink">{message}</p>}
-      <div className="flex gap-2">
-        <Button onClick={save} loading={pending}>{isNew ? "Post journal" : "Save changes"}</Button>
-        <ButtonLink href={isNew ? `${BOOKS}/manual-journals` : `${BOOKS}/journals/${journal.id}`}>Cancel</ButtonLink>
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-6">
+          <button type="button" onClick={() => setLines((all) => [...all, blank()])}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#f2f3f7] px-3 py-2 text-[14px] text-ink hover:bg-[#e8eaf1]">
+            <CirclePlus className="size-4 text-[#408dfb]" />Add New Row
+          </button>
+          <div className="w-full max-w-[630px] rounded-lg bg-[#f7f7fa] px-5 py-4 text-[14px]">
+            <div className="grid grid-cols-[1fr_130px_130px] py-2"><span>Sub Total</span><span className="text-right tabular-nums">{amt(dr)}</span><span className="text-right tabular-nums">{amt(cr)}</span></div>
+            <div className="grid grid-cols-[1fr_130px_130px] py-3 text-[17px] font-semibold"><span>Total (₹)</span><span className="text-right tabular-nums">{amt(dr)}</span><span className="text-right tabular-nums">{amt(cr)}</span></div>
+            <div className="grid grid-cols-[1fr_260px] py-2 text-[#d6475d]"><span>Difference</span><span className="text-right tabular-nums">{amt(Math.abs(diff))}</span></div>
+          </div>
+        </div>
+
+        {!isNew && (
+          <p className="mt-6 max-w-3xl text-xs text-ink-muted">
+            Saving reverses {journal.journalNo} and posts this journal in its place; both stay in the books, linked, and the change shows in Activity Logs.
+            The automatic rules leave this item alone from now on; reverse the new journal to hand it back to them.
+          </p>
+        )}
+      </div>
+
+      <div className="sticky bottom-0 z-30 flex items-center gap-3 border-t border-[#ebeaf2] bg-white px-6 py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)]">
+        <Button variant="primary" onClick={save} loading={pending}>Save</Button>
+        <Link href={cancelHref} className="inline-flex h-9 items-center rounded-md border border-[#d7d9e3] px-4 text-[14px] text-ink hover:bg-[#f2f3f7]">Cancel</Link>
+        {message && <span className="text-sm text-[#d6475d]">{message}</span>}
       </div>
     </div>
   );

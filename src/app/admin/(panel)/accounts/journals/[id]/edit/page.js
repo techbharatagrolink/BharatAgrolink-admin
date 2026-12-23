@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { checkPermission } from "@/lib/auth/session";
-import { getAccounts, getJournal } from "@/lib/services/admin/finance-books";
+import { getAccounts, getJournal, getJournalContacts } from "@/lib/services/admin/finance-books";
 import { Notice, PageHeader } from "@/components/ui/page";
 import { ButtonLink } from "@/components/ui/button";
 import { PermissionDenied } from "@/components/ui/states";
@@ -15,7 +15,7 @@ export default async function EditJournalPage({ params }) {
   const { id } = await params;
   const back = <ButtonLink href={`${BOOKS}/journals/${id}`}>Back to entry</ButtonLink>;
   if (!user.role?.superAdmin) return (<><PageHeader title="Edit entry" actions={back} /><Notice tone="warning">Only a Super Admin can edit an entry.</Notice></>);
-  const [result, accounts] = await Promise.all([getJournal(id, user), getAccounts({}, user)]);
+  const [result, accounts, contacts] = await Promise.all([getJournal(id, user), getAccounts({}, user), getJournalContacts(user)]);
   if (!result.ok) return (<><PageHeader title="Edit entry" actions={back} /><Notice tone="warning">{result.message}</Notice></>);
   const j = result.data;
   const docHref = documentEditHref(j.document);
@@ -29,10 +29,5 @@ export default async function EditJournalPage({ params }) {
   const postable = (accounts.data ?? []).filter((a) => !a.isGroup && (a.isActive || j.lines.some((l) => l.accountId === a.id)))
     .map((a) => ({ id: a.id, code: a.code, name: a.name }));
 
-  return (
-    <>
-      <PageHeader title={`Edit ${j.journalNo}`} description="Change the date, accounts, amounts or narration of this entry." actions={back} />
-      <JournalEditForm journal={j} accounts={postable} />
-    </>
-  );
+  return <JournalEditForm journal={j} accounts={postable} contacts={contacts.ok ? contacts.data ?? [] : []} />;
 }

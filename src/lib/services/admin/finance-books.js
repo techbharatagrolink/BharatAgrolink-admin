@@ -92,6 +92,7 @@ export function getVouchers(searchParams, user) {
 
 export const getJournal = (id, user) => read(`journals/${Number.parseInt(id, 10) || 0}`, user, undefined, "the entry");
 /** [{ key, no, label }]: the invoices an entry was posted from (View / Download invoice). */
+export const getJournalContacts = (user) => read("contacts", user, undefined, "the contacts");
 export const getJournalActivity = (id, user) => read(`journals/${Number.parseInt(id, 10) || 0}/activity`, user, undefined, "the activity log");
 export const getJournalDocuments = (id, user) => read(`journals/${Number.parseInt(id, 10) || 0}/documents`, user, undefined, "the invoices of the entry");
 
@@ -147,29 +148,33 @@ export function reverseJournal(id, { date, reason }, user) {
   return write(`journals/${Number.parseInt(id, 10) || 0}/reverse`, user, "POST", body, "Could not reverse the entry.");
 }
 
+const PARTY_TYPES = ["seller", "vendor", "customer"];
+/** Journal lines for the API; the Contact (party) and order / document tag ride along so statements keep the line. */
+function linesBody(lines) {
+  return (Array.isArray(lines) ? lines : []).map((l) => ({
+    accountId: Number(l.accountId) || 0,
+    debit: Number(l.debit) || 0,
+    credit: Number(l.credit) || 0,
+    description: String(l.description ?? "").trim(),
+    partyType: PARTY_TYPES.includes(l.partyType) && l.partyId ? l.partyType : null,
+    partyId: PARTY_TYPES.includes(l.partyType) && l.partyId ? String(l.partyId).slice(0, 50) : null,
+    refType: l.refType ? String(l.refType).slice(0, 20) : null,
+    refId: l.refId ? String(l.refId).slice(0, 120) : null,
+  }));
+}
+
 /** Edits a posted entry by hand: the API reverses it and posts the corrected entry. Super Admin only. */
 export function editJournal(id, { entryDate, reference, narration, reason, lines }, user) {
   const body = {
     reason: String(reason ?? "").trim(),
     narration: String(narration ?? "").trim(),
     reference: String(reference ?? "").trim(),
-    lines: (Array.isArray(lines) ? lines : []).map((l) => ({
-      accountId: Number(l.accountId) || 0,
-      debit: Number(l.debit) || 0,
-      credit: Number(l.credit) || 0,
-      description: String(l.description ?? "").trim(),
-    })),
+    lines: linesBody(lines),
   };
   if (DATE.test(String(entryDate ?? ""))) body.entryDate = entryDate;
   return write(`journals/${Number.parseInt(id, 10) || 0}/edit`, user, "POST", body, "Could not save the entry.");
 }
 
-const linesBody = (lines) => (Array.isArray(lines) ? lines : []).map((l) => ({
-  accountId: Number(l.accountId) || 0,
-  debit: Number(l.debit) || 0,
-  credit: Number(l.credit) || 0,
-  description: String(l.description ?? "").trim(),
-}));
 
 /** A manual journal (Accountant > Manual Journals), posted at once. Super Admin only. */
 export function createManualJournal({ entryDate, reference, narration, lines }, user) {
