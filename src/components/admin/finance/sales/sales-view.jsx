@@ -34,7 +34,7 @@ export function rupeeWords(amount) {
 }
 
 /** Zoho's "Journal" tab under an invoice / payment: account, debit, credit and the total. */
-export function DocJournal({ kind, date, lines, journal, empty }) {
+export function DocJournal({ kind, date, lines, journal, empty, note, children }) {
   const dr = lines.reduce((s, l) => s + l.debit, 0);
   const cr = lines.reduce((s, l) => s + l.credit, 0);
   const h = "py-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6c718a]";
@@ -48,6 +48,7 @@ export function DocJournal({ kind, date, lines, journal, empty }) {
             {kind} - {formatDate(date)}
             {journal?.id && <Link href={`${BOOKS}/journals/${journal.id}`} className="ml-3 text-[13px] font-normal text-[#408dfb] hover:underline">{journal.no}</Link>}
           </h3>
+          {note && <p className="mt-1 text-[13px] text-ink-soft">{note}</p>}
           <table className="mt-3 w-full border-collapse text-[14px]">
             <thead className="border-b border-[#ebeaf2] bg-[#f9f9fb]">
               <tr><th className={cn(h, "px-0 text-left")}>Account</th><th className={cn(h, "w-40 text-right")}>Debit</th><th className={cn(h, "w-40 text-right")}>Credit</th></tr>
@@ -63,6 +64,7 @@ export function DocJournal({ kind, date, lines, journal, empty }) {
               <tr className="font-semibold"><td /><td className="py-3 text-right tabular-nums">{two(dr)}</td><td className="py-3 text-right tabular-nums">{two(cr)}</td></tr>
             </tbody>
           </table>
+          {children}
         </>
       )}
     </div>

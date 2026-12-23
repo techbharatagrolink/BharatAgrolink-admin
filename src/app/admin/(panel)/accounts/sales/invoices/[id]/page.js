@@ -8,7 +8,7 @@ import { Notice, PageHeader } from "@/components/ui/page";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { BOOKS_PERMISSION, invoiceHref } from "@/components/admin/finance/books/books-parts";
+import { BOOKS, BOOKS_PERMISSION, invoiceHref } from "@/components/admin/finance/books/books-parts";
 import { SALES, SalesStatus, SourceBadge } from "@/components/admin/finance/sales/sales-parts";
 import { VoidSalesButton } from "@/components/admin/finance/sales/sales-forms";
 import { DocJournal, inr } from "@/components/admin/finance/sales/sales-view";
@@ -123,15 +123,27 @@ export default async function InvoicePage({ params, searchParams }) {
               ))}
             </tbody>
             <tfoot>
-              <tr><td colSpan={4} className="px-3 pt-3 text-right text-ink-soft">Balance Due</td><td className="px-3 pt-3 text-right font-semibold tabular-nums">{inr(d.due)}</td></tr>
+              <tr><td colSpan={4} className="px-3 pt-3 text-right text-ink-soft">{d.settledBy === "payout" && d.due > 0 ? "Balance Due (deducted from the seller's next payout)" : "Balance Due"}</td><td className="px-3 pt-3 text-right font-semibold tabular-nums">{inr(d.due)}</td></tr>
             </tfoot>
           </table>
         </div>
 
-        <DocJournal kind={credit ? "Credit Note" : "Invoice"} date={d.date} lines={d.journalLines ?? []} journal={d.journal}
-          empty={d.settledBy === "payout"
-            ? "No journal of its own: the service charge income and its GST were booked at delivery by the order rule, and the seller payout deducts it."
-            : "No entry posted for this document."} />
+        {d.deliveryJournal?.lines?.length ? (
+          <DocJournal kind="Invoice" date={d.date} lines={d.deliveryJournal.lines}
+            note={`Booked at delivery in ${d.deliveryJournal.entries.length} order delivery ${d.deliveryJournal.entries.length === 1 ? "entry" : "entries"} (${d.deliveryJournal.items} payout line${d.deliveryJournal.items === 1 ? "" : "s"}): the service charge and its GST are taken out of the order money held in Order Clearing, and the seller payout pays out the rest.`}>
+            <div className="mt-4 text-[13px] text-ink-soft">
+              Entries:{" "}
+              {d.deliveryJournal.entries.map((e, i) => (
+                <span key={e.id}>{i > 0 && ", "}<Link href={`${BOOKS}/journals/${e.id}`} className="text-[#408dfb] hover:underline">{e.no}</Link> <span className="text-xs">({formatDate(e.date)})</span></span>
+              ))}
+            </div>
+          </DocJournal>
+        ) : (
+          <DocJournal kind={credit ? "Credit Note" : "Invoice"} date={d.date} lines={d.journalLines ?? []} journal={d.journal}
+            empty={d.settledBy === "payout"
+              ? "The order delivery entries of these payout lines are not posted yet, so the service charge is not in the books yet."
+              : "No entry posted for this document."} />
+        )}
       </section>
     </div>
   );
