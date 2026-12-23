@@ -56,3 +56,11 @@ export const runBanking = (user) => write("run", user, "POST", {}, "Could not ru
 export const saveBankRule = (id, body, user) => (id
   ? write(`rules/${id}`, user, "PATCH", body, "Could not save the rule.")
   : write("rules", user, "POST", body, "Could not save the rule."));
+
+/* Unmatch · Reconcile · Transfer (Zoho Banking) */
+export const unmatchBankLine = (id, user) => write(`lines/${id}/unmatch`, user, "POST", {}, "Could not unmatch the line.");
+export const getReconcile = (code, to, user) => read("reconcile", user, { accountCode: code, to: date(to) }, "the reconciliation");
+export const createReconcile = (body, user) => write("reconcile", user, "POST", body, "Could not save the reconciliation.");
+export const undoReconcile = (id, user) => write(`reconcile/${id}/undo`, user, "POST", {}, "Could not undo the reconciliation.");
+export const getTransferAccounts = (user) => read("transfer-accounts", user, {}, "the accounts");
+export const createTransfer = (body, user) => write("transfers", user, "POST", body, "Could not save the transfer.");

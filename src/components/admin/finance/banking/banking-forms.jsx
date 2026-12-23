@@ -142,6 +142,8 @@ export function AddTransactionMenu({ accounts, accountCode, canAdd, canEdit }) {
           <button type="button" aria-label="Close menu" className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
           <div className="absolute right-0 z-40 mt-1 w-56 rounded-md border border-line bg-white py-1 shadow-lg">
             {canAdd && <button type="button" className={item} onClick={() => { setOpen(false); setImporting(true); }}>Import Statement</button>}
+            {canAdd && <button type="button" className={item} onClick={() => { setOpen(false); router.push(`/admin/accounts/banking/transfer?from=${accountCode}`); }}>Transfer to Another Account</button>}
+            <button type="button" className={item} onClick={() => { setOpen(false); router.push(`/admin/accounts/banking/${accountCode}/reconcile`); }}>Reconcile</button>
             {canEdit && <button type="button" className={item} onClick={run}>Run matching now</button>}
           </div>
         </>

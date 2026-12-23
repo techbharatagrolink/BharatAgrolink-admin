@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { BOOKS, BOOKS_PERMISSION, InvoiceLinks, money, sourceLabel } from "@/components/admin/finance/books/books-parts";
 import { listHref } from "@/components/admin/finance/purchases/purchase-parts";
 import { AddTransactionMenu } from "@/components/admin/finance/banking/banking-forms";
+import { UnmatchButton } from "@/components/admin/finance/banking/banking-tools";
 
 export const metadata = { title: "Bank account" };
 
@@ -58,7 +59,7 @@ function StatementDetails({ l }) {
   );
 }
 
-function SidePanel({ l, closeHref }) {
+function SidePanel({ l, closeHref, canEdit }) {
   const row = "grid grid-cols-[130px_1fr] gap-3 border-b border-[#f0f0f4] py-2 text-sm";
   const k = "text-[#6c718a]";
   return (
@@ -83,6 +84,7 @@ function SidePanel({ l, closeHref }) {
                 <Link href={`${BOOKS}/journals/${l.matchedJournal.id}`} className={blue}>{l.matchedJournal.no ?? `#${l.matchedJournal.id}`}</Link> · {sourceLabel(l.matchedJournal.source)}
                 {l.matchedJournal.narration && <span className="mt-1 block text-xs text-ink-soft">{l.matchedJournal.narration}</span>}
                 {l.matchedJournal.hasDocuments && <InvoiceLinks journal={l.matchedJournal.id} compact className="mt-1" />}
+                {canEdit && l.status === "matched" && <span className="mt-2 block"><UnmatchButton id={l.id} /></span>}
               </span>
             </div>
           )}
@@ -199,6 +201,7 @@ export default async function BankAccountPage({ params, searchParams }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link href={`${listHref(base, { tab: "dashboard" })}#statements`} className={cn(blue, "mr-1 inline-flex items-center gap-1 text-sm")}><FileText className="size-4" />Bank Statements</Link>
+          <Link href={`${BOOKS}/banking/${code}/reconcile`} className="inline-flex h-9 items-center rounded-md border border-[#e4e4ec] px-3 text-sm text-ink hover:bg-[#f2f3f7]">Reconcile</Link>
           <Link href={`${BOOKS}/banking/rules`} className="inline-flex h-9 items-center rounded-md bg-[#408dfb] px-3 text-sm font-medium text-white hover:bg-[#2f7ae5]">Quick Categorize</Link>
           <AddTransactionMenu accounts={list} accountCode={code} canAdd={can(user, BOOKS_PERMISSION, "add")} canEdit={can(user, BOOKS_PERMISSION, "edit")} />
           <Link href={`${BOOKS}/banking/rules`} title="Bank rules" className="inline-flex size-9 items-center justify-center rounded-md border border-line text-ink-soft hover:bg-[#f2f3f7]"><Settings className="size-4" /></Link>
@@ -339,7 +342,7 @@ export default async function BankAccountPage({ params, searchParams }) {
         </>
       )}
 
-      {panelLine && <SidePanel l={panelLine} closeHref={href({ page: at })} />}
+      {panelLine && <SidePanel l={panelLine} closeHref={href({ page: at })} canEdit={can(user, BOOKS_PERMISSION, "edit")} />}
     </div>
   );
 }
