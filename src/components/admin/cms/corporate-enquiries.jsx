@@ -19,12 +19,11 @@ const TYPES = [
   ["", "All types"],
   ["general", "General Enquiries"],
   ["partnership", "Business Partnerships"],
-  ["vendor", "Vendor Enquiries"],
   ["investor", "Investor Enquiries"],
 ];
 const when = (v) => (v ? new Date(String(v).replace(" ", "T")).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
-/** Website Content > Corporate Website > Enquiries. */
+/** Website Content > Corporate Page > Enquiries. */
 export function CorporateEnquiries({ data, filters, canEdit = false }) {
   const router = useRouter();
   const pathname = usePathname();

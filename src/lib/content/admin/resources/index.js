@@ -148,6 +148,7 @@ export const resourceRoutes = {
   "/admin/cms/banners": "cms.banners",
   "/admin/cms/home-sections": "cms.homeSections",
   "/admin/cms/blogs": "cms.blogs",
+  "/admin/cms/corporate-site/posts": "corporate.posts",
   "/admin/cms/events": "cms.events",
   "/admin/cms/faqs": "cms.faqs",
   "/admin/cms/pages": "cms.pages",

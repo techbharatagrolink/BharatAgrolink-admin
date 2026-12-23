@@ -6,9 +6,9 @@ import { ApiUnavailable, PermissionDenied } from "@/components/ui/states";
 import { CorporateEnquiries } from "@/components/admin/cms/corporate-enquiries";
 import { CorporateTabs } from "@/components/admin/cms/corporate-tabs";
 
-export const metadata = { title: "Corporate Website · Enquiries" };
+export const metadata = { title: "Corporate Page · Enquiries" };
 
-const TITLE = "Corporate Website";
+const TITLE = "Corporate Page";
 const pick = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
 
 export default async function CorporateEnquiriesPage({ searchParams }) {

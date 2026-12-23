@@ -6,9 +6,9 @@ import { ApiUnavailable, PermissionDenied } from "@/components/ui/states";
 import { CorporateImages } from "@/components/admin/cms/corporate-images";
 import { CorporateTabs } from "@/components/admin/cms/corporate-tabs";
 
-export const metadata = { title: "Corporate Website" };
+export const metadata = { title: "Corporate Page" };
 
-const TITLE = "Corporate Website";
+const TITLE = "Corporate Page";
 const DESCRIPTION =
   "Banners and photos of the Bharat Agrolink corporate website. Upload a photo to replace one; Reset goes back to the site's built-in photo. Changes show on the site within a minute.";
 

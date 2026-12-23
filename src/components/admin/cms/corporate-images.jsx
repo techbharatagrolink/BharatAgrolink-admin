@@ -16,7 +16,7 @@ const MAX = 15 * 1024 * 1024;
 const when = (iso) =>
   iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
-/** CMS > Corporate Website: one card per image slot of the corporate site. */
+/** CMS > Corporate Page: one card per image slot of the corporate site. */
 export function CorporateImages({ slots = [], perms = {}, siteUrl = "" }) {
   const [editing, setEditing] = useState(null);
   const [resetting, setResetting] = useState(null);

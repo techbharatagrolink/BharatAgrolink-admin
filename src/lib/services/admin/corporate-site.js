@@ -1,7 +1,7 @@
 import "server-only";
 import { api, apiBase, ApiError } from "@/lib/api";
 
-/* CMS > Corporate Website: images of the corporate site (corporate-page-bharatagrolink). */
+/* CMS > Corporate Page: images of the corporate site (corporate-page-bharatagrolink). */
 const BASE = "admin/cms/corporate-site";
 export const CORPORATE_SITE_PAGE = "newhomepage_website.php";
 // Where the corporate website runs: its built-in photos are previewed from there, and "View page" opens it.
