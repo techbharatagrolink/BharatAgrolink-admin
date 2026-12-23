@@ -326,3 +326,8 @@ export const getTransactionProof = (sp, user) => read("reports/transaction-proof
   ...periodQuery(sp), source: str80(sp.source), level: ["strong", "internal", "missing"].includes(String(one(sp.level))) ? String(one(sp.level)) : undefined,
   q: str80(sp.q), page: pageParam(sp.page),
 }, "the transaction proof report");
+
+/** Zoho table reports (sales / purchases / accountant): GET /reports/table/:key?from&to&asOf. */
+export const getTableReport = (key, sp, user) => read(`reports/table/${encodeURIComponent(key)}`, user, {
+  from: dateParam(sp.from), to: dateParam(sp.to), asOf: dateParam(sp.asOf),
+}, "the report");
