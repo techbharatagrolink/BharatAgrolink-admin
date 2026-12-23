@@ -39,18 +39,19 @@ const box = "h-9 w-full rounded-md border border-[#d7d9e3] bg-white px-3 text-[1
 const cell = "w-full resize-y border-0 bg-transparent px-3 py-2 text-[14px] text-ink outline-none placeholder:text-[#9a9fb4] focus:bg-[#f7faff]";
 const th = "px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6c718a]";
 
-export function JournalEditForm({ journal, accounts, contacts = [], today = "" }) {
+export function JournalEditForm({ journal, accounts, contacts = [], today = "", copyFrom = null }) {
   const isNew = !journal;
   const router = useRouter();
   const { notify } = useToast();
   const [pending, start] = useTransition();
   const [message, setMessage] = useState("");
-  const [date, setDate] = useState(toDmy(isNew ? today : String(journal.entryDate ?? "").slice(0, 10)));
+  const from = journal ?? copyFrom; // copyFrom: "Clone as new journal" prefills a new journal with another entry's lines
+  const [date, setDate] = useState(toDmy(isNew ? (copyFrom ? String(copyFrom.entryDate ?? "").slice(0, 10) : today) : String(journal.entryDate ?? "").slice(0, 10)));
   const [reverseDate, setReverseDate] = useState("");
-  const [reference, setReference] = useState(journal?.reference ?? "");
-  const [notes, setNotes] = useState(journal?.narration ?? "");
+  const [reference, setReference] = useState(from?.reference ?? "");
+  const [notes, setNotes] = useState(journal ? journal.narration ?? "" : copyFrom ? `Copy of ${copyFrom.journalNo}: ${copyFrom.narration ?? ""}`.slice(0, 500) : "");
   const [reason, setReason] = useState("");
-  const [lines, setLines] = useState(() => (isNew ? [blank(), blank()] : journal.lines.map((l) => ({
+  const [lines, setLines] = useState(() => (!from ? [blank(), blank()] : from.lines.map((l) => ({
     key: `l${l.lineNo}`, accountId: String(l.accountId), debit: l.debit ? String(l.debit) : "", credit: l.credit ? String(l.credit) : "",
     description: l.description ?? "", contact: l.partyType && l.partyId ? `${l.partyType}|${l.partyId}` : "", refType: l.refType ?? null, refId: l.refId ?? null,
   }))));
@@ -60,12 +61,12 @@ export function JournalEditForm({ journal, accounts, contacts = [], today = "" }
     const groups = { seller: [], vendor: [], customer: [] };
     const seen = new Set();
     for (const c of contacts) { if (groups[c.type]) { groups[c.type].push(c); seen.add(`${c.type}|${c.id}`); } }
-    for (const l of journal?.lines ?? []) {
+    for (const l of from?.lines ?? []) {
       const k = `${l.partyType}|${l.partyId}`;
       if (l.partyType && l.partyId && groups[l.partyType] && !seen.has(k)) { groups[l.partyType].unshift({ type: l.partyType, id: String(l.partyId), name: l.partyName ?? String(l.partyId) }); seen.add(k); }
     }
     return groups;
-  }, [contacts, journal]);
+  }, [contacts, from]);
 
   const dr = lines.reduce((s, l) => s + paise(l.debit), 0);
   const cr = lines.reduce((s, l) => s + paise(l.credit), 0);
@@ -119,7 +120,7 @@ export function JournalEditForm({ journal, accounts, contacts = [], today = "" }
   return (
     <div className="-mx-3 -mt-5 flex min-h-[calc(100vh-4rem)] flex-col bg-white sm:-mx-5 lg:-mx-6">
       <div className="flex items-center justify-between border-b border-[#ebeaf2] px-6 py-4">
-        <h1 className="text-[22px] font-normal text-ink">{isNew ? "New Journal" : "Edit Journal"}</h1>
+        <h1 className="text-[22px] font-normal text-ink">{isNew ? (copyFrom ? `New Journal (clone of ${copyFrom.journalNo})` : "New Journal") : "Edit Journal"}</h1>
         <Link href={cancelHref} aria-label="Close" className="text-[#6c718a] hover:text-ink"><X className="size-5" /></Link>
       </div>
 
