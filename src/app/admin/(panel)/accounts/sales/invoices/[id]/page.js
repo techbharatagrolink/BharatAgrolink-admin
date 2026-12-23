@@ -1,93 +1,138 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChevronDown, Plus, Printer, Wallet, X } from "lucide-react";
 import { checkPermission } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
-import { getSalesDoc } from "@/lib/services/admin/finance-sales";
+import { getSalesDoc, getSalesDocs } from "@/lib/services/admin/finance-sales";
 import { Notice, PageHeader } from "@/components/ui/page";
-import { Card } from "@/components/ui/card";
-import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Amount, BOOKS_PERMISSION, BooksTable, invoiceHref, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
-import { Field, JournalLink, rupee } from "@/components/admin/finance/purchases/purchase-parts";
+import { BOOKS_PERMISSION, invoiceHref } from "@/components/admin/finance/books/books-parts";
 import { SALES, SalesStatus, SourceBadge } from "@/components/admin/finance/sales/sales-parts";
 import { VoidSalesButton } from "@/components/admin/finance/sales/sales-forms";
+import { DocJournal, inr } from "@/components/admin/finance/sales/sales-view";
 
 export const metadata = { title: "Invoice" };
 
-export default async function InvoicePage({ params }) {
+/*
+ * One invoice / credit note, laid out like Zoho Books: the list on the left; on the right the number, toolbar
+ * (Record Payment · PDF/Print · Void), the invoice itself, its payments and the Journal it posted.
+ */
+
+const tool = "inline-flex h-10 items-center gap-1.5 border-r border-[#ebeaf2] px-4 text-[13px] text-ink hover:bg-[#f2f3f7]";
+const LIST_TONE = { paid: "text-[#1f9d55]", partial: "text-[#e88d14]", open: "text-[#408dfb]", void: "text-[#6c718a]" };
+
+export default async function InvoicePage({ params, searchParams }) {
   const { user, allowed } = await checkPermission(BOOKS_PERMISSION);
   if (!allowed) return (<><PageHeader title="Invoice" /><PermissionDenied module="Accounts" /></>);
   const { id } = await params;
   if (!(Number(id) > 0)) notFound();
+  const sp = await searchParams;
   const result = await getSalesDoc(id, user);
   if (!result.ok) return (<><PageHeader title="Invoice" /><Notice tone="warning">{result.message}</Notice></>);
   const d = result.data;
-  const title = `${d.type === "credit_note" ? "Credit Note" : "Invoice"} ${d.no}`;
+  const credit = d.type === "credit_note";
+  const list = await getSalesDocs(d.type, { source: sp.source, status: sp.status, page: sp.page }, user);
+  const rows = list.ok ? list.data.rows : [];
+  const listBase = `${SALES}/${credit ? "credit-notes" : "invoices"}`;
+  const keep = (extra = {}) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries({ source: sp.source, status: sp.status, page: sp.page, ...extra })) if (v) q.set(k, String(v));
+    return q.size ? `?${q}` : "";
+  };
   const offline = d.source === "offline" && d.status !== "void";
+  const docKey = `sales:${d.id}`;
 
   return (
-    <>
-      <PageHeader title={title} description={d.description}
-        actions={<div className="flex gap-2">
-          {d.status !== "void" && <a href={invoiceHref({ docKey: `sales:${d.id}` })} target="_blank" rel="noopener noreferrer" className={buttonClasses()}>View invoice</a>}
-          {d.status !== "void" && <a href={invoiceHref({ docKey: `sales:${d.id}` }, true)} target="_blank" rel="noopener noreferrer" className={buttonClasses()}>Download invoice</a>}
-          {offline && d.type === "invoice" && d.due > 0 && can(user, BOOKS_PERMISSION, "add") && <ButtonLink href={`${SALES}/payments/new?docId=${d.id}`} variant="primary">Record payment</ButtonLink>}
-          {offline && can(user, BOOKS_PERMISSION, "delete") && <VoidSalesButton kind="doc" id={d.id} />}
-        </div>} />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="p-4 lg:col-span-2">
-          <dl>
-            <Field label="Customer">{d.customerId ? <Link href={`${SALES}/invoices?customerId=${d.customerId}`} className="text-[#408dfb] hover:underline">{d.customer}</Link> : d.customer}</Field>
-            <Field label="GSTIN">{d.gstin}</Field>
-            <Field label="Place of supply">{d.placeOfSupply}</Field>
-            <Field label="Date">{formatDate(d.date)}</Field>
-            <Field label="Source"><SourceBadge source={d.source} /></Field>
-            <Field label="Status"><SalesStatus status={d.status} dueDate={d.dueDate} settledBy={d.settledBy} /></Field>
-            <Field label="SAC">{d.sac}</Field>
-            {d.refDocNo && <Field label="Against invoice">{d.refDocNo}</Field>}
-            {d.lines > 1 && <Field label="Payout lines">{d.lines}</Field>}
-            <Field label="Ledger entry">
-              {d.settledBy === "payout"
-                ? <span className="text-ink-soft">The service charge income and its GST were booked at delivery by the order rule; the seller payout deducts it, so this invoice posts nothing of its own.</span>
-                : <JournalLink id={d.journal?.id} no={d.journal?.no} />}
-            </Field>
-            {d.payoutLines && <Field label="Payout lines"><Link href={d.payoutLines.link} className="text-[#408dfb] hover:underline">Open in Vendor payout items</Link></Field>}
-            {d.notes && <Field label="Notes">{d.notes}</Field>}
-          </dl>
-        </Card>
-        <Card className="p-4">
-          <dl>
-            <Field label="Taxable value">{rupee(d.taxable)}</Field>
-            {d.cgst > 0 && <Field label="CGST">{rupee(d.cgst)}</Field>}
-            {d.sgst > 0 && <Field label="SGST">{rupee(d.sgst)}</Field>}
-            {d.igst > 0 && <Field label="IGST">{rupee(d.igst)}</Field>}
-            <Field label="Total"><span className="font-semibold">{rupee(d.total)}</span></Field>
-            <Field label="Received">{rupee(d.paid)}</Field>
-            <Field label="Balance due"><span className="font-semibold">{rupee(d.due)}</span></Field>
-          </dl>
-        </Card>
-      </div>
-      <Card className="mt-4">
-        <h2 className="px-4 pt-4 text-sm font-semibold text-ink">Payments</h2>
-        <BooksTable>
-          <thead><tr><th className={th}>Date</th><th className={th}>How</th><th className={th}>Reference</th><th className={th}>Entry</th><th className={thR}>Amount</th><th className={th} /></tr></thead>
-          <tbody>
-            {d.receipts.length === 0 && <tr><td colSpan={6} className={cn(td, "py-6 text-center text-ink-muted")}>{d.settledBy === "payout" ? "Not deducted yet: the payout of these lines is still pending." : "No payment yet."}</td></tr>}
-            {d.receipts.map((r) => (
-              <tr key={r.id}>
-                <td className={td}>{formatDate(r.date)}</td>
-                <td className={td}>{r.mode ?? ""}</td>
-                <td className={td}>{r.reference ?? ""}</td>
-                <td className={td}>{r.depositCode ? <JournalLink id={r.journal?.id} no={r.journal?.no} /> : <span className="text-xs text-ink-muted">In the payout entry</span>}</td>
-                <td className={tdR}><Amount value={r.amount} /></td>
-                <td className={td}>{r.source === "offline" && can(user, BOOKS_PERMISSION, "delete") && <VoidSalesButton kind="receipt" id={r.id} />}</td>
-              </tr>
-            ))}
-          </tbody>
-        </BooksTable>
-      </Card>
-    </>
+    <div className="-mx-3 -mt-5 flex min-h-[calc(100vh-4rem)] bg-white sm:-mx-5 lg:-mx-6">
+      <aside className="hidden w-[350px] shrink-0 flex-col border-r border-[#ebeaf2] lg:flex">
+        <div className="flex items-center justify-between border-b border-[#ebeaf2] px-4 py-3">
+          <Link href={listBase} className="inline-flex items-center gap-1 text-[17px] font-medium text-ink">{credit ? "All Credit Notes" : "All Invoices"} <ChevronDown className="size-4 text-[#408dfb]" /></Link>
+          {can(user, BOOKS_PERMISSION, "add") && <Link href={`${listBase}/new`} title="New" className="inline-flex size-8 items-center justify-center rounded-md bg-[#408dfb] text-white hover:bg-[#2f7ae5]"><Plus className="size-4" /></Link>}
+        </div>
+        <ul className="flex-1 overflow-y-auto">
+          {rows.map((x) => (
+            <li key={x.id}>
+              <Link href={`${SALES}/invoices/${x.id}${keep()}`} className={cn("block border-b border-[#f0f0f4] px-4 py-3 hover:bg-[#f7f9fc]", String(x.id) === String(d.id) && "bg-[#eef1f8]")}>
+                <div className="flex justify-between gap-2 text-[14px] text-ink"><span className="truncate">{x.customer}</span><span className="tabular-nums">{inr(x.total)}</span></div>
+                <div className="mt-1 text-[13px] text-[#6c718a]">{x.no} · {formatDate(x.date)}</div>
+                <div className={cn("mt-1 text-[12px] font-medium uppercase", LIST_TONE[x.status] ?? "text-ink-soft")}>{x.settledBy === "payout" && x.status === "open" ? "To deduct in payout" : x.status === "partial" ? "Partially paid" : x.status}</div>
+              </Link>
+            </li>
+          ))}
+          {rows.length === 0 && <li className="px-4 py-6 text-sm text-ink-muted">Nothing here.</li>}
+        </ul>
+        {list.ok && list.data.total > list.data.limit && (
+          <div className="flex justify-between border-t border-[#ebeaf2] px-4 py-2 text-xs">
+            {list.data.page > 1 ? <Link href={`${SALES}/invoices/${d.id}${keep({ page: list.data.page - 1 })}`} className="text-[#408dfb]">‹ Previous</Link> : <span />}
+            <span className="text-ink-soft">{list.data.total} {credit ? "credit notes" : "invoices"}</span>
+            {list.data.page * list.data.limit < list.data.total ? <Link href={`${SALES}/invoices/${d.id}${keep({ page: list.data.page + 1 })}`} className="text-[#408dfb]">Next ›</Link> : <span />}
+          </div>
+        )}
+      </aside>
+
+      <section className="min-w-0 flex-1 bg-white">
+        <div className="flex items-center justify-between border-b border-[#ebeaf2] px-6 py-3">
+          <h1 className="text-[20px] font-medium text-ink">{d.no}</h1>
+          <Link href={listBase} title="Close" className="text-[#d6475d]"><X className="size-5" /></Link>
+        </div>
+        <div className="flex flex-wrap items-center border-b border-[#ebeaf2] bg-[#f9f9fb]">
+          {offline && !credit && d.due > 0 && can(user, BOOKS_PERMISSION, "add") && <Link href={`${SALES}/payments/new?docId=${d.id}`} className={tool}><Wallet className="size-3.5" />Record Payment</Link>}
+          {d.status !== "void" && (
+            <details className="relative border-r border-[#ebeaf2]">
+              <summary className={cn(tool, "cursor-pointer list-none border-r-0")}><Printer className="size-3.5" />PDF/Print <ChevronDown className="size-3.5" /></summary>
+              <div className="absolute left-0 z-40 mt-1 w-44 rounded-md border border-line bg-white py-1 shadow-lg">
+                <a href={invoiceHref({ docKey })} target="_blank" rel="noopener noreferrer" className="block px-4 py-2 text-sm hover:bg-[#408dfb] hover:text-white">View PDF</a>
+                <a href={invoiceHref({ docKey }, true)} target="_blank" rel="noopener noreferrer" className="block px-4 py-2 text-sm hover:bg-[#408dfb] hover:text-white">Download / Print</a>
+              </div>
+            </details>
+          )}
+          {offline && can(user, BOOKS_PERMISSION, "delete") && <span className="px-3"><VoidSalesButton kind="doc" id={d.id} /></span>}
+          <span className="ml-auto flex items-center gap-3 px-4 text-xs"><SourceBadge source={d.source} /><SalesStatus status={d.status} dueDate={d.dueDate} settledBy={d.settledBy} /></span>
+        </div>
+
+        <div className="bg-[#f7f7fa] px-6 py-5">
+          {d.status === "void" && <Notice tone="warning" className="mb-3">This document is void; its entry was reversed.</Notice>}
+          {d.payoutLines && (
+            <div className="mb-3 rounded bg-[#eaf2fe] px-4 py-2.5 text-[13px] text-ink">
+              Raised from the seller payout lines. <Link href={d.payoutLines.link} className="text-[#408dfb] hover:underline">Open in Vendor payout items</Link>
+            </div>
+          )}
+          <div className="mx-auto max-w-[850px] border border-[#e4e4ec] bg-white shadow-sm">
+            <iframe title={`${d.no} invoice`} src={invoiceHref({ docKey })} className="h-[1100px] w-full border-0" />
+          </div>
+        </div>
+
+        <div className="px-6 py-5">
+          <h3 className="mb-2 text-[15px] font-medium text-ink">Payments Received <span className="ml-1 rounded-full bg-[#eef1f8] px-2 text-xs text-ink-soft">{d.receipts.length}</span></h3>
+          <table className="w-full border-collapse text-[13px]">
+            <thead className="border-y border-[#ebeaf2] bg-[#f9f9fb] text-[11px] uppercase tracking-[0.04em] text-[#6c718a]">
+              <tr><th className="px-3 py-2 text-left">Date</th><th className="px-3 py-2 text-left">Payment#</th><th className="px-3 py-2 text-left">Reference#</th><th className="px-3 py-2 text-left">Payment Mode</th><th className="px-3 py-2 text-right">Amount</th></tr>
+            </thead>
+            <tbody>
+              {d.receipts.length === 0 && <tr><td colSpan={5} className="px-3 py-5 text-center text-ink-muted">{d.settledBy === "payout" ? "Not deducted yet: the payout of these lines is still pending." : "No payment yet."}</td></tr>}
+              {d.receipts.map((r) => (
+                <tr key={r.id} className="border-b border-[#f0f0f4]">
+                  <td className="px-3 py-2.5">{formatDate(r.date)}</td>
+                  <td className="px-3 py-2.5"><Link href={`${SALES}/payments/${r.id}`} className="text-[#408dfb] hover:underline">{r.id}</Link></td>
+                  <td className="px-3 py-2.5">{r.reference ?? ""}</td>
+                  <td className="px-3 py-2.5">{r.mode ?? ""}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums">{inr(r.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr><td colSpan={4} className="px-3 pt-3 text-right text-ink-soft">Balance Due</td><td className="px-3 pt-3 text-right font-semibold tabular-nums">{inr(d.due)}</td></tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <DocJournal kind={credit ? "Credit Note" : "Invoice"} date={d.date} lines={d.journalLines ?? []} journal={d.journal}
+          empty={d.settledBy === "payout"
+            ? "No journal of its own: the service charge income and its GST were booked at delivery by the order rule, and the seller payout deducts it."
+            : "No entry posted for this document."} />
+      </section>
+    </div>
   );
 }

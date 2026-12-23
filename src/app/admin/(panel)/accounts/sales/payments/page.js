@@ -49,8 +49,8 @@ export default async function PaymentsReceivedPage({ searchParams }) {
                 {d.rows.length === 0 && <tr><td colSpan={7} className={cn(td, "py-8 text-center text-ink-muted")}>No payments received.</td></tr>}
                 {d.rows.map((r) => (
                   <tr key={r.id}>
-                    <td className={td}>{formatDate(r.date)}</td>
-                    <td className={td}>{r.customer}</td>
+                    <td className={td}><Link href={`${base}/${r.id}`} className="text-[#408dfb] hover:underline">{formatDate(r.date)}</Link></td>
+                    <td className={td}><Link href={`${base}/${r.id}`} className="hover:text-[#408dfb]">{r.customer}</Link></td>
                     <td className={td}>{r.docId ? <Link href={`${SALES}/invoices/${r.docId}`} className="text-[#408dfb] hover:underline">{r.docNo ?? `#${r.docId}`}</Link> : "—"}</td>
                     <td className={td}>{r.source === "payout" ? <SourceBadge source="payout" /> : r.mode ?? ""}</td>
                     <td className={cn(td, "max-w-[260px] truncate")} title={r.reference ?? ""}>{r.reference ?? ""}</td>

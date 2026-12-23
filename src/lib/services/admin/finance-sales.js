@@ -69,3 +69,4 @@ export const createSalesDoc = (body, user) => write("docs", user, body, "Could n
 export const createReceipt = (body, user) => write("receipts", user, body, "Could not save the payment.");
 export const voidSales = (kind, id, user) => write(`${kind === "receipt" ? "receipts" : "docs"}/${id}/void`, user, {}, "Could not void it.");
 export const runSales = (user) => write("run", user, {}, "Could not run the sales rules.");
+export const getReceipt = (id, user) => read(`receipts/${id}`, user, {}, "the payment");
