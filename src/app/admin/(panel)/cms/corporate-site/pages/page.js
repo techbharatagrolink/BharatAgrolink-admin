@@ -8,12 +8,12 @@ import { PageHeader } from "@/components/ui/page";
 import { ApiUnavailable, PermissionDenied } from "@/components/ui/states";
 import { CorporateTabs } from "@/components/admin/cms/corporate-tabs";
 
-export const metadata = { title: "Corporate Website · Page content" };
+export const metadata = { title: "Corporate Page · Page content" };
 
-const TITLE = "Corporate Website";
+const TITLE = "Corporate Page";
 const when = (iso) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
-/** Corporate Website > Page content: the pages whose texts and cards can be edited. */
+/** Corporate Page > Page content: the pages whose texts and cards can be edited. */
 export default async function CorporatePagesPage() {
   const { user, allowed } = await checkPermission(CORPORATE_SITE_PAGE);
   if (!allowed)

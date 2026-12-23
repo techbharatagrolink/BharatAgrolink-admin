@@ -39,6 +39,7 @@ export const LIVE_RESOURCES = {
   "cms.faqs": { path: "/cms/faqs", page: "manage_product.php", permission: "cms" },
   "cms.footer": { path: "/cms/footer", page: "system_settings.php", permission: "cms" },
   "cms.events": { path: "/cms/events", page: "blogs.php", permission: "cms" },
+  "corporate.posts": { path: "/cms/corporate-posts", page: "newhomepage_website.php", permission: "cms" },
   "settings.emailTemplates": { path: "/settings/email-templates", page: "email_template.php", permission: "settings" },
   "settings.languages": { path: "/settings/languages", page: "language_settings.php", permission: "settings" },
   "masters.currency": { path: "/masters/currency", page: "currency_settings.php", permission: "masters" },
@@ -357,7 +358,7 @@ export function isLiveAdminPath(pathname) {
   if (LIVE_ADMIN_PATHS.has(pathname)) return true;
   const path = pathname || "";
   if (path.startsWith("/admin/dashboard/cards/")) return true;
-  // Corporate Website: images, contact info and enquiries all read the live /admin/cms/corporate-site API.
+  // Corporate Page: images, contact info and enquiries all read the live /admin/cms/corporate-site API.
   if (path.startsWith("/admin/cms/corporate-site/")) return true;
   // Inventory Management: every screen reads the live /admin/stock API.
   if (path === "/admin/inventory" || path.startsWith("/admin/inventory/")) return true;

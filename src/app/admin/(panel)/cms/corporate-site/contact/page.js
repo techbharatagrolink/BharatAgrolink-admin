@@ -6,9 +6,9 @@ import { ApiUnavailable, PermissionDenied } from "@/components/ui/states";
 import { CorporateInfoForm } from "@/components/admin/cms/corporate-info-form";
 import { CorporateTabs } from "@/components/admin/cms/corporate-tabs";
 
-export const metadata = { title: "Corporate Website · Contact info" };
+export const metadata = { title: "Corporate Page · Contact info" };
 
-const TITLE = "Corporate Website";
+const TITLE = "Corporate Page";
 
 export default async function CorporateContactPage() {
   const { user, allowed } = await checkPermission(CORPORATE_SITE_PAGE);

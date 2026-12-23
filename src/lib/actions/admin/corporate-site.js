@@ -37,6 +37,7 @@ export async function saveCorporateImageAction(formData) {
   const key = str(formData.get("key"), 40);
   const body = new FormData();
   body.set("alt", str(formData.get("alt"), 200));
+  body.set("focus", str(formData.get("focus"), 20));
   const file = formData.get("image");
   if (file && typeof file === "object" && file.size) {
     if (!IMAGE_TYPES.includes(file.type)) return { ok: false, message: "Only JPG, PNG or WebP images are allowed." };
