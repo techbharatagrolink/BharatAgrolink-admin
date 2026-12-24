@@ -1,29 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { Printer } from "lucide-react";
 import { formatDate } from "@/lib/format";
-import { printElement } from "@/components/admin/parity/marketing/print-button";
 import { COMPANY, Ribbon, inr, rupeeWords } from "@/components/admin/finance/sales/sales-view";
 import { PURCHASES } from "@/components/admin/finance/purchases/purchase-parts";
-
-const PAPER_ID = "payment-made-paper";
-
-/** Zoho's PDF/Print on a payment: prints the PAYMENTS MADE sheet alone (the browser's print-to-PDF). */
-export function PrintPaperButton({ className, title }) {
-  return (
-    <button type="button" className={className} onClick={() => printElement(document.getElementById(PAPER_ID), title)}>
-      <Printer className="size-3.5" />PDF/Print
-    </button>
-  );
-}
 
 /** The payment sheet, laid out like Zoho's "PAYMENTS MADE" template: Paid ribbon, details, the green Amount Paid box, Paid To and the bills paid. */
 export function PaymentMadePaper({ p, placeOfSupply }) {
   const void_ = p.status === "void";
   const line = "grid grid-cols-[170px_1fr] items-end gap-2 border-b border-[#ebeaf2] pb-2 pt-5";
   return (
-    <div id={PAPER_ID} className="relative mx-auto max-w-[800px] border border-[#e4e4ec] bg-white px-14 py-12 font-serif shadow-sm">
+    <div className="relative mx-auto max-w-[800px] border border-[#e4e4ec] bg-white px-14 py-12 font-serif shadow-sm">
       <Ribbon text={void_ ? "Void" : "Paid"} tone={void_ ? "bg-[#6c718a]" : "bg-[#1f9d55]"} />
       <div className="flex items-start gap-8 border-b border-[#ebeaf2] pb-8">
         {/* eslint-disable-next-line @next/next/no-img-element */}

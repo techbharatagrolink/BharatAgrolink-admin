@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ChevronDown, ChevronRight, Mail, Pencil, Plus, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight, Mail, Pencil, Plus, Printer, X } from "lucide-react";
 import { checkPermission } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { getPurchaseHistory, getPurchaseMeta, getVendorPayment, getVendorPayments } from "@/lib/services/admin/finance-purchases";
@@ -8,10 +8,10 @@ import { Notice, PageHeader } from "@/components/ui/page";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { BOOKS, BOOKS_PERMISSION } from "@/components/admin/finance/books/books-parts";
+import { BOOKS, BOOKS_PERMISSION, invoiceHref } from "@/components/admin/finance/books/books-parts";
 import { HistoryList, PURCHASES } from "@/components/admin/finance/purchases/purchase-parts";
 import { VoidButton } from "@/components/admin/finance/purchases/purchase-forms";
-import { PaymentMadePaper, PrintPaperButton } from "@/components/admin/finance/purchases/payment-made-view";
+import { PaymentMadePaper } from "@/components/admin/finance/purchases/payment-made-view";
 import { DocJournal, inr } from "@/components/admin/finance/sales/sales-view";
 
 export const metadata = { title: "Payment Made" };
@@ -85,7 +85,13 @@ export default async function PaymentMadePage({ params, searchParams }) {
           {live && (mail
             ? <a href={mail} className={tool}><Mail className="size-3.5" />Send Email</a>
             : <span className={cn(tool, "cursor-not-allowed text-ink-muted hover:bg-transparent")} title="This provider has no email address."><Mail className="size-3.5" />Send Email</span>)}
-          <PrintPaperButton className={tool} title={`Payment ${p.paymentNo}`} />
+          <details className="relative border-r border-[#ebeaf2]">
+            <summary className={cn(tool, "cursor-pointer list-none border-r-0")}><Printer className="size-3.5" />PDF/Print <ChevronDown className="size-3.5" /></summary>
+            <div className="absolute left-0 z-40 mt-1 w-44 rounded-md border border-line bg-white py-1 shadow-lg">
+              <a href={invoiceHref({ docKey: `vpay:${p.id}` })} target="_blank" rel="noopener noreferrer" className="block px-4 py-2 text-sm hover:bg-[#408dfb] hover:text-white">View PDF</a>
+              <a href={invoiceHref({ docKey: `vpay:${p.id}` }, true)} target="_blank" rel="noopener noreferrer" className="block px-4 py-2 text-sm hover:bg-[#408dfb] hover:text-white">Download / Print</a>
+            </div>
+          </details>
           <details className="relative border-r border-[#ebeaf2]">
             <summary className={cn(tool, "cursor-pointer list-none border-r-0")}>More <ChevronDown className="size-3.5" /></summary>
             <div className="absolute left-0 z-40 mt-1 w-52 rounded-md border border-line bg-white py-1 shadow-lg">

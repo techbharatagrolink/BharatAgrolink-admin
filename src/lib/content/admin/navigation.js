@@ -655,6 +655,7 @@ export const navigation = [
           { key: "books-vouchers", label: "Vouchers", href: "/admin/accounts/vouchers", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-manager-ledger", label: "Employee Reimbursements", href: "/admin/accounts/manager-ledger", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-settings", label: "Transaction Locking", href: "/admin/accounts/settings", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-templates", label: "PDF Templates", href: "/admin/accounts/settings/templates", page: "finance_ledger.php", permission: "finance.books" },
         ],
       },
       {
