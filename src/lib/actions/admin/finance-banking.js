@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { assertPermission } from "@/lib/auth/session";
-import { createReconcile, createTransfer, runBanking, saveBankRule, undoReconcile, unmatchBankLine, uploadStatement } from "@/lib/services/admin/finance-banking";
+import {
+  categorizeBankLine, createReconcile, createTransfer, matchBankLine, runBanking, saveBankRule, uncategorizeBankLine, undoReconcile, unmatchBankLine, uploadStatement,
+} from "@/lib/services/admin/finance-banking";
 
 const BASE = "/admin/accounts/banking";
 
@@ -70,5 +72,37 @@ export async function transferAction(body) {
   if (!body || typeof body !== "object") return { ok: false, message: "Invalid request." };
   const result = await createTransfer(body, check.user);
   if (result.ok) revalidatePath("/admin/accounts", "layout");
+  return result;
+}
+
+const lineId = (id) => (Number.isInteger(Number(id)) && Number(id) > 0 ? Number(id) : null);
+
+/** Zoho "Match": pair a statement line with an entry already in the books. */
+export async function matchBankLineAction(id, journalId) {
+  const check = await assertPermission("finance.books", "edit");
+  if (!check.ok) return { ok: false, message: check.message };
+  if (!lineId(id) || !lineId(journalId)) return { ok: false, message: "Pick an entry to match." };
+  const result = await matchBankLine(lineId(id), lineId(journalId), check.user);
+  if (result.ok) revalidatePath(BASE, "layout");
+  return result;
+}
+
+/** Zoho "Categorize Manually". */
+export async function categorizeBankLineAction(id, body) {
+  const check = await assertPermission("finance.books", "edit");
+  if (!check.ok) return { ok: false, message: check.message };
+  if (!lineId(id) || !body || typeof body !== "object") return { ok: false, message: "Invalid request." };
+  const result = await categorizeBankLine(lineId(id), body, check.user);
+  if (result.ok) revalidatePath(BASE, "layout");
+  return result;
+}
+
+/** Zoho "Uncategorize": the line goes back to the matcher; what was made while categorising is voided. */
+export async function uncategorizeBankLineAction(id) {
+  const check = await assertPermission("finance.books", "edit");
+  if (!check.ok) return { ok: false, message: check.message };
+  if (!lineId(id)) return { ok: false, message: "Invalid request." };
+  const result = await uncategorizeBankLine(lineId(id), check.user);
+  if (result.ok) revalidatePath(BASE, "layout");
   return result;
 }

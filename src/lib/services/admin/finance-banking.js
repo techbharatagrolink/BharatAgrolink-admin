@@ -64,3 +64,10 @@ export const createReconcile = (body, user) => write("reconcile", user, "POST", 
 export const undoReconcile = (id, user) => write(`reconcile/${id}/undo`, user, "POST", {}, "Could not undo the reconciliation.");
 export const getTransferAccounts = (user) => read("transfer-accounts", user, {}, "the accounts");
 export const createTransfer = (body, user) => write("transfers", user, "POST", body, "Could not save the transfer.");
+
+/* Match Transactions · Categorize Manually (Zoho statement line panel) */
+export const getManualMeta = (user) => read("manual-meta", user, {}, "the categories");
+export const getLineCandidates = (id, q, user) => read(`lines/${id}/candidates`, user, { q: str(q) }, "the matching entries");
+export const matchBankLine = (id, journalId, user) => write(`lines/${id}/match`, user, "POST", { journalId }, "Could not match the line.");
+export const categorizeBankLine = (id, body, user) => write(`lines/${id}/categorize`, user, "POST", body, "Could not categorize the line.");
+export const uncategorizeBankLine = (id, user) => write(`lines/${id}/uncategorize`, user, "POST", {}, "Could not uncategorize the line.");
