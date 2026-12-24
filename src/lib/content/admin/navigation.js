@@ -622,7 +622,7 @@ export const navigation = [
         icon: "Receipt",
         sensitive: true,
         children: [
-          { key: "books-customers", label: "Vendors", href: "/admin/accounts/sales/customers", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-customers", label: "Customers", href: "/admin/accounts/sales/customers", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-invoices", label: "Invoices", href: "/admin/accounts/sales/invoices", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-payments-received", label: "Payments Received", href: "/admin/accounts/sales/payments", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-credit-notes", label: "Credit Notes", href: "/admin/accounts/sales/credit-notes", page: "finance_ledger.php", permission: "finance.books" },
@@ -653,7 +653,7 @@ export const navigation = [
           { key: "books-journals", label: "Journals", href: "/admin/accounts/journals", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-manual-journals", label: "Manual Journals", href: "/admin/accounts/manual-journals", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-vouchers", label: "Vouchers", href: "/admin/accounts/vouchers", page: "finance_ledger.php", permission: "finance.books" },
-          { key: "books-manager-ledger", label: "Manager's Ledger", href: "/admin/accounts/manager-ledger", page: "finance_ledger.php", permission: "finance.books" },
+          { key: "books-manager-ledger", label: "Employee Reimbursements", href: "/admin/accounts/manager-ledger", page: "finance_ledger.php", permission: "finance.books" },
           { key: "books-settings", label: "Transaction Locking", href: "/admin/accounts/settings", page: "finance_ledger.php", permission: "finance.books" },
         ],
       },

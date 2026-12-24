@@ -37,12 +37,12 @@ export default async function EditInvoicePage({ params }) {
   }
   const initial = {
     customerId: d.customerId ? String(d.customerId) : "", customerName: d.customerId ? "" : d.customer, placeOfSupply: d.placeOfSupply ?? "",
-    date: d.date, taxable: String(d.taxable), gstRate: String(d.taxable ? Math.round(((d.cgst + d.sgst + d.igst) / d.taxable) * 100) : 18),
+    date: d.date, dueDate: d.dueDate ?? "", taxable: String(d.taxable), gstRate: String(d.taxable ? Math.round(((d.cgst + d.sgst + d.igst) / d.taxable) * 100) : 18),
     description: d.description ?? "", refDocNo: d.refDocNo ?? "", notes: d.notes ?? "", docNo: d.no,
   };
   return (
     <>
-      <PageHeader title={`Edit ${d.type === "credit_note" ? "Credit Note" : "Invoice"} ${d.no}`} description="Saving re-posts its entry: the old one is reversed and the new amounts posted."
+      <PageHeader title={`Edit ${d.type === "credit_note" ? "Credit Note" : "Invoice"}`} description={`${d.no} · Saving re-posts its entry: the old one is reversed and the new amounts posted.`}
         actions={<Link href={back} className="text-sm text-[#408dfb] hover:underline">Cancel</Link>} />
       <Card className="p-4">
         {!meta.ok ? <Notice tone="warning">{meta.message}</Notice>

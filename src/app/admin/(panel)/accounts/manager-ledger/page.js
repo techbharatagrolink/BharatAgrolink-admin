@@ -10,33 +10,38 @@ import { Amount, BOOKS, BOOKS_PERMISSION, BooksTable, InvoiceLinks, money, sourc
 import { PeriodForm, ReportTitle } from "@/components/admin/finance/books/report-parts";
 
 /*
- * Accounts > Accountant > Manager's Ledger (task #140): the statement of account 2404 Sachin Rasaili (Manager).
- * Debit = money given to him (imprest / pay back from the bank); Credit = company expenses he paid himself.
- * A debit balance is company money he still holds; a credit balance is what the company owes him.
+ * Accounts > Accountant > Employee Reimbursements (task #140): the statement of one People & Founders account (group
+ * 2400: Employee Reimbursement Payable, the manager's account, founder / co-founder expense payable ...), picked on
+ * top (?code=). Debit = money given to the person (imprest / pay back from the bank); Credit = company expenses they
+ * paid themselves. A debit balance is company money they still hold; a credit balance is what the company owes them.
  */
 
-export const metadata = { title: "Manager's Ledger" };
+export const metadata = { title: "Employee Reimbursements" };
 
-const MANAGER_ACCOUNT = "2404";
+const TITLE = "Employee Reimbursements";
+const PEOPLE_GROUP = "2400";
+const DEFAULT_ACCOUNT = "2404";
 const PATH = `${BOOKS}/manager-ledger`;
 
 /** Signed GL balance (normal Cr) -> who owes whom. */
 function position(balance) {
   const n = Number(balance) || 0;
   if (Math.abs(n) < 0.005) return { label: "Settled", text: "—" };
-  return n < 0 ? { label: "Holding with manager", text: `₹${money(-n)}` } : { label: "Company owes manager", text: `₹${money(n)}` };
+  return n < 0 ? { label: "Holding with employee", text: `₹${money(-n)}` } : { label: "Company owes employee", text: `₹${money(n)}` };
 }
 
 export default async function ManagerLedgerPage({ searchParams }) {
   const { user, allowed } = await checkPermission(BOOKS_PERMISSION);
-  if (!allowed) return (<><PageHeader title="Manager's Ledger" /><PermissionDenied module="Books" /></>);
-  const params = await searchParams;
+  if (!allowed) return (<><PageHeader title={TITLE} /><PermissionDenied module="Books" /></>);
+  const { code, ...params } = await searchParams;
   const accounts = await getAccounts({}, user);
-  const account = accounts.ok ? accounts.data.find((a) => a.code === MANAGER_ACCOUNT) : null;
+  const people = accounts.ok ? accounts.data.filter((a) => a.parentCode === PEOPLE_GROUP && !a.isGroup && a.isActive) : [];
+  const account = people.find((a) => a.code === code) ?? people.find((a) => a.code === DEFAULT_ACCOUNT) ?? people[0];
   if (!accounts.ok || !account) {
-    return (<><PageHeader title="Manager's Ledger" /><Notice tone="warning">{accounts.ok ? `Account ${MANAGER_ACCOUNT} is not in the chart of accounts yet.` : accounts.message}</Notice></>);
+    return (<><PageHeader title={TITLE} /><Notice tone="warning">{accounts.ok ? "No People & Founders accounts in the chart of accounts yet." : accounts.message}</Notice></>);
   }
   const ledger = await getGeneralLedger({ ...params, accountId: String(account.id) }, user);
+  const keep = new URLSearchParams(Object.entries({ from: params.from, to: params.to }).filter(([, v]) => v)).toString();
   const d = ledger.ok ? ledger.data : null;
   const opening = d ? position(d.opening) : null;
   const closing = d ? position(d.closing) : null;
@@ -44,19 +49,29 @@ export default async function ManagerLedgerPage({ searchParams }) {
   return (
     <>
       <PageHeader
-        title="Manager's Ledger"
-        description={`${account.name}: imprest given to him, company expenses he paid himself, and the balance between them.`}
+        title={TITLE}
+        description={`${account.name}: money given to the person, company expenses they paid themselves, and the balance between them.`}
       />
+      <div className="mb-3 flex flex-wrap gap-2">
+        {people.map((a) => (
+          <Link key={a.code} href={`${PATH}?${new URLSearchParams({ code: a.code })}${keep ? `&${keep}` : ""}`}
+            className={cn("rounded-full border px-3 py-1 text-[13px]", a.code === account.code ? "border-[#408dfb] bg-[#eef4ff] text-[#21263c]" : "border-line text-ink-soft hover:border-[#408dfb]")}>
+            {a.name}
+          </Link>
+        ))}
+      </div>
       <Card>
-        <PeriodForm path={PATH} params={params} />
+        <PeriodForm path={PATH} params={params} extra={{ code: account.code }}>
+          <input type="hidden" name="code" value={account.code} />
+        </PeriodForm>
         {!ledger.ok ? <div className="p-4"><Notice tone="warning">{ledger.message}</Notice></div> : (
           <>
             <ReportTitle title={`${account.name} - Ledger`} from={d.from} to={d.to} />
             <div className="px-4 pb-4">
               <StatGrid>
                 <StatCard label={`Opening · ${opening.label}`} value={opening.text} tone="neutral" />
-                <StatCard label="Given to manager" value={<Amount value={d.totalDebit} />} tone="neutral" />
-                <StatCard label="Spent by manager for company" value={<Amount value={d.totalCredit} />} tone="neutral" />
+                <StatCard label="Given to employee" value={<Amount value={d.totalDebit} />} tone="neutral" />
+                <StatCard label="Spent by employee for company" value={<Amount value={d.totalCredit} />} tone="neutral" />
                 <StatCard label={`Closing · ${closing.label}`} value={closing.text} />
               </StatGrid>
             </div>
