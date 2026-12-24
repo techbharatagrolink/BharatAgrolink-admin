@@ -250,7 +250,7 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, customers
       gstTreatment: v.gstTreatment || null, sourceState: v.sourceState || null, destinationState: v.destinationState || null,
       reverseCharge: v.reverseCharge, gstRate: Number(v.gstRate) || 0, invoiceNo: v.invoiceNo || null,
     });
-    else if (v.kind === "vendor_payment") Object.assign(body, { vendorId: v.vendorId ? Number(v.vendorId) : null, mode: v.mode });
+    else if (k.doc === "vpay") Object.assign(body, { vendorId: v.vendorId ? Number(v.vendorId) : null, mode: v.mode });
     else body.accountCode = accountValue || null;
     start(async () => {
       const r = await categorizeBankLineAction(line.id, body);
@@ -302,10 +302,10 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, customers
           </>
         )}
 
-        {(v.kind === "expense" || v.kind === "vendor_payment") && (
-          <Row label="Vendor" required={v.kind === "vendor_payment"}>
+        {(v.kind === "expense" || k.doc === "vpay") && (
+          <Row label="Vendor" required={k.doc === "vpay"}>
             <Select value={v.vendorId} onChange={pickVendor} options={allVendors.map((x) => ({ value: String(x.id), label: x.displayName, hint: x.companyName && x.companyName !== x.displayName ? x.companyName : "" }))}
-              placeholder="Select a vendor" required={v.kind === "vendor_payment"} searchable footer={{ label: "New Vendor", onClick: () => setNewVendor(true) }} />
+              placeholder="Select a vendor" required={k.doc === "vpay"} searchable footer={{ label: "New Vendor", onClick: () => setNewVendor(true) }} />
             {newVendor && (
               <NewVendorDialog open onClose={() => setNewVendor(false)} states={states}
                 onCreated={(vd) => {
@@ -329,10 +329,10 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, customers
           </>
         )}
 
-        {v.kind === "vendor_payment" && (
+        {k.doc === "vpay" && (
           <Row label="Payment Mode"><Select value={v.mode} onChange={set("mode")} options={MODES.map((m) => ({ value: m, label: m }))} /></Row>
         )}
-        {v.kind !== "expense" && v.kind !== "vendor_payment" && !k.doc && (
+        {v.kind !== "expense" && !k.doc && (
           <Row label={side === "out" ? "Paid To" : "Received From"}><Input value={v.party} onChange={set("party")} maxLength={150} placeholder="Name (optional)" /></Row>
         )}
         {v.kind !== "expense" && <Row label="Reference#"><Input value={v.reference} onChange={set("reference")} maxLength={80} /></Row>}
@@ -344,7 +344,7 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, customers
         )}
         <div className="mt-3 border-t border-line pt-3"><ReceiptPicker files={files} setFiles={setFiles} /></div>
 
-        {v.kind === "vendor_payment" && <p className="mt-1 text-xs text-ink-soft">The payment is saved unused; set it against the vendor&apos;s bills from the payment page.</p>}
+        {k.doc === "vpay" && <p className="mt-1 text-xs text-ink-soft">{k.advance ? "Saved as an advance to this vendor (Dr Accounts Payable): set it against the vendor\u2019s bills later from the payment page." : "The payment is saved unused; set it against the vendor\u2019s bills from the payment page."}</p>}
         {!k.doc && <p className="mt-1 text-xs text-ink-soft">Posts {side === "out" ? "Dr" : "Cr"} the account picked, {side === "out" ? "Cr" : "Dr"} this bank account, on the statement date.</p>}
       </div>
       <div className="mt-3 flex gap-2 border-t border-line pt-3">
