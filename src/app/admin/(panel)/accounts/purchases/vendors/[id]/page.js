@@ -8,7 +8,7 @@ import { Notice, PageHeader } from "@/components/ui/page";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { BOOKS_PERMISSION } from "@/components/admin/finance/books/books-parts";
+import { BOOKS_PERMISSION, invoiceHref } from "@/components/admin/finance/books/books-parts";
 import { HistoryList, PURCHASES } from "@/components/admin/finance/purchases/purchase-parts";
 import { TREATMENT_LABEL } from "@/components/admin/finance/purchases/purchase-forms";
 import { inr } from "@/components/admin/finance/sales/sales-view";
@@ -248,6 +248,10 @@ export default async function VendorPage({ params, searchParams }) {
 
         {tab === "statement" && (
           <div className="p-6">
+            <div className="mx-auto mb-3 flex max-w-4xl justify-end gap-2 text-[13px]">
+              <a href={invoiceHref({ docKey: `vstmt:${v.id}` })} target="_blank" rel="noopener noreferrer" className="rounded border border-[#d6d6e0] bg-white px-3 py-1.5 text-ink hover:bg-[#f2f3f7]">View PDF</a>
+              <a href={invoiceHref({ docKey: `vstmt:${v.id}` }, true)} target="_blank" rel="noopener noreferrer" className="rounded border border-[#d6d6e0] bg-white px-3 py-1.5 text-ink hover:bg-[#f2f3f7]">Download / Print</a>
+            </div>
             <div className="mx-auto max-w-4xl border border-[#e4e4ec] px-8 py-8">
               <div className="text-center"><div className="text-[13px] text-[#6c718a]">Agrolink Manufacturing Pvt. Ltd.</div><h2 className="mt-1 text-xl">Vendor Statement</h2><div className="mt-1 text-[13px]">{v.displayName}</div></div>
               <div className="ml-auto mt-6 w-72 text-[13px]">

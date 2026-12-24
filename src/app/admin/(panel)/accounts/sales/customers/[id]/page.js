@@ -8,7 +8,7 @@ import { Notice, PageHeader } from "@/components/ui/page";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { BOOKS_PERMISSION } from "@/components/admin/finance/books/books-parts";
+import { BOOKS_PERMISSION, invoiceHref } from "@/components/admin/finance/books/books-parts";
 import { SALES } from "@/components/admin/finance/sales/sales-parts";
 import { inr } from "@/components/admin/finance/sales/sales-view";
 import { CommentsHistory } from "@/components/admin/finance/sales/sales-tools";
@@ -165,10 +165,15 @@ export default async function CustomerPage({ params, searchParams }) {
 
         {tab === "statement" && (
           <div className="p-6">
+            <div className="mx-auto mb-3 flex max-w-4xl justify-end gap-2 text-[13px]">
+              <a href={invoiceHref({ docKey: `cstmt:${c.id}` })} target="_blank" rel="noopener noreferrer" className="rounded border border-[#d6d6e0] bg-white px-3 py-1.5 text-ink hover:bg-[#f2f3f7]">View PDF</a>
+              <a href={invoiceHref({ docKey: `cstmt:${c.id}` }, true)} target="_blank" rel="noopener noreferrer" className="rounded border border-[#d6d6e0] bg-white px-3 py-1.5 text-ink hover:bg-[#f2f3f7]">Download / Print</a>
+            </div>
             <div className="mx-auto max-w-4xl border border-[#e4e4ec] px-8 py-8">
               <div className="text-center"><div className="text-[13px] text-[#6c718a]">Agrolink Manufacturing Pvt. Ltd.</div><h2 className="mt-1 text-xl">Statement of Accounts</h2><div className="mt-1 text-[13px]">{c.name}</div></div>
               <div className="ml-auto mt-6 w-72 text-[13px]">
                 <div className="bg-[#f2f3f7] px-3 py-1.5 font-semibold">Account Summary</div>
+                {c.openingBalance ? <div className="flex justify-between px-3 py-1"><span>Opening Balance</span><span className="tabular-nums">{inr(c.openingBalance)}</span></div> : null}
                 <div className="flex justify-between px-3 py-1"><span>Invoiced Amount</span><span className="tabular-nums">{inr(c.invoiced)}</span></div>
                 <div className="flex justify-between px-3 py-1"><span>Credit Notes</span><span className="tabular-nums">{inr(c.credited)}</span></div>
                 <div className="flex justify-between px-3 py-1"><span>Amount Received</span><span className="tabular-nums">{inr(c.received)}</span></div>
@@ -179,9 +184,9 @@ export default async function CustomerPage({ params, searchParams }) {
                 <tbody>
                   {[...c.statement].reverse().map((e, i) => (
                     <tr key={i} className="border-b border-[#f0f0f4]">
-                      <td className="px-3 py-2">{formatDate(e.date)}</td>
+                      <td className="px-3 py-2">{e.date ? formatDate(e.date) : ""}</td>
                       <td className="px-3 py-2">{e.kind}</td>
-                      <td className="px-3 py-2"><Link href={`${SALES}/${e.href === "payment" ? "payments" : "invoices"}/${e.id}`} className="text-[#408dfb] hover:underline">{e.no}</Link>{e.detail ? <span className="text-ink-soft"> · {e.detail}</span> : null}</td>
+                      <td className="px-3 py-2">{e.id ? <Link href={`${SALES}/${e.href === "payment" ? "payments" : "invoices"}/${e.id}`} className="text-[#408dfb] hover:underline">{e.no}</Link> : null}{e.detail ? <span className="text-ink-soft"> · {e.detail}</span> : null}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{e.amount ? inr(e.amount) : ""}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{e.payment ? inr(e.payment) : ""}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{inr(e.balance)}</td>

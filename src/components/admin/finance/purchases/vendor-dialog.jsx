@@ -25,18 +25,18 @@ export const GST_TREATMENT_OPTIONS = [
   { value: "sez", label: "Special Economic Zone", hint: "Business (Unit) that is located in a Special Economic Zone (SEZ) of India or a SEZ Developer" },
 ];
 
-const SALUTATIONS = ["Mr.", "Mrs.", "Ms.", "Miss.", "Dr."];
-const TERMS = [["0", "Due on Receipt"], ["15", "Net 15"], ["30", "Net 30"], ["45", "Net 45"], ["60", "Net 60"]];
+export const SALUTATIONS = ["Mr.", "Mrs.", "Ms.", "Miss.", "Dr."];
+export const TERMS = [["0", "Due on Receipt"], ["15", "Net 15"], ["30", "Net 30"], ["45", "Net 45"], ["60", "Net 60"]];
 const TABS = [["other", "Other Details"], ["address", "Address"], ["bank", "Bank Details"], ["remarks", "Remarks"]];
-const EMPTY_ADDRESS = { attention: "", street1: "", street2: "", city: "", state: "", pin: "", phone: "" };
+export const EMPTY_ADDRESS = { attention: "", street1: "", street2: "", city: "", state: "", pin: "", phone: "" };
 
 /** Address parts -> the one text block the books keep (also what the PDFs print). */
-function addressText(a, stateName) {
+export function addressText(a, stateName) {
   const cityLine = [a.city, [stateName(a.state), a.pin].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   return [a.attention, a.street1, a.street2, cityLine, a.phone ? `Phone: ${a.phone}` : ""].filter((x) => String(x).trim()).join("\n");
 }
 
-function Row({ label, required, children, info }) {
+export function Row({ label, required, children, info }) {
   return (
     <div className="grid items-start gap-2 py-1.5 sm:grid-cols-[150px_1fr]">
       <span className={cn("pt-2 text-[13px]", required ? "text-[#d6475d]" : "text-ink")} title={info}>{label}{required ? "*" : ""}</span>
@@ -45,7 +45,7 @@ function Row({ label, required, children, info }) {
   );
 }
 
-function AddressBlock({ title, value, onChange, states, extra }) {
+export function AddressBlock({ title, value, onChange, states, extra }) {
   const set = (k) => (e) => onChange({ ...value, [k]: e.target.value });
   return (
     <div>

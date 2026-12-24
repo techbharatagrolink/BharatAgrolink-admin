@@ -9,7 +9,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import { GST_TREATMENT_OPTIONS } from "@/components/admin/finance/purchases/vendor-dialog";
+import { AddressBlock, EMPTY_ADDRESS, GST_TREATMENT_OPTIONS, SALUTATIONS, addressText } from "@/components/admin/finance/purchases/vendor-dialog";
 import { savePurchaseAction, voidPurchaseAction } from "@/lib/actions/admin/finance-purchases";
 
 /* Accounts > Purchases forms, laid out like Zoho Books (label left, field right). Accounting is done by the API. */
@@ -81,66 +81,119 @@ function Footer({ pending, cancelHref, message, label = "Save" }) {
 /* ---------------- vendor ---------------- */
 
 export function VendorForm({ vendor, meta }) {
+  const [tab, setTab] = useState("other");
   const [v, setV] = useState(() => ({
-    displayName: vendor?.displayName ?? "", companyName: vendor?.companyName ?? "", email: vendor?.email ?? "", phone: vendor?.phone ?? "",
+    salutation: vendor?.salutation ?? "", firstName: vendor?.firstName ?? "", lastName: vendor?.lastName ?? "",
+    displayName: vendor?.displayName ?? "", companyName: vendor?.companyName ?? "", email: vendor?.email ?? "", phone: vendor?.phone ?? "", mobile: vendor?.mobile ?? "",
     gstTreatment: vendor?.gstTreatment ?? "registered_regular", gstin: vendor?.gstin ?? "", legalName: vendor?.legalName ?? "",
     sourceState: vendor?.sourceState ?? "", pan: vendor?.pan ?? "", msme: vendor?.msme ?? false,
+    openingBalance: vendor?.openingBalance ? String(vendor.openingBalance) : "",
     paymentTermsDays: String(vendor?.paymentTermsDays ?? 0), tdsSection: vendor?.tdsSection ?? "", tdsRate: vendor?.tdsRate ?? "",
-    address: vendor?.address ?? "", bankDetails: vendor?.bankDetails ?? "", remarks: vendor?.remarks ?? "",
-    isActive: vendor?.isActive ?? true,
+    bankDetails: vendor?.bankDetails ?? "", remarks: vendor?.remarks ?? "", isActive: vendor?.isActive ?? true,
   }));
+  const [billing, setBilling] = useState(() => ({ ...EMPTY_ADDRESS, street1: vendor?.address ?? "" }));
+  const [shipping, setShipping] = useState(() => ({ ...EMPTY_ADDRESS, street1: vendor?.shippingAddress ?? "" }));
   const set = (k) => (e) => setV((s) => ({ ...s, [k]: e?.target ? (e.target.type === "checkbox" ? e.target.checked : e.target.value) : e }));
   const { save, pending, errors, message } = useSave("vendor", vendor?.id, (d) => `${PURCHASES}/vendors/${d.id}`);
   const registered = ["registered_regular", "registered_composition", "sez"].includes(v.gstTreatment);
+  const states = stateOptions(meta.states);
+  const stateName = (code) => meta.states.find((x) => x.code === code)?.name ?? code;
+  const text = (a) => (a.attention || a.street2 || a.city || a.state || a.pin || a.phone ? addressText(a, stateName) : a.street1.trim());
+  const person = [v.firstName, v.lastName].filter(Boolean).join(" ");
+  const suggestions = [...new Set([v.companyName, [v.salutation, person].filter(Boolean).join(" "), person].filter((x) => x && x.trim()))];
+  const terms = [["0", "Due on Receipt"], ["7", "Net 7"], ["15", "Net 15"], ["30", "Net 30"], ["45", "Net 45"], ["60", "Net 60"]];
+  if (!terms.some(([d]) => d === v.paymentTermsDays)) terms.push([v.paymentTermsDays, `Net ${v.paymentTermsDays}`]);
   const submit = (e) => {
     e.preventDefault();
     save({
-      ...v, paymentTermsDays: Number(v.paymentTermsDays) || 0, tdsRate: v.tdsRate === "" ? null : Number(v.tdsRate),
-      sourceState: v.sourceState || null, gstin: registered ? v.gstin : null, ...(vendor ? {} : { isActive: undefined }),
+      ...v, salutation: v.salutation || null, firstName: v.firstName || null, lastName: v.lastName || null, mobile: v.mobile || null,
+      paymentTermsDays: Number(v.paymentTermsDays) || 0, tdsRate: v.tdsRate === "" ? null : Number(v.tdsRate), openingBalance: Number(v.openingBalance) || 0,
+      sourceState: v.sourceState || null, gstin: registered ? v.gstin : null, address: text(billing), shippingAddress: text(shipping) || null,
+      ...(vendor ? {} : { isActive: undefined }),
     });
   };
+  const VTABS = [["other", "Other Details"], ["address", "Address"], ["bank", "Bank Details"], ["remarks", "Remarks"]];
   return (
     <form onSubmit={submit}>
       <Card className="px-5 py-3">
-        <Row label="Display Name" required error={errors.displayName}><Input value={v.displayName} onChange={set("displayName")} /></Row>
-        <Row label="Company Name" error={errors.companyName}><Input value={v.companyName} onChange={set("companyName")} /></Row>
-        <Row label="Email Address" error={errors.email}><Input type="email" value={v.email} onChange={set("email")} /></Row>
-        <Row label="Phone" error={errors.phone}><Input value={v.phone} onChange={set("phone")} placeholder="+91" /></Row>
-      </Card>
-      <Card className="mt-4 px-5 py-3">
-        <h3 className="py-2 text-base font-semibold text-ink">Other Details</h3>
-        <Row label="GST Treatment" required error={errors.gstTreatment}>
-          <Select value={v.gstTreatment} onChange={set("gstTreatment")} options={GST_TREATMENT_OPTIONS} />
-        </Row>
-        {registered && (
-          <>
-            <Row label="GSTIN / UIN" required error={errors.gstin} hint="State and PAN are read from the GSTIN.">
-              <Input value={v.gstin} onChange={(e) => setV((s) => ({ ...s, gstin: e.target.value.toUpperCase() }))} maxLength={15} />
-            </Row>
-            <Row label="Business Legal Name" error={errors.legalName}><Input value={v.legalName} onChange={set("legalName")} /></Row>
-          </>
-        )}
-        {v.gstTreatment !== "overseas" && (
-          <Row label="Source of Supply" error={errors.sourceState} hint={registered ? "Leave empty to take it from the GSTIN." : null}>
-            <Select value={v.sourceState} onChange={set("sourceState")} options={stateOptions(meta.states)} placeholder="State" />
-          </Row>
-        )}
-        <Row label="PAN" error={errors.pan}><Input value={v.pan} onChange={(e) => setV((s) => ({ ...s, pan: e.target.value.toUpperCase() }))} maxLength={10} /></Row>
-        <Row label="MSME Registered?"><Checkbox checked={v.msme} onChange={set("msme")} label="This vendor is MSME registered" /></Row>
-        <Row label="Payment Terms" error={errors.paymentTermsDays}>
-          <Select value={v.paymentTermsDays} onChange={set("paymentTermsDays")}
-            options={[["0", "Due on Receipt"], ["7", "Net 7"], ["15", "Net 15"], ["30", "Net 30"], ["45", "Net 45"], ["60", "Net 60"]].map(([value, label]) => ({ value, label }))} />
-        </Row>
-        <Row label="TDS" error={errors.tdsSection} hint="Kept back on this vendor's bills, e.g. 194C 2% or 194J 10%.">
-          <div className="flex gap-2">
-            <Input value={v.tdsSection} onChange={set("tdsSection")} placeholder="Section (194C)" className="w-40" />
-            <Input type="number" min="0" max="30" step="0.01" value={v.tdsRate} onChange={set("tdsRate")} placeholder="Rate %" className="w-28" />
+        <Row label="Primary Contact">
+          <div className="grid max-w-2xl gap-2 sm:grid-cols-[130px_1fr_1fr]">
+            <Select value={v.salutation} onChange={set("salutation")} options={SALUTATIONS} placeholder="Salutation" />
+            <Input value={v.firstName} onChange={set("firstName")} placeholder="First Name" maxLength={80} />
+            <Input value={v.lastName} onChange={set("lastName")} placeholder="Last Name" maxLength={80} />
           </div>
         </Row>
-        <Row label="Address" error={errors.address}><Textarea value={v.address} onChange={set("address")} rows={3} /></Row>
-        <Row label="Bank Details" error={errors.bankDetails}><Textarea value={v.bankDetails} onChange={set("bankDetails")} rows={2} placeholder="Account no., IFSC, bank" /></Row>
-        <Row label="Remarks" error={errors.remarks}><Textarea value={v.remarks} onChange={set("remarks")} rows={2} /></Row>
-        {vendor && <Row label="Status"><Checkbox checked={v.isActive} onChange={set("isActive")} label="Active" /></Row>}
+        <Row label="Company Name" error={errors.companyName}><Input value={v.companyName} onChange={set("companyName")} /></Row>
+        <Row label="Display Name" required error={errors.displayName}>
+          <Input value={v.displayName} onChange={set("displayName")} list="vendor-form-names" placeholder="Select or type to add" />
+          <datalist id="vendor-form-names">{suggestions.map((x) => <option key={x} value={x} />)}</datalist>
+        </Row>
+        <Row label="Email Address" error={errors.email}><Input type="email" value={v.email} onChange={set("email")} /></Row>
+        <Row label="Phone" error={errors.phone || errors.mobile}>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Input value={v.phone} onChange={set("phone")} placeholder="Work Phone" inputMode="tel" maxLength={20} />
+            <Input value={v.mobile} onChange={set("mobile")} placeholder="Mobile" inputMode="tel" maxLength={20} />
+          </div>
+        </Row>
+      </Card>
+      <Card className="mt-4 px-5 py-3">
+        <nav className="mb-2 flex gap-6 border-b border-[#ebeaf2]">
+          {VTABS.map(([k, l]) => (
+            <button key={k} type="button" onClick={() => setTab(k)}
+              className={`-mb-px border-b-2 px-1 py-2 text-[14px] ${tab === k ? "border-[#408dfb] font-medium text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>{l}</button>
+          ))}
+        </nav>
+        {tab === "other" && (
+          <>
+            <Row label="GST Treatment" required error={errors.gstTreatment}>
+              <Select value={v.gstTreatment} onChange={set("gstTreatment")} options={GST_TREATMENT_OPTIONS} />
+            </Row>
+            {registered && (
+              <>
+                <Row label="GSTIN / UIN" required error={errors.gstin} hint="State and PAN are read from the GSTIN.">
+                  <Input value={v.gstin} onChange={(e) => setV((s) => ({ ...s, gstin: e.target.value.toUpperCase() }))} maxLength={15} />
+                </Row>
+                <Row label="Business Legal Name" error={errors.legalName}><Input value={v.legalName} onChange={set("legalName")} /></Row>
+              </>
+            )}
+            {v.gstTreatment !== "overseas" && (
+              <Row label="Source of Supply" error={errors.sourceState} hint={registered ? "Leave empty to take it from the GSTIN." : null}>
+                <Select value={v.sourceState} onChange={set("sourceState")} options={states} placeholder="State" searchable />
+              </Row>
+            )}
+            <Row label="PAN" error={errors.pan}><Input value={v.pan} onChange={(e) => setV((s) => ({ ...s, pan: e.target.value.toUpperCase() }))} maxLength={10} /></Row>
+            <Row label="MSME Registered?"><Checkbox checked={v.msme} onChange={set("msme")} label="This vendor is MSME registered" /></Row>
+            <Row label="Currency"><span className="block pt-2 text-sm">INR- Indian Rupee</span></Row>
+            <Row label="Opening Balance" error={errors.openingBalance} hint="What we already owed this provider on 1 Apr 2026, before these books.">
+              <div className="flex max-w-xs items-center"><span className="rounded-l border border-r-0 border-[#d6d6e0] bg-[#f7f7fa] px-2 py-2 text-sm">INR</span>
+                <Input type="number" step="0.01" value={v.openingBalance} onChange={set("openingBalance")} className="rounded-l-none" /></div>
+            </Row>
+            <Row label="Payment Terms" error={errors.paymentTermsDays}>
+              <Select value={v.paymentTermsDays} onChange={set("paymentTermsDays")} options={terms.map(([value, label]) => ({ value, label }))} />
+            </Row>
+            <Row label="TDS" error={errors.tdsSection} hint="Kept back on this vendor's bills, e.g. 194C 2% or 194J 10%.">
+              <div className="flex gap-2">
+                <Input value={v.tdsSection} onChange={set("tdsSection")} placeholder="Section (194C)" className="w-40" />
+                <Input type="number" min="0" max="30" step="0.01" value={v.tdsRate} onChange={set("tdsRate")} placeholder="Rate %" className="w-28" />
+              </div>
+            </Row>
+            {vendor && <Row label="Status"><Checkbox checked={v.isActive} onChange={set("isActive")} label="Active" /></Row>}
+          </>
+        )}
+        {tab === "address" && (
+          <div className="grid gap-8 py-2 lg:grid-cols-2">
+            <AddressBlock title="Billing Address" value={billing} onChange={setBilling} states={states} />
+            <AddressBlock title="Shipping Address" value={shipping} onChange={setShipping} states={states}
+              extra={<button type="button" onClick={() => setShipping(billing)} className="text-[13px] font-normal text-[#408dfb] hover:underline">( ↓ Copy billing address )</button>} />
+            {errors.address && <span className="text-xs text-danger-ink">{errors.address}</span>}
+          </div>
+        )}
+        {tab === "bank" && (
+          <Row label="Bank Details" error={errors.bankDetails}><Textarea value={v.bankDetails} onChange={set("bankDetails")} rows={4} placeholder={"Account holder\nBank\nAccount number\nIFSC"} /></Row>
+        )}
+        {tab === "remarks" && (
+          <Row label="Remarks" error={errors.remarks}><Textarea value={v.remarks} onChange={set("remarks")} rows={4} placeholder="For internal use" /></Row>
+        )}
       </Card>
       <Footer pending={pending} message={message} cancelHref={vendor ? `${PURCHASES}/vendors/${vendor.id}` : `${PURCHASES}/vendors`} />
     </form>

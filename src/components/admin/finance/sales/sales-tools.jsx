@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
+import { AddressBlock, EMPTY_ADDRESS, GST_TREATMENT_OPTIONS, Row, SALUTATIONS, TERMS, addressText } from "@/components/admin/finance/purchases/vendor-dialog";
 import { addCommentAction, refundReceiptAction, saveCustomerAction, sendSalesDocAction } from "@/lib/actions/admin/finance-sales";
 
 /* Zoho Sales tools: customer form, comments & history, send by email, refund. */
@@ -18,41 +19,140 @@ function Err({ errors, name }) {
   return errors?.[name] ? <span className="mt-1 block text-xs text-danger-ink">{errors[name]}</span> : null;
 }
 
-/** New / edit customer. A marketplace seller's details come from its seller profile: only the payment terms change here. */
+/** A saved address text back into the form: the whole text goes in Street 1 (the books keep one text block). */
+const addressFrom = (text) => ({ ...EMPTY_ADDRESS, street1: text ?? "" });
+
+/**
+ * Zoho's New Customer: Customer Type, Primary Contact (salutation, first / last name), Company Name, Display Name,
+ * Email, Work Phone / Mobile, then tabs Other Details (GST treatment, GSTIN, place of supply, PAN, opening balance,
+ * payment terms), Address (billing + shipping with "Copy billing address") and Remarks.
+ * A marketplace seller's details come from its seller profile: only the payment terms change here.
+ */
 export function CustomerForm({ customer = null, states }) {
   const router = useRouter();
   const { notify } = useToast();
   const [pending, start] = useTransition();
   const [errors, setErrors] = useState({});
+  const [tab, setTab] = useState("other");
   const seller = !!customer?.sellerId;
+  const opts = states.map((x) => ({ value: x.code, label: `[${x.code}] - ${x.name}` }));
+  const stateName = (code) => states.find((x) => x.code === code)?.name ?? code;
   const [v, setV] = useState({
-    name: customer?.name ?? "", gstin: customer?.gstin ?? "", state: customer?.state ?? "", email: customer?.email ?? "",
-    phone: customer?.phone ?? "", address: customer?.address ?? "", paymentTermsDays: String(customer?.paymentTermsDays ?? 0),
+    customerType: customer?.customerType ?? "business", salutation: customer?.salutation ?? "", firstName: customer?.firstName ?? "",
+    lastName: customer?.lastName ?? "", companyName: customer?.companyName ?? "", name: customer?.name ?? "", email: customer?.email ?? "",
+    phone: customer?.phone ?? "", mobile: customer?.mobile ?? "",
+    gstTreatment: customer?.gstTreatment ?? (customer?.gstin ? "registered_regular" : customer ? "unregistered" : "registered_regular"),
+    gstin: customer?.gstin ?? "", state: customer?.state ?? "", pan: customer?.pan ?? "",
+    openingBalance: customer?.openingBalance ? String(customer.openingBalance) : "", paymentTermsDays: String(customer?.paymentTermsDays ?? 0), remarks: customer?.remarks ?? "",
   });
-  const set = (k) => (e) => setV((s) => ({ ...s, [k]: e.target.value }));
+  const [billing, setBilling] = useState(() => addressFrom(customer?.address));
+  const [shipping, setShipping] = useState(() => addressFrom(customer?.shippingAddress));
+  const set = (k) => (e) => setV((x) => ({ ...x, [k]: e?.target ? e.target.value : e }));
+  const registered = ["registered_regular", "registered_composition", "sez"].includes(v.gstTreatment);
+  const person = [v.firstName, v.lastName].filter(Boolean).join(" ");
+  const suggestions = [...new Set([v.companyName, [v.salutation, person].filter(Boolean).join(" "), person].filter((x) => x && x.trim()))];
+  const terms = TERMS.some(([d]) => d === v.paymentTermsDays) ? TERMS : [...TERMS, [v.paymentTermsDays, `Net ${v.paymentTermsDays}`]];
+  // a saved address is one text block: keep it as typed unless the parts were filled
+  const text = (a) => (a.attention || a.street2 || a.city || a.state || a.pin || a.phone ? addressText(a, stateName) : a.street1.trim());
+
   const submit = (e) => {
     e.preventDefault();
+    const body = seller ? { paymentTermsDays: Number(v.paymentTermsDays) } : {
+      name: v.name.trim(), customerType: v.customerType, salutation: v.salutation || null, firstName: v.firstName || null, lastName: v.lastName || null,
+      companyName: v.companyName || null, email: v.email, phone: v.phone || null, mobile: v.mobile || null, gstTreatment: v.gstTreatment,
+      gstin: registered ? v.gstin || null : null, state: v.gstTreatment === "overseas" ? null : v.state || null, pan: v.pan || null,
+      openingBalance: Number(v.openingBalance) || 0, paymentTermsDays: Number(v.paymentTermsDays) || 0,
+      address: text(billing) || null, shippingAddress: text(shipping) || null, remarks: v.remarks || null,
+    };
+    if (!seller && !body.name) { setErrors({ name: "Enter the display name." }); return; }
     start(async () => {
-      const body = seller ? { paymentTermsDays: Number(v.paymentTermsDays) } : { ...v, state: v.state || null, paymentTermsDays: Number(v.paymentTermsDays) };
       const r = await saveCustomerAction(customer?.id ?? null, body);
-      if (!r.ok) { setErrors(r.fieldErrors ?? {}); notify({ tone: "error", message: r.message }); return; }
+      if (!r.ok) {
+        setErrors(r.fieldErrors ?? {}); notify({ tone: "error", message: r.message });
+        if (r.fieldErrors?.gstin || r.fieldErrors?.pan || r.fieldErrors?.openingBalance) setTab("other");
+        return;
+      }
       notify({ tone: "success", message: "Customer saved." });
       router.push(`/admin/accounts/sales/customers/${r.data.id}`);
     });
   };
-  const row = "grid items-start gap-2 sm:grid-cols-[200px_1fr] py-2";
-  const lab = "pt-2 text-sm text-ink";
+  const err = (k) => <Err errors={errors} name={k} />;
+  const CTABS = [["other", "Other Details"], ["address", "Address"], ["remarks", "Remarks"]];
+
   return (
-    <form onSubmit={submit} className="max-w-3xl">
+    <form onSubmit={submit} className="max-w-4xl text-[13px]">
       {seller && <p className="mb-3 rounded bg-[#eaf2fe] px-3 py-2 text-sm text-ink">This customer is a marketplace seller: name, GSTIN, state and contact come from the seller profile. Only the payment terms are kept here.</p>}
-      <div className={row}><span className={`${lab} text-[#d6475d]`}>Display Name*</span><div><Input value={v.name} onChange={set("name")} required disabled={seller} /><Err errors={errors} name="name" /></div></div>
-      <div className={row}><span className={lab}>GSTIN</span><div><Input value={v.gstin} onChange={set("gstin")} maxLength={15} disabled={seller} placeholder="15 characters" /><Err errors={errors} name="gstin" /></div></div>
-      <div className={row}><span className={lab}>Place of Supply</span>
-        <Select value={v.state} onChange={set("state")} disabled={seller} placeholder="From the GSTIN" options={states.map((s) => ({ value: s.code, label: `[${s.code}] - ${s.name}` }))} /></div>
-      <div className={row}><span className={lab}>Email Address</span><div><Input type="email" value={v.email} onChange={set("email")} disabled={seller} /><Err errors={errors} name="email" /></div></div>
-      <div className={row}><span className={lab}>Phone</span><Input value={v.phone} onChange={set("phone")} disabled={seller} /></div>
-      <div className={row}><span className={lab}>Billing Address</span><Textarea value={v.address} onChange={set("address")} rows={3} disabled={seller} /></div>
-      <div className={row}><span className={lab}>Payment Terms (days)</span><Input type="number" min="0" max="365" value={v.paymentTermsDays} onChange={set("paymentTermsDays")} className="w-32" /></div>
+      <fieldset disabled={seller} className="contents">
+        <Row label="Customer Type">
+          <div className="flex gap-5 pt-2">
+            {[["business", "Business"], ["individual", "Individual"]].map(([k, l]) => (
+              <label key={k} className="inline-flex items-center gap-1.5"><input type="radio" name="customerType" checked={v.customerType === k} onChange={() => set("customerType")(k)} /> {l}</label>
+            ))}
+          </div>
+        </Row>
+        <Row label="Primary Contact">
+          <div className="grid max-w-2xl gap-2 sm:grid-cols-[130px_1fr_1fr]">
+            <Select value={v.salutation} onChange={set("salutation")} options={SALUTATIONS} placeholder="Salutation" disabled={seller} />
+            <Input value={v.firstName} onChange={set("firstName")} placeholder="First Name" maxLength={80} />
+            <Input value={v.lastName} onChange={set("lastName")} placeholder="Last Name" maxLength={80} />
+          </div>
+        </Row>
+        <Row label="Company Name"><Input value={v.companyName} onChange={set("companyName")} maxLength={150} className="max-w-md" /></Row>
+        <Row label="Display Name" required>
+          <Input value={v.name} onChange={set("name")} list="customer-display-names" placeholder="Select or type to add" maxLength={150} className="max-w-md" />
+          <datalist id="customer-display-names">{suggestions.map((x) => <option key={x} value={x} />)}</datalist>
+          {err("name")}
+        </Row>
+        <Row label="Email Address"><Input type="email" value={v.email} onChange={set("email")} maxLength={150} className="max-w-md" />{err("email")}</Row>
+        <Row label="Phone">
+          <div className="grid max-w-md gap-2 sm:grid-cols-2">
+            <Input value={v.phone} onChange={set("phone")} placeholder="Work Phone" inputMode="tel" maxLength={20} />
+            <Input value={v.mobile} onChange={set("mobile")} placeholder="Mobile" inputMode="tel" maxLength={20} />
+          </div>
+        </Row>
+      </fieldset>
+
+      <nav className="mt-4 flex gap-6 border-b border-[#ebeaf2]">
+        {CTABS.map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setTab(k)}
+            className={`-mb-px border-b-2 px-1 pb-2 text-[14px] ${tab === k ? "border-[#408dfb] font-medium text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>{l}</button>
+        ))}
+      </nav>
+
+      <div className="pt-3">
+        {tab === "other" && (
+          <>
+            <fieldset disabled={seller} className="contents">
+              <Row label="GST Treatment" required><Select value={v.gstTreatment} onChange={set("gstTreatment")} options={GST_TREATMENT_OPTIONS} className="max-w-md" disabled={seller} /></Row>
+              {registered && <Row label="GSTIN / UIN" required><Input value={v.gstin} onChange={set("gstin")} maxLength={15} className="max-w-md uppercase" />{err("gstin")}</Row>}
+              {v.gstTreatment !== "overseas" && (
+                <Row label="Place of Supply" required={registered}>
+                  <Select value={v.state} onChange={set("state")} options={opts} placeholder={registered ? "From the GSTIN" : "Select"} className="max-w-md" searchable disabled={seller} />
+                </Row>
+              )}
+              <Row label="PAN"><Input value={v.pan} onChange={set("pan")} maxLength={10} className="max-w-xs uppercase" />{err("pan")}</Row>
+              <Row label="Currency"><span className="block pt-2">INR- Indian Rupee</span></Row>
+              <Row label="Opening Balance" info="What this customer already owed on 1 Apr 2026, before these books. Shown on the statement and in the balance.">
+                <div className="flex max-w-xs items-center"><span className="rounded-l border border-r-0 border-[#d6d6e0] bg-[#f7f7fa] px-2 py-2">INR</span>
+                  <Input type="number" step="0.01" value={v.openingBalance} onChange={set("openingBalance")} className="rounded-l-none" /></div>
+                {err("openingBalance")}
+              </Row>
+            </fieldset>
+            <Row label="Payment Terms"><Select value={v.paymentTermsDays} onChange={set("paymentTermsDays")} options={terms.map(([value, label]) => ({ value, label }))} className="max-w-xs" /></Row>
+          </>
+        )}
+        {tab === "address" && (
+          <fieldset disabled={seller} className="grid gap-8 lg:grid-cols-2">
+            <AddressBlock title="Billing Address" value={billing} onChange={setBilling} states={opts} />
+            <AddressBlock title="Shipping Address" value={shipping} onChange={setShipping} states={opts}
+              extra={!seller && <button type="button" onClick={() => setShipping(billing)} className="text-[13px] font-normal text-[#408dfb] hover:underline">( ↓ Copy billing address )</button>} />
+          </fieldset>
+        )}
+        {tab === "remarks" && (
+          <fieldset disabled={seller}><Row label="Remarks"><Textarea value={v.remarks} onChange={set("remarks")} rows={4} maxLength={1000} placeholder="For internal use" /></Row></fieldset>
+        )}
+      </div>
+
       <div className="mt-4 flex gap-2 border-t border-line pt-4">
         <Button type="submit" variant="primary" loading={pending}>Save</Button>
         <Button type="button" variant="secondary" onClick={() => router.back()}>Cancel</Button>
