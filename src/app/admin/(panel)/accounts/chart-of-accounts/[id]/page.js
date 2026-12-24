@@ -9,6 +9,7 @@ import { AccountDialog } from "@/components/admin/finance/books/account-dialog";
 import { BOOKS, BOOKS_PERMISSION, CLASS_LABEL, money } from "@/components/admin/finance/books/books-parts";
 import { AccountLedger } from "@/components/admin/finance/books/account-ledger";
 import { PeriodForm } from "@/components/admin/finance/books/report-parts";
+import { AccountLedgerGrouped, LEDGER_VIEWS, LedgerViewTabs } from "@/components/admin/finance/books/account-ledger-grouped";
 
 export const metadata = { title: "Account" };
 
@@ -39,6 +40,7 @@ export default async function AccountDetailsPage({ params, searchParams }) {
   const { id } = await params;
   const sp = await searchParams;
   const period = { from: sp.from || BOOKS_START, to: sp.to || "" };
+  const view = LEDGER_VIEWS.some(([k]) => k === sp.view) ? sp.view : "lines";
   const [accounts, ledger] = await Promise.all([getAccounts({}, user), getGeneralLedger({ accountId: id, ...period }, user)]);
   const all = accounts.ok ? withDepth(accounts.data ?? []) : [];
   const a = all.find((x) => String(x.id) === String(id));
@@ -105,8 +107,12 @@ export default async function AccountDetailsPage({ params, searchParams }) {
 
         <div className="py-4">
           <h2 className="mb-1 px-6 text-[18px] text-ink">Account Transactions</h2>
-          <PeriodForm path={`${BOOKS}/chart-of-accounts/${a.id}`} params={period} />
-          {!ledger.ok ? <div className="p-4"><Notice tone="warning">{ledger.message}</Notice></div> : d ? <AccountLedger d={d} showAccountColumn={false} /> : null}
+          <PeriodForm path={`${BOOKS}/chart-of-accounts/${a.id}`} params={period} extra={{ view: view === "lines" ? "" : view }}>
+            {view !== "lines" && <input type="hidden" name="view" value={view} />}
+          </PeriodForm>
+          <LedgerViewTabs path={`${BOOKS}/chart-of-accounts/${a.id}`} period={period} view={view} />
+          {!ledger.ok ? <div className="p-4"><Notice tone="warning">{ledger.message}</Notice></div>
+            : d ? (view === "lines" ? <AccountLedger d={d} showAccountColumn={false} /> : <AccountLedgerGrouped d={d} by={view} path={`${BOOKS}/chart-of-accounts/${a.id}`} />) : null}
           <div className="px-6 pt-3 text-[13px]">
             <Link href={`${BOOKS}/general-ledger?accountId=${a.id}&from=${period.from}${period.to ? `&to=${period.to}` : ""}`} className="text-[#408dfb] hover:underline">Open as a report</Link>
           </div>

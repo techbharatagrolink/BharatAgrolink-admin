@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { BOOKS, BOOKS_PERMISSION } from "@/components/admin/finance/books/books-parts";
 import { AccountLedger } from "@/components/admin/finance/books/account-ledger";
 import { PeriodForm } from "@/components/admin/finance/books/report-parts";
+import { AccountLedgerGrouped, LEDGER_VIEWS, LedgerViewTabs } from "@/components/admin/finance/books/account-ledger-grouped";
 
 export const metadata = { title: "Account Transactions" };
 
@@ -26,6 +27,7 @@ export default async function AccountTransactionsPage({ searchParams }) {
   const [accounts, ledger] = await Promise.all([getAccounts({}, user), getGeneralLedger(params, user)]);
   const list = (accounts.ok ? accounts.data : []).filter((a) => !a.isGroup);
   const d = ledger.ok ? ledger.data : null;
+  const view = LEDGER_VIEWS.some(([k]) => k === params.view) ? params.view : "lines";
 
   return (
     <>
@@ -37,7 +39,8 @@ export default async function AccountTransactionsPage({ searchParams }) {
         {d && <Link href={`${BOOKS}/chart-of-accounts/${d.account.id}`} className="text-sm text-[#408dfb] hover:underline">Account details →</Link>}
       </div>
       <Card>
-        <PeriodForm path={`${BOOKS}/general-ledger`} params={params} extra={{ accountId: params.accountId }}>
+        <PeriodForm path={`${BOOKS}/general-ledger`} params={params} extra={{ accountId: params.accountId, view: view === "lines" ? "" : view }}>
+          {view !== "lines" && <input type="hidden" name="view" value={view} />}
           <label className="text-xs text-ink-muted">Account
             <Select name="accountId" defaultValue={params.accountId ?? ""} className="mt-1 w-72">
               <option value="">Choose an account</option>
@@ -48,7 +51,10 @@ export default async function AccountTransactionsPage({ searchParams }) {
         {!ledger.ok ? <div className="p-4"><Notice tone="warning">{ledger.message}</Notice></div> : !d ? (
           <EmptyState title="Choose an account" description="Pick an account above, or open one from the Chart of Accounts." />
         ) : (
-          <AccountLedger d={d} />
+          <>
+            <LedgerViewTabs path={`${BOOKS}/general-ledger`} period={{ accountId: params.accountId, from: params.from ?? "", to: params.to ?? "" }} view={view} />
+            {view === "lines" ? <AccountLedger d={d} /> : <AccountLedgerGrouped d={d} by={view} path={`${BOOKS}/general-ledger?accountId=${d.account.id}`} />}
+          </>
         )}
       </Card>
     </>
