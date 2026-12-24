@@ -255,9 +255,9 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
   );
 }
 
-export function Select({ className, options = [], placeholder, children, ...props }) {
+export function Select({ className, options = [], placeholder, children, searchable: withSearch = false, ...props }) {
   const phone = usePhone();
-  const long = options.length > 12;
+  const long = options.length > 12 || withSearch;
   // Phones: every option list opens as a bottom sheet. Wider screens: only long lists get the searchable panel.
   if (!children && (long || phone)) return <SearchableSelect className={className} options={options} placeholder={placeholder} sheet={phone} searchable={long} {...props} />;
   return (

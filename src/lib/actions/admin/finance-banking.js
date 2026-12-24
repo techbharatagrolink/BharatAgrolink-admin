@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { assertPermission } from "@/lib/auth/session";
 import {
-  categorizeBankLine, createReconcile, createTransfer, matchBankLine, runBanking, saveBankRule, uncategorizeBankLine, undoReconcile, unmatchBankLine, uploadStatement,
+  categorizeBankLine, createReconcile, removeAttachment, uploadAttachments, createTransfer, matchBankLine, runBanking, saveBankRule, uncategorizeBankLine, undoReconcile, unmatchBankLine, uploadStatement,
 } from "@/lib/services/admin/finance-banking";
 
 const BASE = "/admin/accounts/banking";
@@ -103,6 +103,27 @@ export async function uncategorizeBankLineAction(id) {
   if (!check.ok) return { ok: false, message: check.message };
   if (!lineId(id)) return { ok: false, message: "Invalid request." };
   const result = await uncategorizeBankLine(lineId(id), check.user);
+  if (result.ok) revalidatePath(BASE, "layout");
+  return result;
+}
+
+const ENTITIES = ["expense", "bank_line"];
+
+/** Zoho "Attach Receipt": formData holds up to 5 "files". */
+export async function attachFilesAction(entity, id, formData) {
+  const check = await assertPermission("finance.books", "edit");
+  if (!check.ok) return { ok: false, message: check.message };
+  if (!ENTITIES.includes(entity) || !lineId(id) || !(formData instanceof FormData) || !formData.getAll("files").length) return { ok: false, message: "Choose a file." };
+  const result = await uploadAttachments(entity, lineId(id), formData, check.user);
+  if (result.ok) revalidatePath(BASE, "layout");
+  return result;
+}
+
+export async function removeAttachmentAction(id) {
+  const check = await assertPermission("finance.books", "edit");
+  if (!check.ok) return { ok: false, message: check.message };
+  if (!lineId(id)) return { ok: false, message: "Invalid request." };
+  const result = await removeAttachment(lineId(id), check.user);
   if (result.ok) revalidatePath(BASE, "layout");
   return result;
 }

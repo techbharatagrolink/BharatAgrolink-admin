@@ -71,3 +71,15 @@ export const getLineCandidates = (id, q, user) => read(`lines/${id}/candidates`,
 export const matchBankLine = (id, journalId, user) => write(`lines/${id}/match`, user, "POST", { journalId }, "Could not match the line.");
 export const categorizeBankLine = (id, body, user) => write(`lines/${id}/categorize`, user, "POST", body, "Could not categorize the line.");
 export const uncategorizeBankLine = (id, user) => write(`lines/${id}/uncategorize`, user, "POST", {}, "Could not uncategorize the line.");
+
+/* Attach Receipt: up to 5 files of 10 MB on an expense or a bank line */
+export const getAttachments = (entity, id, user) => read(`attachments/${entity}/${id}`, user, {}, "the attached files");
+export async function uploadAttachments(entity, id, formData, user) {
+  try {
+    const { data } = await apiForm(`${PATH}/attachments/${entity}/${id}`, { token: user.token, formData });
+    return { ok: true, data };
+  } catch (error) {
+    return { ok: false, message: error instanceof ApiError ? error.message : "The files could not be attached." };
+  }
+}
+export const removeAttachment = (id, user) => write(`attachments/${id}/remove`, user, "POST", {}, "Could not remove the file.");

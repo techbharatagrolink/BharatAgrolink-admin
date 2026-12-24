@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ChevronDown, ChevronLeft, ChevronRight, FileText, Landmark, Search, Settings, X } from "lucide-react";
 import { checkPermission } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
-import { getBankAccounts, getBankImports, getBankLines, getLineCandidates, getManualMeta } from "@/lib/services/admin/finance-banking";
+import { getAttachments, getBankAccounts, getBankImports, getBankLines, getLineCandidates, getManualMeta } from "@/lib/services/admin/finance-banking";
+import { getCustomers } from "@/lib/services/admin/finance-sales";
 import { getPurchaseMeta, getVendors } from "@/lib/services/admin/finance-purchases";
 import { Notice, PageHeader } from "@/components/ui/page";
 import { Input } from "@/components/ui/form";
@@ -61,7 +62,7 @@ function StatementDetails({ l }) {
   );
 }
 
-function SidePanel({ l, closeHref, canEdit, action }) {
+function SidePanel({ l, closeHref, canEdit, action, attachments }) {
   const row = "grid grid-cols-[130px_1fr] gap-3 border-b border-[#f0f0f4] py-2 text-sm";
   const k = "text-[#6c718a]";
   return (
@@ -103,7 +104,7 @@ function SidePanel({ l, closeHref, canEdit, action }) {
           {l.rule && <div className={row}><span className={k}>Categorized as</span><span>{l.rule.accountName ?? l.rule.account} <span className="text-xs text-ink-soft">by rule “{l.rule.name}”</span></span></div>}
           {l.bankJournal && <div className={row}><span className={k}>Bank entry</span><Link href={`${BOOKS}/journals/${l.bankJournal.id}`} className={blue}>{l.bankJournal.no ?? `#${l.bankJournal.id}`}</Link></div>}
           {l.note && <div className={row}><span className={k}>Note</span><span className="text-xs text-ink-soft">{l.note}</span></div>}
-          {l.manual && <div className="mt-4"><HandDonePanel line={l} closeHref={closeHref} canEdit={canEdit} /></div>}
+          {l.manual && <div className="mt-4"><HandDonePanel line={l} closeHref={closeHref} canEdit={canEdit} attachments={attachments ?? []} /></div>}
           {l.status === "suspense" && !l.manual && (
             <div className="mt-4 rounded-md border border-[#fde7c2] bg-[#fff8ec] px-4 py-3 text-sm text-[#8a5300]">
               No entry in the books and no rule explains this line, so it sits in Bank Suspense.
@@ -190,9 +191,10 @@ export default async function BankAccountPage({ params, searchParams }) {
   const panelLine = d && sp.line ? d.rows.find((l) => String(l.id) === String(sp.line)) : null;
   const canEditLines = can(user, BOOKS_PERMISSION, "edit");
   const freeLine = panelLine && canEditLines && !panelLine.manual && panelLine.status !== "matched" ? { ...panelLine, accountCode: code } : null;
-  const [meta, pmeta, vendors, cands] = freeLine
-    ? await Promise.all([getManualMeta(user), getPurchaseMeta(user), getVendors({}, user), getLineCandidates(freeLine.id, sp.mq, user)])
-    : [null, null, null, null];
+  const [meta, pmeta, vendors, cands, customers] = freeLine
+    ? await Promise.all([getManualMeta(user), getPurchaseMeta(user), getVendors({}, user), getLineCandidates(freeLine.id, sp.mq, user), getCustomers({}, user)])
+    : [null, null, null, null, null];
+  const files = panelLine?.manual ? await getAttachments("bank_line", panelLine.id, user) : null;
   const ptab = ["match", "categorize"].includes(sp.ptab) ? sp.ptab : (cands?.ok && cands.data.best.length ? "match" : "categorize");
   const first = d && d.total ? (d.page - 1) * d.limit + 1 : 0;
   const lastRow = d ? Math.min(d.page * d.limit, d.total) : 0;
@@ -363,10 +365,10 @@ export default async function BankAccountPage({ params, searchParams }) {
       )}
 
       {panelLine && (
-        <SidePanel l={panelLine} closeHref={href({ page: at })} canEdit={canEditLines}
+        <SidePanel l={panelLine} closeHref={href({ page: at })} canEdit={canEditLines} attachments={files?.ok ? files.data : []}
           action={freeLine && meta?.ok ? (
             <LineActionPanel line={freeLine} tab={ptab} kinds={meta.data.kinds} accounts={meta.data.accounts} purchaseMeta={pmeta?.ok ? pmeta.data : null}
-              vendors={vendors?.ok ? vendors.data : []} candidates={cands?.ok ? cands.data : null} mq={sp.mq}
+              vendors={vendors?.ok ? vendors.data : []} customers={customers?.ok ? customers.data : []} candidates={cands?.ok ? cands.data : null} mq={sp.mq}
               hrefs={{ match: href({ page: at, line: freeLine.id, ptab: "match" }), categorize: href({ page: at, line: freeLine.id, ptab: "categorize" }), search: href({ page: at, line: freeLine.id, ptab: "match", mq: "__Q__" }) }} closeHref={href({ page: at })} />
           ) : null} />
       )}

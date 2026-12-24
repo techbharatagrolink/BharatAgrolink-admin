@@ -3,12 +3,12 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, X } from "lucide-react";
+import { Paperclip, Search, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import { categorizeBankLineAction, matchBankLineAction, uncategorizeBankLineAction } from "@/lib/actions/admin/finance-banking";
+import { attachFilesAction, categorizeBankLineAction, matchBankLineAction, removeAttachmentAction, uncategorizeBankLineAction } from "@/lib/actions/admin/finance-banking";
 
 /*
  * Zoho Books' statement line panel: MATCH TRANSACTIONS (best + possible matches, search, Match) and CATEGORIZE MANUALLY
@@ -44,8 +44,93 @@ function Row({ label, required, children }) {
   );
 }
 
+const MAX_FILES = 5;
+const MAX_BYTES = 10 * 1024 * 1024;
+const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+/** Zoho "Attach Receipt": pick up to 5 PDF / JPG / PNG files of 10 MB each. */
+function ReceiptPicker({ files, setFiles, already = 0 }) {
+  const { notify } = useToast();
+  const room = MAX_FILES - already;
+  const add = (e) => {
+    const picked = [...(e.target.files ?? [])];
+    e.target.value = "";
+    const big = picked.find((f) => f.size > MAX_BYTES);
+    if (big) { notify({ tone: "error", message: `${big.name} is over 10 MB.` }); return; }
+    const next = [...files, ...picked].slice(0, room);
+    if (files.length + picked.length > room) notify({ tone: "error", message: `At most ${MAX_FILES} files on one record.` });
+    setFiles(next);
+  };
+  return (
+    <div>
+      <div className="text-[13px] text-ink">Attach Receipt</div>
+      <label className={cn("mt-1.5 inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-dashed border-[#c9ccd8] px-3 text-sm text-ink hover:bg-[#f7f9fc]", room <= files.length && "pointer-events-none opacity-50")}>
+        <Upload className="size-4" />Upload File
+        <input type="file" multiple accept="application/pdf,image/jpeg,image/png" onChange={add} className="hidden" />
+      </label>
+      <p className="mt-1 text-xs text-ink-soft">You can upload a maximum of {MAX_FILES} files, 10MB each</p>
+      {files.length > 0 && (
+        <ul className="mt-2 space-y-1">
+          {files.map((f, i) => (
+            <li key={`${f.name}-${i}`} className="flex items-center gap-2 text-[13px]">
+              <Paperclip className="size-3.5 text-ink-soft" /><span className="truncate">{f.name}</span><span className="text-ink-soft">{kb(f.size)}</span>
+              <button type="button" onClick={() => setFiles(files.filter((_, j) => j !== i))} className="text-[#d6475d]" aria-label="Remove"><X className="size-3.5" /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+async function sendFiles(entity, id, files) {
+  if (!files.length) return { ok: true };
+  const fd = new FormData();
+  for (const f of files) fd.append("files", f);
+  return attachFilesAction(entity, id, fd);
+}
+
+/** Files already on the line (and on the expense made for it), with upload of more. */
+function Attachments({ line, attachments, canEdit }) {
+  const router = useRouter();
+  const { notify } = useToast();
+  const [files, setFiles] = useState([]);
+  const [pending, start] = useTransition();
+  const [expenseId] = String(line.manual?.doc ?? "").startsWith("expense:") ? [Number(line.manual.doc.split(":")[1])] : [null];
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      <div className="mb-1 text-[13px] font-medium text-ink">Attachments ({attachments.length})</div>
+      {attachments.length === 0 && <p className="text-xs text-ink-soft">No receipt attached.</p>}
+      <ul className="space-y-1">
+        {attachments.map((a) => (
+          <li key={a.id} className="flex items-center gap-2 text-[13px]">
+            <Paperclip className="size-3.5 text-ink-soft" />
+            <a href={a.url} target="_blank" rel="noopener noreferrer" className="truncate text-[#408dfb] hover:underline">{a.name}</a>
+            <span className="text-ink-soft">{kb(a.size)}</span>
+            {canEdit && <button type="button" className="text-[#d6475d]" aria-label="Remove file" onClick={() => start(async () => {
+              const r = await removeAttachmentAction(a.id);
+              if (!r.ok) notify({ tone: "error", message: r.message }); else router.refresh();
+            })}><Trash2 className="size-3.5" /></button>}
+          </li>
+        ))}
+      </ul>
+      {canEdit && attachments.length < MAX_FILES && (
+        <div className="mt-3">
+          <ReceiptPicker files={files} setFiles={setFiles} already={attachments.length} />
+          {files.length > 0 && <Button type="button" size="sm" className="mt-2" loading={pending} onClick={() => start(async () => {
+            const r = await sendFiles(expenseId ? "expense" : "bank_line", expenseId ?? line.id, files);
+            if (!r.ok) { notify({ tone: "error", message: r.message }); return; }
+            setFiles([]);
+            router.refresh();
+          })}>Attach</Button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** A statement line someone categorised or matched by hand: what was done, and Uncategorize. */
-export function HandDonePanel({ line, closeHref, canEdit }) {
+export function HandDonePanel({ line, closeHref, canEdit, attachments = [] }) {
   const router = useRouter();
   const { notify } = useToast();
   const [pending, start] = useTransition();
@@ -55,6 +140,7 @@ export function HandDonePanel({ line, closeHref, canEdit }) {
       <div className="rounded-md bg-[#eef7f1] px-4 py-3 text-ink">
         <div className="font-medium">{m.label}{m.accountName ? ` → ${m.accountName} (${m.accountCode})` : ""}</div>
         {m.party && <div className="text-ink-soft">{m.party}</div>}
+        {m.customer && m.customer !== m.party && <div className="text-ink-soft">Customer: {m.customer}</div>}
         {m.note && <div className="text-ink-soft">{m.note}</div>}
         <div className="mt-1 text-xs text-ink-soft">By {m.by ?? "admin"}{m.at ? ` · ${String(m.at).replace("T", " ").slice(0, 16)}` : ""}</div>
       </div>
@@ -64,6 +150,7 @@ export function HandDonePanel({ line, closeHref, canEdit }) {
         notify({ tone: "success", message: m.doc ? "Uncategorized; the document made for it was voided." : "Uncategorized." });
         router.push(closeHref, { scroll: false });
       })}>Uncategorize</Button>}
+      <Attachments line={line} attachments={attachments} canEdit={canEdit} />
       <p className="text-xs text-ink-soft">{m.doc ? "Uncategorize voids the expense, payment or transfer made for this line and sends the line back to the matcher." : "Uncategorize sends the line back to the matcher."}</p>
     </div>
   );
@@ -128,7 +215,7 @@ function MatchTab({ line, candidates, mq, searchHref, closeHref }) {
   );
 }
 
-function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, closeHref }) {
+function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, customers, closeHref }) {
   const router = useRouter();
   const { notify } = useToast();
   const [pending, start] = useTransition();
@@ -138,8 +225,9 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, closeHref
   const [v, setV] = useState({
     kind: side === "out" ? "expense" : "customer_payment", accountCode: "", expenseAccountCode: "", vendorId: "", party: "",
     reference: line.ref ?? "", notes: line.description ?? "", expenseType: "services", hsnSac: "", gstTreatment: "", sourceState: "",
-    destinationState: OUR_STATE, reverseCharge: false, gstRate: "0", invoiceNo: line.ref ?? "", mode: "Bank Transfer",
+    destinationState: OUR_STATE, reverseCharge: false, gstRate: "0", invoiceNo: line.ref ?? "", mode: "Bank Transfer", customerId: "",
   });
+  const [files, setFiles] = useState([]);
   const set = (k) => (e) => setV((s) => ({ ...s, [k]: e?.target ? (e.target.type === "checkbox" ? e.target.checked : e.target.value) : e }));
   const k = kinds[v.kind] ?? {};
   const pickKind = (e) => { const kind = e.target.value; setV((s) => ({ ...s, kind, accountCode: kinds[kind]?.account ?? "" })); };
@@ -155,7 +243,7 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, closeHref
 
   const submit = (e) => {
     e.preventDefault();
-    const body = { kind: v.kind, reference: v.reference || null, notes: v.notes || null, party: v.party || null };
+    const body = { kind: v.kind, reference: v.reference || null, notes: v.notes || null, party: v.party || null, customerId: k.customer && v.customerId ? Number(v.customerId) : null };
     if (v.kind === "expense") Object.assign(body, {
       expenseAccountCode: v.expenseAccountCode, vendorId: v.vendorId ? Number(v.vendorId) : null, expenseType: v.expenseType, hsnSac: v.hsnSac || null,
       gstTreatment: v.gstTreatment || null, sourceState: v.sourceState || null, destinationState: v.destinationState || null,
@@ -166,7 +254,10 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, closeHref
     start(async () => {
       const r = await categorizeBankLineAction(line.id, body);
       if (!r.ok) { notify({ tone: "error", message: r.message }); return; }
-      notify({ tone: "success", message: `${k.label ?? "Categorized"} recorded.` });
+      const doc = String(r.data?.doc ?? "");
+      const sent = await sendFiles(doc.startsWith("expense:") ? "expense" : "bank_line", doc.startsWith("expense:") ? Number(doc.split(":")[1]) : line.id, files);
+      if (!sent.ok) notify({ tone: "error", message: `${k.label ?? "Categorized"} recorded, but the files were not attached: ${sent.message}` });
+      else notify({ tone: "success", message: `${k.label ?? "Categorized"} recorded${files.length ? ` with ${files.length} file${files.length === 1 ? "" : "s"}` : ""}.` });
       router.push(closeHref, { scroll: false });
     });
   };
@@ -175,7 +266,7 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, closeHref
     <form onSubmit={submit} className="flex h-full flex-col">
       <div className="flex-1 overflow-y-auto pr-1">
         <Row label="Category" required>
-          <Select value={v.kind} onChange={pickKind} options={kindList.map(([value, x]) => ({ value, label: x.label }))} />
+          <Select value={v.kind} onChange={pickKind} options={kindList.map(([value, x]) => ({ value, label: x.label }))} searchable />
         </Row>
 
         {v.kind === "expense" && (
@@ -237,6 +328,12 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, closeHref
         )}
         {v.kind !== "expense" && <Row label="Reference#"><Input value={v.reference} onChange={set("reference")} maxLength={80} /></Row>}
         <Row label="Description"><Textarea value={v.notes} onChange={set("notes")} rows={3} maxLength={500} /></Row>
+        {k.customer && (
+          <Row label="Customer">
+            <Select value={v.customerId} onChange={set("customerId")} options={customers.map((c) => ({ value: String(c.id), label: c.name }))} placeholder="Select a customer" searchable />
+          </Row>
+        )}
+        <div className="mt-3 border-t border-line pt-3"><ReceiptPicker files={files} setFiles={setFiles} /></div>
 
         {v.kind === "vendor_payment" && <p className="mt-1 text-xs text-ink-soft">The payment is saved unused; set it against the vendor&apos;s bills from the payment page.</p>}
         {!k.doc && <p className="mt-1 text-xs text-ink-soft">Posts {side === "out" ? "Dr" : "Cr"} the account picked, {side === "out" ? "Cr" : "Dr"} this bank account, on the statement date.</p>}
@@ -250,7 +347,7 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, closeHref
 }
 
 /** The right-hand panel of a statement line that still needs explaining. */
-export function LineActionPanel({ line, tab, kinds, accounts, purchaseMeta, vendors, candidates, mq, hrefs, closeHref }) {
+export function LineActionPanel({ line, tab, kinds, accounts, purchaseMeta, vendors, customers = [], candidates, mq, hrefs, closeHref }) {
   const searchHref = (q) => (q.trim() ? hrefs.search.replace("__Q__", encodeURIComponent(q.trim())) : hrefs.match);
   return (
     <div className="flex h-full flex-col">
@@ -264,7 +361,7 @@ export function LineActionPanel({ line, tab, kinds, accounts, purchaseMeta, vend
       <div className="min-h-0 flex-1 px-5 py-4">
         {tab === "match"
           ? <MatchTab line={line} candidates={candidates} mq={mq} searchHref={searchHref} closeHref={closeHref} />
-          : <CategorizeTab line={line} kinds={kinds} accounts={accounts} purchaseMeta={purchaseMeta} vendors={vendors} closeHref={closeHref} />}
+          : <CategorizeTab line={line} kinds={kinds} accounts={accounts} purchaseMeta={purchaseMeta} vendors={vendors} customers={customers} closeHref={closeHref} />}
       </div>
     </div>
   );
