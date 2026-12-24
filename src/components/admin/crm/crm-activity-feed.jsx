@@ -201,6 +201,7 @@ export function CrmActivityFeed({ from = "", to = "", canOrder = false, classNam
           placeholder="Type a date"
           from={range.from}
           to={range.to}
+          resetTo={{ from: today, to: today }}
           onChange={({ from: f, to: t }) => setRange({ from: f || today, to: t || f || today })}
         />
         <div className="flex items-center gap-2">

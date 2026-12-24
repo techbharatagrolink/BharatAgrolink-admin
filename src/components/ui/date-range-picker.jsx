@@ -13,6 +13,12 @@ import { Popover } from "./popover";
  *
  *   Controlled:   <DateRangePicker from={from} to={to} onChange={({ from, to, preset }) => …} />
  *   Plain form:   <DateRangePicker fromName="from" toName="to" defaultFrom={…} defaultTo={…} />  (hidden inputs)
+ *
+ * Clearing (the × in the box or Clear in the panel):
+ *   - in a plain form it sends the form at once, so the list really drops the date (before, the box emptied
+ *     but nothing changed until Filter was pressed, which looked like the × did nothing);
+ *   - a screen that always shows some day (Team activity: today) passes resetTo={{ from, to }}: clearing goes
+ *     back to that range, and the × is hidden while it is already showing it (it used to stay there and do nothing).
  */
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -170,6 +176,7 @@ export function DateRangePicker({
   placeholder = "All dates",
   applyLabel = "Apply",
   clearable = true,
+  resetTo,
   className,
   size = "md",
   align = "left",
@@ -194,10 +201,29 @@ export function DateRangePicker({
   const [viewYear, setViewYear] = useState(() => parts(todayIst())[0]);
   const quick = presets ?? defaultDatePresets();
   const applyRef = useRef(null);
+  const hiddenRef = useRef(null);
 
   const commit = (next) => {
     if (controlled) onChange(next);
     else setOwn({ from: next.from, to: next.to });
+  };
+
+  // What clearing does: back to resetTo when the screen has one, else no dates.
+  const reset = resetTo && YMD.test(resetTo.from ?? "") ? { from: resetTo.from, to: YMD.test(resetTo.to ?? "") ? resetTo.to : resetTo.from } : null;
+  const atReset = reset ? from === reset.from && to === reset.to : !from && !to;
+  const clear = () => {
+    setTyping(null);
+    setTypedError(false);
+    commit(reset ? { ...reset, preset: "reset" } : { from: "", to: "", preset: "" });
+    // plain form: put the cleared dates in its hidden inputs now and send it, so the list drops the date at once
+    // only a GET filter form, never a create / edit form
+    const form = !controlled && hiddenRef.current?.form?.method === "get" ? hiddenRef.current.form : null;
+    if (form) {
+      const next = reset ?? { from: "", to: "" };
+      if (fromName && form.elements.namedItem(fromName)) form.elements.namedItem(fromName).value = next.from;
+      if (toName && form.elements.namedItem(toName)) form.elements.namedItem(toName).value = next.to;
+      form.requestSubmit();
+    }
   };
 
   // Opening starts from what is applied now, on the tab that fits it.
@@ -241,8 +267,8 @@ export function DateRangePicker({
 
   return (
     <>
-      {fromName && <input type="hidden" name={fromName} value={from} />}
-      {toName && <input type="hidden" name={toName} value={to} />}
+      {fromName && <input ref={hiddenRef} type="hidden" name={fromName} value={from} />}
+      {toName && <input ref={fromName ? undefined : hiddenRef} type="hidden" name={toName} value={to} />}
       <Popover
         align={align}
         sheetOnPhone
@@ -254,9 +280,10 @@ export function DateRangePicker({
             if (typing == null) return true;
             const value = typing.trim();
             if (!value) {
-              setTyping(null);
-              setTypedError(false);
-              if (from || to) commit({ from: "", to: "", preset: "" });
+              if (atReset) {
+                setTyping(null);
+                setTypedError(false);
+              } else clear();
               return true;
             }
             const range = parseTypedRange(value);
@@ -321,8 +348,8 @@ export function DateRangePicker({
                 }}
                 className={cn("h-full min-w-0 flex-1 bg-transparent pr-2 text-left focus:outline-none", text || typing ? "text-ink" : "text-ink-muted", "placeholder:text-ink-muted")}
               />
-            {clearable && (from || to) && (
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setTyping(null); setTypedError(false); commit({ from: "", to: "", preset: "" }); }} className="mr-1.5 shrink-0 rounded p-1 text-ink-muted hover:bg-surface-muted hover:text-ink" aria-label={`Clear ${label.toLowerCase()}`}>
+            {clearable && !atReset && (
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={clear} className="mr-1.5 shrink-0 rounded p-1 text-ink-muted hover:bg-surface-muted hover:text-ink" aria-label={`Clear ${label.toLowerCase()}`}>
                 <X className="size-3.5" />
               </button>
             )}
@@ -456,8 +483,8 @@ export function DateRangePicker({
             </span>
             <div className="flex shrink-0 gap-1.5">
               {clearable && (
-                <button type="button" data-close onClick={() => commit({ from: "", to: "", preset: "" })} className="rounded-md px-2.5 py-1.5 text-small font-medium text-ink-muted hover:bg-surface-muted hover:text-ink">
-                  Clear
+                <button type="button" data-close onClick={clear} className="rounded-md px-2.5 py-1.5 text-small font-medium text-ink-muted hover:bg-surface-muted hover:text-ink">
+                  {reset ? "Reset" : "Clear"}
                 </button>
               )}
               <button
