@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/form";
@@ -189,4 +189,20 @@ export function NewVendorDialog({ open, onClose, onCreated, states = [], initial
       </div>
     </Dialog>
   );
+}
+
+/**
+ * "+ New Vendor" under any provider dropdown, like Zoho: { list, footer, dialog }. list = the providers plus any added
+ * here; pass footer to the Select and render dialog; onCreated gets the new provider (pick it in the form).
+ */
+export function useNewVendor({ vendors, states, onCreated }) {
+  const [added, setAdded] = useState([]);
+  const [open, setOpen] = useState(false);
+  const list = useMemo(() => [...vendors, ...added.filter((a) => !vendors.some((x) => String(x.id) === String(a.id)))], [vendors, added]);
+  const footer = { label: "New Vendor", onClick: () => setOpen(true) };
+  const dialog = open ? (
+    <NewVendorDialog open onClose={() => setOpen(false)} states={states}
+      onCreated={(vd) => { setAdded((l) => [...l, vd]); onCreated?.(vd); }} />
+  ) : null;
+  return { list, footer, dialog };
 }

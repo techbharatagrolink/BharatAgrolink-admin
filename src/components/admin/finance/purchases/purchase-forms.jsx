@@ -9,7 +9,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import { AddressBlock, EMPTY_ADDRESS, GST_TREATMENT_OPTIONS, SALUTATIONS, addressText } from "@/components/admin/finance/purchases/vendor-dialog";
+import { AddressBlock, EMPTY_ADDRESS, GST_TREATMENT_OPTIONS, SALUTATIONS, addressText, useNewVendor } from "@/components/admin/finance/purchases/vendor-dialog";
 import { savePurchaseAction, voidPurchaseAction } from "@/lib/actions/admin/finance-purchases";
 
 /* Accounts > Purchases forms, laid out like Zoho Books (label left, field right). Accounting is done by the API. */
@@ -215,7 +215,9 @@ const intraOf = (source, dest, treatment) => treatment !== "overseas" && (!sourc
 
 /* ---------------- expense ---------------- */
 
-export function ExpenseForm({ expense, meta, vendors }) {
+export function ExpenseForm({ expense, meta, vendors: vendorList }) {
+  const nv = useNewVendor({ vendors: vendorList, states: stateOptions(meta.states), onCreated: (vd) => pickVendor({ target: { value: String(vd.id) } }, vd) });
+  const vendors = nv.list;
   const vendorById = useMemo(() => new Map(vendors.map((x) => [String(x.id), x])), [vendors]);
   const [v, setV] = useState(() => ({
     date: expense?.date ?? today(), expenseAccountCode: expense?.expenseAccountCode ?? "", amount: expense?.amount ?? "",
@@ -226,9 +228,9 @@ export function ExpenseForm({ expense, meta, vendors }) {
     invoiceNo: expense?.invoiceNo ?? "", notes: expense?.notes ?? "",
   }));
   const set = (k) => (e) => setV((s) => ({ ...s, [k]: e?.target ? (e.target.type === "checkbox" ? e.target.checked : e.target.value) : e }));
-  const pickVendor = (e) => {
+  const pickVendor = (e, given) => {
     const id = e.target.value;
-    const vd = vendorById.get(id);
+    const vd = given ?? vendorById.get(id);
     setV((s) => ({ ...s, vendorId: id, gstTreatment: vd?.gstTreatment ?? s.gstTreatment, sourceState: vd?.sourceState ?? s.sourceState }));
   };
   const { save, pending, errors, message } = useSave("expense", expense?.id, (d) => `${PURCHASES}/expenses/${d.id}`);
@@ -269,7 +271,8 @@ export function ExpenseForm({ expense, meta, vendors }) {
         </Row>
         <Row label={v.expenseType === "goods" ? "HSN Code" : "SAC"} error={errors.hsnSac}><Input value={v.hsnSac} onChange={set("hsnSac")} maxLength={8} /></Row>
         <Row label="Vendor" error={errors.vendorId}>
-          <Select value={v.vendorId} onChange={pickVendor} options={vendors.map((x) => ({ value: String(x.id), label: x.displayName }))} placeholder="No vendor" />
+          <Select value={v.vendorId} onChange={pickVendor} options={vendors.map((x) => ({ value: String(x.id), label: x.displayName }))} placeholder="No vendor" searchable footer={nv.footer} />
+          {nv.dialog}
         </Row>
         <Row label="GST Treatment" error={errors.gstTreatment} hint={v.vendorId ? "From the vendor; change only for this expense." : null}>
           <Select value={v.gstTreatment} onChange={set("gstTreatment")} options={GST_TREATMENT_OPTIONS} placeholder="Select" />
@@ -304,7 +307,9 @@ export function ExpenseForm({ expense, meta, vendors }) {
 const blankLine = { itemId: "", description: "", accountCode: "", hsnSac: "", quantity: "1", rate: "", gstRate: "18" };
 
 /** Bill, or with variant="credit" a vendor credit (the provider's credit note): same item table, no due date / TDS / reverse charge. */
-export function BillForm({ bill, meta, vendors, items, variant = "bill", bills = [] }) {
+export function BillForm({ bill, meta, vendors: vendorList, items, variant = "bill", bills = [] }) {
+  const nv = useNewVendor({ vendors: vendorList, states: stateOptions(meta.states), onCreated: (vd) => pickVendor({ target: { value: String(vd.id) } }, vd) });
+  const vendors = nv.list;
   const isCredit = variant === "credit";
   const vendorById = useMemo(() => new Map(vendors.map((x) => [String(x.id), x])), [vendors]);
   const itemById = useMemo(() => new Map(items.map((x) => [String(x.id), x])), [items]);
@@ -326,8 +331,8 @@ export function BillForm({ bill, meta, vendors, items, variant = "bill", bills =
       hsnSac: it.hsnSac ?? "", rate: it.costPrice != null ? String(it.costPrice) : l.rate, gstRate: String(it.gstRate ?? l.gstRate),
     })) }));
   };
-  const pickVendor = (e) => {
-    const vd = vendorById.get(e.target.value);
+  const pickVendor = (e, given) => {
+    const vd = given ?? vendorById.get(e.target.value);
     setV((s) => ({ ...s, vendorId: e.target.value, sourceState: vd?.sourceState ?? "", paymentTermsDays: String(vd?.paymentTermsDays ?? ""),
       tdsSection: vd?.tdsSection ?? s.tdsSection, tdsRate: vd?.tdsRate != null ? String(vd.tdsRate) : s.tdsRate }));
   };
@@ -378,7 +383,8 @@ export function BillForm({ bill, meta, vendors, items, variant = "bill", bills =
     <form onSubmit={submit}>
       <Card className="px-5 py-3">
         <Row label="Vendor Name" required error={errors.vendorId}>
-          <Select value={v.vendorId} onChange={pickVendor} options={vendors.map((x) => ({ value: String(x.id), label: x.displayName }))} placeholder="Select a Vendor" />
+          <Select value={v.vendorId} onChange={pickVendor} options={vendors.map((x) => ({ value: String(x.id), label: x.displayName }))} placeholder="Select a Vendor" searchable footer={nv.footer} />
+          {nv.dialog}
           {vendor && <p className="mt-1 text-xs text-ink-muted">{TREATMENT_LABEL[vendor.gstTreatment]}{vendor.gstin ? ` · GSTIN ${vendor.gstin}` : ""}{vendor.sourceState ? ` · ${vendor.sourceState}` : ""}</p>}
         </Row>
         {isCredit ? (
@@ -454,7 +460,9 @@ export function BillForm({ bill, meta, vendors, items, variant = "bill", bills =
  * Record a payment made, or (with `payment`) Zoho's Edit of one: then the vendor, amount and bills stay as they are
  * (void and record again to change those) and date, mode, paid through, reference and notes can change.
  */
-export function PaymentForm({ meta, vendors, bills, vendorId: initialVendor, payment = null }) {
+export function PaymentForm({ meta, vendors: vendorList, bills, vendorId: initialVendor, payment = null }) {
+  const nv = useNewVendor({ vendors: vendorList, states: stateOptions(meta.states), onCreated: (vd) => pickPaymentVendor(String(vd.id)) });
+  const vendors = nv.list;
   const editing = !!payment;
   const [v, setV] = useState(editing
     ? { vendorId: String(payment.vendorId), date: String(payment.date).slice(0, 10), amount: String(payment.amount), paidThroughCode: payment.paidThroughCode ?? "",
@@ -463,6 +471,11 @@ export function PaymentForm({ meta, vendors, bills, vendorId: initialVendor, pay
   const [alloc, setAlloc] = useState({});
   const set = (k) => (e) => setV((s) => ({ ...s, [k]: e?.target ? e.target.value : e }));
   const router = useRouter();
+  function pickPaymentVendor(id) {
+    setAlloc({});
+    setV((s) => ({ ...s, vendorId: id }));
+    router.replace(`${PURCHASES}/payments/new?vendorId=${id}`, { scroll: false });
+  }
   const vendorBills = bills.filter((b) => String(b.vendorId) === v.vendorId && b.balanceDue > 0);
   const used = Object.values(alloc).reduce((a, x) => a + (Number(x) || 0), 0);
   const payFull = () => {
@@ -488,8 +501,11 @@ export function PaymentForm({ meta, vendors, bills, vendorId: initialVendor, pay
       <Card className="px-5 py-3">
         <Row label="Vendor Name" required error={errors.vendorId}>
           {editing ? <div className="py-2 text-sm font-medium text-ink">{payment.vendorName}</div> : (
-            <Select value={v.vendorId} searchable onChange={(e) => { setAlloc({}); set("vendorId")(e); router.replace(`${PURCHASES}/payments/new?vendorId=${e.target.value}`, { scroll: false }); }}
-              options={vendors.map((x) => ({ value: String(x.id), label: x.displayName }))} placeholder="Select Vendor" />
+            <>
+              <Select value={v.vendorId} searchable onChange={(e) => pickPaymentVendor(e.target.value)} footer={nv.footer}
+                options={vendors.map((x) => ({ value: String(x.id), label: x.displayName }))} placeholder="Select Vendor" />
+              {nv.dialog}
+            </>
           )}
         </Row>
         <Row label="Payment Made" required error={errors.amount}>
