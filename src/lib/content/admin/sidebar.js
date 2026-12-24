@@ -98,6 +98,7 @@ const FA_ICONS = [
   [/map/, "MapPin"],
   [/cogs|cog|gear|sliders|wrench/, "Settings"],
   [/laptop|code/, "Cpu"],
+  [/newspaper/, "Newspaper"],
   [/receipt|invoice|file/, "Receipt"],
   [/shield/, "ShieldCheck"],
   [/headset|life-ring/, "LifeBuoy"],

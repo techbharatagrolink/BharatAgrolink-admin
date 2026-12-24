@@ -97,6 +97,9 @@ function FeedEntry({ e, onOpen }) {
   );
 }
 
+// × on the date box: no date filter, the newest activity of any day (the API takes the latest 150 in the window)
+const ALL_FROM = "2020-01-01";
+
 /** from / to: the page's dates (global date), "YYYY-MM-DD"; empty means today. */
 export function CrmActivityFeed({ from = "", to = "", canOrder = false, className }) {
   const pathname = usePathname();
@@ -111,7 +114,7 @@ export function CrmActivityFeed({ from = "", to = "", canOrder = false, classNam
 
   const load = useCallback(async () => {
     setState((s) => ({ ...s, loading: true }));
-    const res = await crmActivityAction({ from: range.from, to: range.to, agentId });
+    const res = await crmActivityAction({ from: range.from || ALL_FROM, to: range.to || todayIst(), agentId });
     if (!res?.ok) {
       setState((s) => ({ ...s, loading: false, error: res?.message || "Could not load the activity." }));
       return;
@@ -152,7 +155,7 @@ export function CrmActivityFeed({ from = "", to = "", canOrder = false, classNam
     else days.push({ date, items: [e] });
   }
   const today = todayIst();
-  const live = range.to >= today;
+  const live = !range.to || range.to >= today;
   const agents = agentList.length ? agentList : (state.data?.agents ?? []);
   const contacts = (state.data?.entries ?? []).filter((e) => e.type === "call").length;
 
@@ -198,10 +201,10 @@ export function CrmActivityFeed({ from = "", to = "", canOrder = false, classNam
         <DateRangePicker
           size="sm"
           label="Activity date"
-          placeholder="Type a date"
+          placeholder="All dates · type a date"
           from={range.from}
           to={range.to}
-          onChange={({ from: f, to: t }) => setRange({ from: f || today, to: t || f || today })}
+          onChange={({ from: f, to: t }) => setRange({ from: f || "", to: t || f || "" })}
         />
         <div className="flex items-center gap-2">
           <Select
@@ -244,7 +247,7 @@ export function CrmActivityFeed({ from = "", to = "", canOrder = false, classNam
           <p className="py-6 text-center text-sm text-ink-muted">Loading activity…</p>
         ) : !days.length ? (
           <div className="rounded-lg border border-dashed border-line-strong bg-surface px-3 py-6 text-center text-sm text-ink-muted">
-            No activity {range.from === range.to ? (range.from === today ? "today yet" : `on ${dayLabel(range.from)}`) : "on these dates"}.
+            No activity {!range.from ? "yet" : range.from === range.to ? (range.from === today ? "today yet" : `on ${dayLabel(range.from)}`) : "on these dates"}.
             <span className="mt-1 block text-xs">Type another date above to look back.</span>
           </div>
         ) : (

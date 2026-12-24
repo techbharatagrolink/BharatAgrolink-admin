@@ -80,7 +80,8 @@ export default async function AdPerformancePage({ searchParams }) {
         <input type="hidden" name="groupBy" value={groupBy} />
         <div className="flex w-full flex-col gap-1 text-xs text-ink-muted sm:w-64">
           Date range
-          <DateRangePicker fromName="from" toName="to" defaultFrom={f.from || r?.range.from || ""} defaultTo={f.to || r?.range.to || ""} applyLabel="Done" />
+          {/* only the dates picked here: the API's own default window is the placeholder, so × really clears */}
+          <DateRangePicker fromName="from" toName="to" defaultFrom={f.from} defaultTo={f.to} placeholder={!f.from && r?.range?.from ? `Default: ${r.range.from.split("-").reverse().join("-")} to ${(r.range.to || r.range.from).split("-").reverse().join("-")}` : "All dates"} applyLabel="Done" />
         </div>
         <label className="flex flex-col gap-1 text-xs text-ink-muted">
           Seller ID

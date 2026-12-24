@@ -27,7 +27,7 @@ const toForm = (info) => ({
   social: { ...(info?.social ?? {}) },
 });
 
-/** Website Content > Corporate Website > Contact info. */
+/** Website Content > Corporate Page > Contact info. */
 export function CorporateInfoForm({ info, canEdit = false }) {
   const [values, setValues] = useState(() => toForm(info));
   const [errors, setErrors] = useState({});

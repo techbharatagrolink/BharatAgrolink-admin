@@ -26,7 +26,7 @@ export function AgentActivityFilters({ from, to, agentId = "", q = "", agents = 
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <DateRangePicker size="sm" label="Date" placeholder="Type a date" from={from} to={to} onChange={({ from: f, to: t }) => go({ from: f, to: t || f })} className="w-64" />
+      <DateRangePicker size="sm" label="Date" from={from} to={to} placeholder="All dates · type a date" onChange={({ from: f, to: t }) => (f || t ? go({ from: f, to: t || f, range: "" }) : go({ from: "", to: "", range: "all" }))} className="w-64" />
       <Select aria-label="Agent" className="w-56" value={agentId} onChange={(e) => go({ agent: e.target.value })} placeholder="All agents" options={agents.map((a) => ({ value: String(a.agentId), label: a.agent }))} />
       <form
         className="relative min-w-48 flex-1"

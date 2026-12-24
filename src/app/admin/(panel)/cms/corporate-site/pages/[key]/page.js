@@ -8,11 +8,11 @@ import { ApiUnavailable, PermissionDenied } from "@/components/ui/states";
 import { CorporatePageEditor } from "@/components/admin/cms/corporate-page-editor";
 import { CorporateTabs } from "@/components/admin/cms/corporate-tabs";
 
-export const metadata = { title: "Corporate Website · Edit page" };
+export const metadata = { title: "Corporate Page · Edit page" };
 
-const TITLE = "Corporate Website";
+const TITLE = "Corporate Page";
 
-/** Corporate Website > Page content > one page (Our Business, Digital Ecosystem). */
+/** Corporate Page > Page content > one page (Our Business, Digital Ecosystem). */
 export default async function CorporatePageEditPage({ params }) {
   const { key } = await params;
   const { user, allowed } = await checkPermission(CORPORATE_SITE_PAGE);

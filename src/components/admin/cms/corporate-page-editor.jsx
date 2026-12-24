@@ -24,7 +24,7 @@ function blankItem(list) {
 }
 
 /**
- * Corporate Website > Page content > one page: every section's texts, and its cards (add, remove,
+ * Corporate Page > Page content > one page: every section's texts, and its cards (add, remove,
  * reorder, photo). The whole page is saved at once.
  *   page         { key, label, path, sections, content, customised, updatedAt, updatedBy } from the API
  *   slotPreview  { imageKey: url } to show the site's built-in photos on untouched cards
