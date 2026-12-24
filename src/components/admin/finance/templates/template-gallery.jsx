@@ -12,7 +12,7 @@ import {
   createTemplateAction, deleteTemplateAction, setDefaultTemplateAction, setTemplateActiveAction,
 } from "@/lib/actions/admin/finance-templates";
 
-export const TEMPLATES_BASE = "/admin/accounts/settings/templates";
+import { TEMPLATES_BASE } from "@/components/admin/finance/templates/template-paths";
 
 /** A page of the template drawn small, like Zoho's gallery cards (the real HTML, scaled down, not clickable). */
 const THUMB_CSS = "<style>html,body{overflow:hidden!important}body{background:#fff!important}.page{margin:0!important;box-shadow:none!important}</style>";

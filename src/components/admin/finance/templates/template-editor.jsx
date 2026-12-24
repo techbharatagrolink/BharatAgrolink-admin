@@ -8,7 +8,7 @@ import { Input, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { previewTemplateAction, saveTemplateAction } from "@/lib/actions/admin/finance-templates";
-import { TEMPLATES_BASE } from "@/components/admin/finance/templates/template-gallery";
+import { TEMPLATES_BASE } from "@/components/admin/finance/templates/template-paths";
 
 /*
  * Zoho's "Edit Template" screen: the tabs on the far left (General, Header & Footer, Transaction Details, Table,

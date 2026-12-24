@@ -7,7 +7,8 @@ import { Notice, PageHeader } from "@/components/ui/page";
 import { PermissionDenied } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 import { BOOKS_PERMISSION } from "@/components/admin/finance/books/books-parts";
-import { NewTemplateButton, TEMPLATES_BASE, TemplateGallery } from "@/components/admin/finance/templates/template-gallery";
+import { NewTemplateButton, TemplateGallery } from "@/components/admin/finance/templates/template-gallery";
+import { TEMPLATES_BASE } from "@/components/admin/finance/templates/template-paths";
 
 export const metadata = { title: "Templates" };
 
