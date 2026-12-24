@@ -25,6 +25,7 @@ const timeOf = (at) => {
   return Number.isFinite(h) ? `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}` : "";
 };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const istToday = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 const one = (v) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 export default async function AgentActivityPage({ searchParams }) {
@@ -32,8 +33,12 @@ export default async function AgentActivityPage({ searchParams }) {
   const { allowed: canOrder } = await checkPermission("orders", "add");
   if (!allowed) return (<><PageHeader title="Agent Activity" /><PermissionDenied module="CRM agent activity" /></>);
   const sp = (await searchParams) ?? {};
-  const from = DAY.test(one(sp.from)) ? one(sp.from) : "";
-  const to = DAY.test(one(sp.to)) ? one(sp.to) : "";
+  const pickedFrom = DAY.test(one(sp.from)) ? one(sp.from) : "";
+  const pickedTo = DAY.test(one(sp.to)) ? one(sp.to) : "";
+  // × on the date box (?range=all): every date. Without it and without dates the API shows today.
+  const allDates = !pickedFrom && !pickedTo && one(sp.range) === "all";
+  const from = allDates ? "2020-01-01" : pickedFrom;
+  const to = allDates ? istToday() : pickedTo;
   const agentId = /^\d+$/.test(one(sp.agent)) ? one(sp.agent) : "";
   const q = one(sp.q).slice(0, 80);
   const page = Number(one(sp.page)) || 1;
@@ -50,10 +55,10 @@ export default async function AgentActivityPage({ searchParams }) {
     return (<><PageHeader title="Agent Activity" /><ApiUnavailable error={error} what="the agent activity" /></>);
   }
   const agents = (all ?? data)?.agents ?? [];
-  const range = data.from === data.to ? dateOf(data.from) : `${dateOf(data.from)} – ${dateOf(data.to)}`;
+  const range = allDates ? "All dates" : data.from === data.to ? dateOf(data.from) : `${dateOf(data.from)} – ${dateOf(data.to)}`;
   const selected = /^\d+$/.test(one(sp.lead)) ? one(sp.lead) : "";
   const hrefWith = (patch) => {
-    const base = { from: data.from, to: data.to, agent: agentId, q, page: data.page > 1 ? data.page : "", lead: selected, ...patch };
+    const base = { ...(allDates ? { range: "all" } : { from: data.from, to: data.to }), agent: agentId, q, page: data.page > 1 ? data.page : "", lead: selected, ...patch };
     return `/admin/crm/agent-activity?${new URLSearchParams(Object.entries(base).filter(([, v]) => v))}`;
   };
   const pageHref = (p) => hrefWith({ page: p > 1 ? p : "" });
@@ -63,7 +68,7 @@ export default async function AgentActivityPage({ searchParams }) {
       <PageHeader title="Agent Activity" description={`Which agent connected with which lead, the last discussion, date and time · ${range}`} />
       <div className="space-y-4">
         <Suspense>
-          <AgentActivityFilters from={data.from} to={data.to} agentId={agentId} q={q} agents={agents} />
+          <AgentActivityFilters from={allDates ? "" : data.from} to={allDates ? "" : data.to} agentId={agentId} q={q} agents={agents} />
         </Suspense>
 
         {data.truncated && <Notice tone="warning">This date range has a lot of activity; the oldest part may be missing. Pick a shorter range for full numbers.</Notice>}
