@@ -71,7 +71,7 @@ export function DocJournal({ kind, date, lines, journal, empty, note, children }
   );
 }
 
-function Ribbon({ text, tone }) {
+export function Ribbon({ text, tone }) {
   return (
     <div className="pointer-events-none absolute left-0 top-0 size-24 overflow-hidden">
       <div className={cn("absolute -left-8 top-5 w-36 -rotate-45 py-1 text-center text-[12px] text-white shadow", tone)}>{text}</div>

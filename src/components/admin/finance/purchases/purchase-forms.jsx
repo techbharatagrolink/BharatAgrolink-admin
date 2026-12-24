@@ -397,8 +397,16 @@ export function BillForm({ bill, meta, vendors, items, variant = "bill", bills =
 
 /* ---------------- payment made ---------------- */
 
-export function PaymentForm({ meta, vendors, bills, vendorId: initialVendor }) {
-  const [v, setV] = useState({ vendorId: initialVendor ? String(initialVendor) : "", date: today(), amount: "", paidThroughCode: "", mode: "Bank Transfer", reference: "", notes: "" });
+/**
+ * Record a payment made, or (with `payment`) Zoho's Edit of one: then the vendor, amount and bills stay as they are
+ * (void and record again to change those) and date, mode, paid through, reference and notes can change.
+ */
+export function PaymentForm({ meta, vendors, bills, vendorId: initialVendor, payment = null }) {
+  const editing = !!payment;
+  const [v, setV] = useState(editing
+    ? { vendorId: String(payment.vendorId), date: String(payment.date).slice(0, 10), amount: String(payment.amount), paidThroughCode: payment.paidThroughCode ?? "",
+      mode: payment.mode ?? "", reference: payment.reference ?? "", notes: payment.notes ?? "", reason: "" }
+    : { vendorId: initialVendor ? String(initialVendor) : "", date: today(), amount: "", paidThroughCode: "", mode: "Bank Transfer", reference: "", notes: "" });
   const [alloc, setAlloc] = useState({});
   const set = (k) => (e) => setV((s) => ({ ...s, [k]: e?.target ? e.target.value : e }));
   const router = useRouter();
@@ -409,9 +417,13 @@ export function PaymentForm({ meta, vendors, bills, vendorId: initialVendor }) {
     setAlloc(next);
     setV((s) => ({ ...s, amount: String(Math.round(vendorBills.reduce((a, b) => a + b.balanceDue, 0) * 100) / 100) }));
   };
-  const { save, pending, errors, message } = useSave("payment", null, (d) => `${PURCHASES}/payments/${d.id}`);
+  const { save, pending, errors, message } = useSave("payment", payment?.id ?? null, (d) => `${PURCHASES}/payments/${d.id}`);
   const submit = (e) => {
     e.preventDefault();
+    if (editing) {
+      save({ date: v.date, paidThroughCode: v.paidThroughCode, mode: v.mode || null, reference: v.reference || null, notes: v.notes || null, reason: v.reason || null });
+      return;
+    }
     save({
       vendorId: Number(v.vendorId) || 0, date: v.date, amount: Number(v.amount) || 0, paidThroughCode: v.paidThroughCode, mode: v.mode || null,
       reference: v.reference || null, notes: v.notes || null,
@@ -422,12 +434,14 @@ export function PaymentForm({ meta, vendors, bills, vendorId: initialVendor }) {
     <form onSubmit={submit}>
       <Card className="px-5 py-3">
         <Row label="Vendor Name" required error={errors.vendorId}>
-          <Select value={v.vendorId} onChange={(e) => { setAlloc({}); set("vendorId")(e); router.replace(`${PURCHASES}/payments/new?vendorId=${e.target.value}`, { scroll: false }); }}
-            options={vendors.map((x) => ({ value: String(x.id), label: x.displayName }))} placeholder="Select Vendor" />
+          {editing ? <div className="py-2 text-sm font-medium text-ink">{payment.vendorName}</div> : (
+            <Select value={v.vendorId} searchable onChange={(e) => { setAlloc({}); set("vendorId")(e); router.replace(`${PURCHASES}/payments/new?vendorId=${e.target.value}`, { scroll: false }); }}
+              options={vendors.map((x) => ({ value: String(x.id), label: x.displayName }))} placeholder="Select Vendor" />
+          )}
         </Row>
         <Row label="Payment Made" required error={errors.amount}>
           <div className="flex items-center gap-2">
-            <Input type="number" min="0" step="0.01" value={v.amount} onChange={set("amount")} />
+            <Input type="number" min="0" step="0.01" value={v.amount} onChange={set("amount")} disabled={editing} title={editing ? "To change the amount, void this payment and record it again." : undefined} />
             {vendorBills.length > 0 && <Button type="button" variant="link" size="sm" onClick={payFull}>Pay in full</Button>}
           </div>
         </Row>
@@ -438,6 +452,25 @@ export function PaymentForm({ meta, vendors, bills, vendorId: initialVendor }) {
         </Row>
         <Row label="Reference#" error={errors.reference} hint="UTR / cheque number."><Input value={v.reference} onChange={set("reference")} /></Row>
       </Card>
+      {editing ? (
+        <Card className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead className="bg-surface text-xs uppercase text-ink-muted">
+              <tr><th className="px-3 py-2 text-left">Date</th><th className="px-3 py-2 text-left">Bill#</th><th className="px-3 py-2 text-right">Bill Amount</th><th className="px-3 py-2 text-right">Payment</th></tr>
+            </thead>
+            <tbody>
+              {(payment.bills ?? []).length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-ink-muted">Not set against any bill (kept as an advance).</td></tr>}
+              {(payment.bills ?? []).map((b) => (
+                <tr key={b.id} className="border-t border-line">
+                  <td className="px-3 py-2">{String(b.billDate).slice(0, 10)}</td><td className="px-3 py-2">{b.billNo}</td>
+                  <td className="px-3 py-2 text-right tabular">{fmt(b.payable)}</td><td className="px-3 py-2 text-right tabular">{fmt(b.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="px-5 py-3 text-xs text-ink-muted">The bills and amount stay as recorded; to change them, void this payment and record it again.</p>
+        </Card>
+      ) : (
       <Card className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-surface text-xs uppercase text-ink-muted">
@@ -460,8 +493,12 @@ export function PaymentForm({ meta, vendors, bills, vendorId: initialVendor }) {
           <span>Amount in Excess: <b className={cn("tabular", (Number(v.amount) || 0) - used < 0 && "text-danger-ink")}>₹{fmt((Number(v.amount) || 0) - used)}</b></span>
         </div>
       </Card>
-      <Card className="mt-4 px-5 py-3"><Row label="Notes" hint="Internal use."><Textarea value={v.notes} onChange={set("notes")} rows={2} /></Row></Card>
-      <Footer pending={pending} message={message} label="Save as Paid" cancelHref={`${PURCHASES}/payments`} />
+      )}
+      <Card className="mt-4 px-5 py-3">
+        <Row label="Notes" hint="Internal use."><Textarea value={v.notes} onChange={set("notes")} rows={2} /></Row>
+        {editing && <Row label="Reason for change" error={errors.reason}><Input value={v.reason} onChange={set("reason")} placeholder="Why is this payment being changed?" /></Row>}
+      </Card>
+      <Footer pending={pending} message={message} label={editing ? "Save" : "Save as Paid"} cancelHref={editing ? `${PURCHASES}/payments/${payment.id}` : `${PURCHASES}/payments`} />
     </form>
   );
 }

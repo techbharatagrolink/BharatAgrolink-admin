@@ -12,7 +12,6 @@ const KINDS = ["vendor", "expense", "bill", "payment", "credit"];
 /** Saves a vendor / expense / bill / payment made. The API posts (or re-posts) its ledger entry. */
 export async function savePurchaseAction(kind, id, body) {
   if (!KINDS.includes(kind)) return { ok: false, message: "Invalid request." };
-  if (kind === "payment" && id) return { ok: false, message: "A payment cannot be changed; void it and record it again." };
   const check = await assertPermission("finance.books", id ? "edit" : "add");
   if (!check.ok) return { ok: false, message: check.message };
   if (!body || typeof body !== "object") return { ok: false, message: "Invalid request." };
