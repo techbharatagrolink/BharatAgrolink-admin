@@ -243,7 +243,6 @@ export const navigation = [
         icon: "Tags",
         children: [
           { key: "customers-coupons", label: "Offer & Coupon", href: "/admin/customers/coupons", page: "coupon.php", permission: "customers.coupons" },
-          { key: "marketing-quiz", label: "Krishi Quiz Questions", href: "/admin/marketing/quiz-questions", page: "coin_quiz_questions.php", permission: "marketing.quiz" },
         ],
       },
       {
@@ -260,7 +259,6 @@ export const navigation = [
           { key: "cms-events", label: "Events", href: "/admin/cms/events", permission: "cms" },
           { key: "cms-faqs", label: "FAQs", href: "/admin/cms/faqs", permission: "cms" },
           { key: "cms-footer", label: "Footer Links", href: "/admin/cms/footer", permission: "cms" },
-          { key: "cms-notifications", label: "Push Notifications", href: "/admin/cms/notifications", permission: "cms.notifications" },
         ],
       },
       {
@@ -766,8 +764,6 @@ export const navigation = [
         sensitive: true,
         children: [
           { key: "settings-system", label: "General Settings", href: "/admin/settings", page: "system_settings.php", permission: "settings" },
-          // Next-only screen (no admin_menus row): app update prompt and maintenance switches.
-          { key: "settings-mobile-app", label: "Mobile App", href: "/admin/settings/mobile-app", permission: "settings" },
           { key: "settings-languages", label: "Language Settings", href: "/admin/settings/languages", page: "language_settings.php", permission: "settings" },
           { key: "masters-currency", label: "Currency Settings", href: "/admin/masters/currency", page: "currency_settings.php", permission: "masters" },
           { key: "masters-geography", label: "Country / State / City", href: "/admin/masters/geography", permission: "masters" },
@@ -785,6 +781,18 @@ export const navigation = [
         icon: "LayoutTemplate",
         children: [{ key: "settings-login-modal", label: "Login Modal", href: "/admin/settings/login-modal", page: "signup_modal_settings.php", permission: "settings.loginModal" }],
       },
+    ],
+  },
+  {
+    // Everything that only runs in the BAL mobile app, in one place. Same pages, permissions and menu
+    // links as before; they used to sit under Website Content, Offers & Promotions and General Settings.
+    section: "Mobile App",
+    icon: "Smartphone",
+    items: [
+      { key: "cms-notifications", label: "Push Notifications", icon: "Bell", href: "/admin/cms/notifications", permission: "cms.notifications" },
+      { key: "marketing-quiz", label: "Krishi Quiz Questions", icon: "ListChecks", href: "/admin/marketing/quiz-questions", page: "coin_quiz_questions.php", permission: "marketing.quiz" },
+      // Next-only screen (no admin_menus row): app update popup and maintenance switches.
+      { key: "settings-mobile-app", label: "App Update & Maintenance", icon: "RefreshCw", href: "/admin/settings/mobile-app", permission: "settings" },
     ],
   },
   {

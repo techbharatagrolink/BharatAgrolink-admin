@@ -195,7 +195,7 @@ export const screenGuide = {
   "cms-events": "Kisan melas, field demos and FPO meets shown on the website.",
   "cms-faqs": "Help-centre questions grouped by category.",
   "cms-footer": "Footer columns and links.",
-  "cms-notifications": "App push notification campaigns; sending is queued on the server.",
+  "cms-notifications": "App push notification campaigns. Messages are saved here; sending them to phones is not switched on yet.",
   "seo-overview": "CEO view of search and AI visibility, orders from search and open SEO tasks.",
   "seo-search": "Google Search Console data: queries, clicks, impressions, new and lost queries.",
   "seo-ai": "How often AI assistants (ChatGPT, Gemini …) recommend Bharat Agrolink versus competitors for farmer questions.",

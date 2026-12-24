@@ -63,7 +63,7 @@ export const SETTINGS_SECTIONS = {
     ],
   },
   mobile: {
-    title: "Mobile App",
+    title: "App Update & Maintenance",
     permission: "settings",
     api: "PUT /api/v1/admin/settings/mobile → settings row mobile_app_config (+ android_app_link), which the app reads when it opens (GET /api/v1/config/mobile)",
     fields: [

@@ -48,6 +48,10 @@ import {
   PhoneCall,
   FileUp,
   Circle,
+  Smartphone,
+  Bell,
+  ListChecks,
+  RefreshCw,
 } from "lucide-react";
 
 const icons = {
@@ -100,6 +104,10 @@ const icons = {
   PhoneCall,
   FileUp,
   BookOpen,
+  Smartphone,
+  Bell,
+  ListChecks,
+  RefreshCw,
 };
 
 export function NavIcon({ name, className, strokeWidth }) {
