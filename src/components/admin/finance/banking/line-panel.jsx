@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { GST_TREATMENT_OPTIONS, NewVendorDialog } from "@/components/admin/finance/purchases/vendor-dialog";
 import { attachFilesAction, categorizeBankLineAction, matchBankLineAction, removeAttachmentAction, uncategorizeBankLineAction } from "@/lib/actions/admin/finance-banking";
 
 /*
@@ -19,10 +20,6 @@ import { attachFilesAction, categorizeBankLineAction, matchBankLineAction, remov
 
 const OUR_STATE = "MP";
 const RATES = [0, 0.1, 0.25, 1, 1.5, 3, 5, 18, 40, 12, 28];
-const TREATMENTS = {
-  registered_regular: "Registered Business - Regular", registered_composition: "Registered Business - Composition",
-  unregistered: "Unregistered Business", consumer: "Consumer", overseas: "Overseas", sez: "Special Economic Zone",
-};
 const MODES = ["Bank Transfer", "UPI", "NEFT", "RTGS", "IMPS", "Cheque"];
 const SOURCE = {
   order_delivery: "Order delivery", order_payment: "Order payment", order_courier: "Courier", seller_payout: "Seller payout",
@@ -221,7 +218,11 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, customers
   const [pending, start] = useTransition();
   const side = line.debit > 0 ? "out" : "in";
   const kindList = useMemo(() => Object.entries(kinds).filter(([, k]) => k.side === side), [kinds, side]);
-  const vendorById = useMemo(() => new Map(vendors.map((x) => [String(x.id), x])), [vendors]);
+  // Providers added here with "+ New Vendor" join the list at once.
+  const [added, setAdded] = useState([]);
+  const [newVendor, setNewVendor] = useState(false);
+  const allVendors = useMemo(() => [...vendors, ...added], [vendors, added]);
+  const vendorById = useMemo(() => new Map(allVendors.map((x) => [String(x.id), x])), [allVendors]);
   const [v, setV] = useState({
     kind: side === "out" ? "expense" : "customer_payment", accountCode: "", expenseAccountCode: "", vendorId: "", party: "",
     reference: line.ref ?? "", notes: line.description ?? "", expenseType: "services", hsnSac: "", gstTreatment: "", sourceState: "",
@@ -303,14 +304,22 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, customers
 
         {(v.kind === "expense" || v.kind === "vendor_payment") && (
           <Row label="Vendor" required={v.kind === "vendor_payment"}>
-            <Select value={v.vendorId} onChange={pickVendor} options={vendors.map((x) => ({ value: String(x.id), label: x.displayName }))} placeholder="Select a vendor" required={v.kind === "vendor_payment"} />
+            <Select value={v.vendorId} onChange={pickVendor} options={allVendors.map((x) => ({ value: String(x.id), label: x.displayName, hint: x.companyName && x.companyName !== x.displayName ? x.companyName : "" }))}
+              placeholder="Select a vendor" required={v.kind === "vendor_payment"} searchable footer={{ label: "New Vendor", onClick: () => setNewVendor(true) }} />
+            {newVendor && (
+              <NewVendorDialog open onClose={() => setNewVendor(false)} states={states}
+                onCreated={(vd) => {
+                  setAdded((list) => [...list, vd]);
+                  setV((s) => ({ ...s, vendorId: String(vd.id), gstTreatment: vd.gstTreatment ?? s.gstTreatment, sourceState: vd.sourceState ?? s.sourceState, party: vd.displayName }));
+                }} />
+            )}
           </Row>
         )}
 
         {v.kind === "expense" && (
           <>
             <Row label="GST Treatment" required>
-              <Select value={v.gstTreatment} onChange={set("gstTreatment")} options={Object.entries(TREATMENTS).map(([value, label]) => ({ value, label }))} placeholder="Select" />
+              <Select value={v.gstTreatment} onChange={set("gstTreatment")} options={GST_TREATMENT_OPTIONS} placeholder="Select" />
             </Row>
             {v.gstTreatment !== "overseas" && <Row label="Source of Supply" required><Select value={v.sourceState} onChange={set("sourceState")} options={states} placeholder="Select" /></Row>}
             <Row label="Destination of Supply" required><Select value={v.destinationState} onChange={set("destinationState")} options={states} /></Row>

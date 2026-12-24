@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { GST_TREATMENT_OPTIONS } from "@/components/admin/finance/purchases/vendor-dialog";
 import { savePurchaseAction, voidPurchaseAction } from "@/lib/actions/admin/finance-purchases";
 
 /* Accounts > Purchases forms, laid out like Zoho Books (label left, field right). Accounting is done by the API. */
@@ -109,7 +110,7 @@ export function VendorForm({ vendor, meta }) {
       <Card className="mt-4 px-5 py-3">
         <h3 className="py-2 text-base font-semibold text-ink">Other Details</h3>
         <Row label="GST Treatment" required error={errors.gstTreatment}>
-          <Select value={v.gstTreatment} onChange={set("gstTreatment")} options={Object.entries(TREATMENT_LABEL).map(([value, label]) => ({ value, label }))} />
+          <Select value={v.gstTreatment} onChange={set("gstTreatment")} options={GST_TREATMENT_OPTIONS} />
         </Row>
         {registered && (
           <>
@@ -218,7 +219,7 @@ export function ExpenseForm({ expense, meta, vendors }) {
           <Select value={v.vendorId} onChange={pickVendor} options={vendors.map((x) => ({ value: String(x.id), label: x.displayName }))} placeholder="No vendor" />
         </Row>
         <Row label="GST Treatment" error={errors.gstTreatment} hint={v.vendorId ? "From the vendor; change only for this expense." : null}>
-          <Select value={v.gstTreatment} onChange={set("gstTreatment")} options={Object.entries(TREATMENT_LABEL).map(([value, label]) => ({ value, label }))} placeholder="Select" />
+          <Select value={v.gstTreatment} onChange={set("gstTreatment")} options={GST_TREATMENT_OPTIONS} placeholder="Select" />
         </Row>
         {treatment !== "overseas" && (
           <Row label="Source of Supply" error={errors.sourceState}>

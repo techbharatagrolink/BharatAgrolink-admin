@@ -24,7 +24,8 @@ function useModalBehaviour(open, onClose, panelRef) {
     const first = focusable()?.[0];
     (first || panelRef.current)?.focus();
     const onKey = (event) => {
-      if (event.key === "Escape") onCloseRef.current?.();
+      // A dropdown inside the dialog that handled Escape (closed its list) marks it handled: keep the dialog open.
+      if (event.key === "Escape" && !event.defaultPrevented) onCloseRef.current?.();
       if (event.key === "Tab") {
         const nodes = focusable();
         if (!nodes?.length) return;

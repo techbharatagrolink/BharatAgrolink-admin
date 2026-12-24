@@ -23,14 +23,17 @@ export function Textarea({ className, rows = 3, ...props }) {
   return <textarea rows={rows} className={cn(controlBase, "py-2 leading-relaxed", className)} {...props} />;
 }
 
-const optionOf = (option) => (typeof option === "object" ? { value: String(option.value ?? ""), label: String(option.label ?? option.value ?? "") } : { value: String(option), label: String(option) });
+const optionOf = (option) => (typeof option === "object"
+  ? { value: String(option.value ?? ""), label: String(option.label ?? option.value ?? ""), hint: option.hint ? String(option.hint) : "" }
+  : { value: String(option), label: String(option), hint: "" });
 
 /**
  * Long option lists (sellers, vendors, categories…) get a searchable panel that stays inside the
  * screen instead of the browser's own list, which on phones spills past the edge and can't be searched.
  * A hidden native <select> keeps the name/value/onChange contract, so forms and handlers work unchanged.
  */
-function SearchableSelect({ className, options, placeholder, value, defaultValue, onChange, disabled, id, name, required, form, sheet = false, searchable = true, ...rest }) {
+/* footer = { label, onClick }: an action under the list (Zoho's "+ New Vendor"); option.hint = a grey line under its label. */
+function SearchableSelect({ className, options, placeholder, value, defaultValue, onChange, disabled, id, name, required, form, sheet = false, searchable = true, footer = null, ...rest }) {
   const selectRef = useRef(null);
   const rootRef = useRef(null);
   const sheetRef = useRef(null);
@@ -49,7 +52,7 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
   const items = [...(placeholder != null ? [{ value: "", label: String(placeholder) }] : []), ...options.map(optionOf)];
   const selected = items.find((item) => item.value === current);
   const needle = query.trim().toLowerCase();
-  const shown = needle ? items.filter((item) => item.label.toLowerCase().includes(needle)) : items;
+  const shown = needle ? items.filter((item) => item.label.toLowerCase().includes(needle) || item.hint?.toLowerCase().includes(needle)) : items;
   // A fixed id (from the Field) keeps server and browser HTML identical; useId only as the fallback.
   const autoListId = useSafeId();
   const listId = `${id || autoListId}-list`;
@@ -129,6 +132,8 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
       event.preventDefault();
       if (shown[active]) pick(shown[active].value);
     } else if (event.key === "Escape") {
+      // Only the list closes; a dialog around it stays open (it skips an Escape already handled).
+      event.preventDefault();
       setOpen(false);
     }
   };
@@ -152,6 +157,13 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
     </div>
   ) : null;
 
+  const footerButton = footer ? (
+    <button type="button" onClick={() => { setOpen(false); footer.onClick?.(); }}
+      className="flex shrink-0 items-center gap-1.5 border-t border-line px-3 py-2.5 text-left text-small font-medium text-brand-700 hover:bg-surface-muted">
+      <span aria-hidden>+</span>{footer.label}
+    </button>
+  ) : null;
+
   const list = (sizeClass, roomy = false) => (
     <ul ref={listRef} id={listId} role="listbox" className={cn("overflow-y-auto overscroll-contain p-1", sizeClass)}>
       {shown.length === 0 && <li className="px-3 py-4 text-center text-small text-ink-muted">No matches for “{query}”.</li>}
@@ -171,7 +183,7 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
                 isSelected ? "font-medium text-brand-700" : "text-ink",
               )}
             >
-              <span className="min-w-0 flex-1 break-words">{item.label}</span>
+              <span className="min-w-0 flex-1 break-words">{item.label}{item.hint ? <span className="block text-[12px] font-normal text-ink-muted">{item.hint}</span> : null}</span>
               {isSelected && <Check className="size-4 shrink-0" aria-hidden />}
             </button>
           </li>
@@ -222,6 +234,7 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
           >
             {searchBox}
             {list("min-h-0 flex-1")}
+            {footerButton}
           </div>,
           document.body,
         )}
@@ -247,6 +260,7 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
               </div>
               {searchBox}
               {list("min-h-0 flex-1", true)}
+              {footerButton}
             </div>
           </div>,
           document.body,
@@ -257,7 +271,7 @@ function SearchableSelect({ className, options, placeholder, value, defaultValue
 
 export function Select({ className, options = [], placeholder, children, searchable: withSearch = false, ...props }) {
   const phone = usePhone();
-  const long = options.length > 12 || withSearch;
+  const long = options.length > 12 || withSearch || Boolean(props.footer) || options.some((o) => typeof o === "object" && o?.hint);
   // Phones: every option list opens as a bottom sheet. Wider screens: only long lists get the searchable panel.
   if (!children && (long || phone)) return <SearchableSelect className={className} options={options} placeholder={placeholder} sheet={phone} searchable={long} {...props} />;
   return (
