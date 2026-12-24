@@ -237,7 +237,7 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, customers
     setV((s) => ({ ...s, vendorId: e.target.value, gstTreatment: vd?.gstTreatment ?? s.gstTreatment, sourceState: vd?.sourceState ?? s.sourceState, party: vd?.displayName ?? s.party }));
   };
   const accountOpts = (list) => list.map((a) => ({ value: a.code, label: `${a.name} (${a.code})` }));
-  const moneyAccounts = accounts.filter((a) => a.code !== line.accountCode && (a.code.startsWith("11") || (a.code.startsWith("13") && /wallet/i.test(a.name))));
+  const moneyAccounts = accounts.filter((a) => a.code !== line.accountCode && (a.code.startsWith("11") || (a.code.startsWith("13") && /wallet/i.test(a.name)) || a.code === "1412"));
   const otherAccounts = accounts.filter((a) => a.code !== line.accountCode);
   const states = (purchaseMeta?.states ?? []).map((s) => ({ value: s.code, label: `[${s.code}] - ${s.name}` }));
   const accountValue = v.accountCode || k.account || "";
@@ -275,11 +275,18 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, customers
             <Select value={v.expenseAccountCode} onChange={set("expenseAccountCode")} options={accountOpts(purchaseMeta?.accounts?.expense ?? [])} placeholder="Select an account" required />
           </Row>
         )}
-        {k.doc === "transfer" && (
-          <Row label={side === "out" ? "To Account" : "From Account"} required>
-            <Select value={v.accountCode} onChange={set("accountCode")} options={accountOpts(moneyAccounts)} placeholder="Select an account" required />
-          </Row>
-        )}
+        {k.doc === "transfer" && (() => {
+          // Zoho: From Account and To Account; this bank account is filled in on its side and the other is picked.
+          const here = accounts.find((a) => a.code === line.accountCode);
+          const fixed = <Input value={here ? here.name : line.accountName ?? line.accountCode} readOnly className="bg-[#f7f7fa]" />;
+          const pick = <Select value={v.accountCode} onChange={set("accountCode")} options={accountOpts(moneyAccounts)} placeholder="Select an account" required searchable />;
+          return (
+            <>
+              <Row label="From Account" required>{side === "out" ? fixed : pick}</Row>
+              <Row label="To Account" required>{side === "out" ? pick : fixed}</Row>
+            </>
+          );
+        })()}
         {!k.doc && (
           <Row label={side === "out" ? "Paid To Account" : "Received From Account"} required>
             <Select value={accountValue} onChange={set("accountCode")} options={accountOpts(otherAccounts)} placeholder="Select an account" required />
