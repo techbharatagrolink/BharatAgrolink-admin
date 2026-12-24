@@ -27,7 +27,7 @@ const MODES = ["Bank Transfer", "UPI", "NEFT", "RTGS", "IMPS", "Cheque"];
 const SOURCE = {
   order_delivery: "Order delivery", order_payment: "Order payment", order_courier: "Courier", seller_payout: "Seller payout",
   razorpay_settlement: "Razorpay settlement", expense: "Expense", bill: "Bill", vendor_payment: "Vendor payment",
-  sales_receipt: "Customer payment", transfer: "Transfer", manual: "Manual journal", zoho_wallet: "Zoho journal",
+  sales_receipt: "Customer payment", transfer: "Transfer", manual: "Manual journal", zoho_wallet: "Imported journal",
 };
 const money2 = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const rs = (v) => `₹${money2.format(Number(v) || 0)}`;

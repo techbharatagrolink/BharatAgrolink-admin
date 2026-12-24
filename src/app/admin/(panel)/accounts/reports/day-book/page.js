@@ -29,7 +29,7 @@ export default async function DayBookPage({ searchParams }) {
 
   return (
     <>
-      <PageHeader title="Day Book" description="Every posted entry of the period with its debit and credit lines, in date order (also Zoho's Journal Report)." />
+      <PageHeader title="Day Book" description="Every posted entry of the period with its debit and credit lines, in date order." />
       <Card>
         <PeriodForm path={`${REPORTS}/day-book`} params={params} extra={{ source: params.source ?? "" }}>
           {d && (

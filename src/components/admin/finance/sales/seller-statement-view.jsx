@@ -18,7 +18,12 @@ export function SellerStatementView({ result, sp, base, exportHref }) {
   const d = result.data;
   if (d.unavailable) return <Notice tone="info">The statement is not available yet.</Notice>;
   const s = d.summary;
-  const keep = { from: sp.from, to: sp.to, kind: sp.kind };
+  const byPayout = d.view === "payouts";
+  const keep = { from: sp.from, to: sp.to, kind: sp.kind, view: byPayout ? "payouts" : undefined };
+  const tab = (on, label, view) => (
+    <Link href={listHref(base, { from: sp.from, to: sp.to, kind: sp.kind, view })}
+      className={cn("border-b-2 px-1 pb-2 text-[14px]", on ? "border-[#408dfb] text-ink" : "border-transparent text-ink-muted hover:text-ink")}>{label}</Link>
+  );
   return (
     <>
       <StatGrid>
@@ -30,14 +35,19 @@ export function SellerStatementView({ result, sp, base, exportHref }) {
         <StatCard label="Balance owed" value={rupee(s.closing)} tone={s.closing < 0 ? "warning" : undefined} />
       </StatGrid>
       <Card className="mt-4">
+        <div className="flex gap-6 border-b border-line px-4 pt-3">
+          {tab(!byPayout, "Line by line", undefined)}
+          {tab(byPayout, "By payout", "payouts")}
+        </div>
         <form method="get" className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
           <label className="text-xs text-ink-muted">From<Input type="date" name="from" defaultValue={sp.from ?? ""} className="mt-1 w-40" /></label>
           <label className="text-xs text-ink-muted">To<Input type="date" name="to" defaultValue={sp.to ?? ""} className="mt-1 w-40" /></label>
-          <label className="text-xs text-ink-muted">Show<Select name="kind" defaultValue={sp.kind ?? "all"} className="mt-1 w-44" options={KIND_OPTIONS.map(([value, label]) => ({ value, label }))} /></label>
+          {byPayout && <input type="hidden" name="view" value="payouts" />}
+          {!byPayout && <label className="text-xs text-ink-muted">Show<Select name="kind" defaultValue={sp.kind ?? "all"} className="mt-1 w-44" options={KIND_OPTIONS.map(([value, label]) => ({ value, label }))} /></label>}
           <Button type="submit" size="sm">Apply</Button>
           {exportHref && <ButtonLink href={listHref(exportHref, { from: sp.from, to: sp.to })} size="sm" variant="secondary">Download CSV</ButtonLink>}
         </form>
-        <BooksTable>
+        {byPayout ? <PayoutGroups rows={d.rows} /> : <BooksTable>
           <thead>
             <tr>
               <th className={th}>Date</th><th className={th}>Type</th><th className={th}>Order / UTR</th><th className={thR}>Order value</th>
@@ -64,9 +74,52 @@ export function SellerStatementView({ result, sp, base, exportHref }) {
               );
             })}
           </tbody>
-        </BooksTable>
+        </BooksTable>}
         <Pager data={d} href={(p) => listHref(base, keep, { page: p })} />
       </Card>
     </>
+  );
+}
+
+/** "By payout": every payout (one UTR) with the order lines it paid under it, line by line. */
+function PayoutGroups({ rows }) {
+  if (rows.length === 0) return <p className="px-4 py-8 text-center text-sm text-ink-muted">No payouts in this period.</p>;
+  return (
+    <BooksTable>
+      <thead>
+        <tr>
+          <th className={th}>Date / Order</th><th className={th}>UTR / Item</th><th className={thR}>Order value</th><th className={thR}>Service charge</th>
+          <th className={thR}>TCS</th><th className={thR}>Paid</th><th className={th}>Entry</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => {
+          const lines = r.lines ?? [];
+          const sum = (k) => lines.reduce((t, l) => t + (Number(l[k]) || 0), 0);
+          return [
+            <tr key={`p${r.journalId}`} className="bg-[#f7f9fc] font-medium">
+              <td className={td}>{formatDate(r.date)}</td>
+              <td className={td}>{r.reference ?? "—"} <span className="ml-1 text-xs font-normal text-ink-muted">{lines.length} line{lines.length === 1 ? "" : "s"}</span></td>
+              <td className={tdR}><Amount value={sum("orderValue")} /></td>
+              <td className={tdR}><Amount value={sum("serviceCharge")} /></td>
+              <td className={tdR}><Amount value={sum("tcs")} /></td>
+              <td className={tdR}><Amount value={r.debit} /></td>
+              <td className={td}><JournalLink id={r.journalId} no={r.journalNo} /></td>
+            </tr>,
+            ...lines.map((l) => (
+              <tr key={`p${r.journalId}-${l.itemId}`}>
+                <td className={cn(td, "pl-8")}><Link href={`/admin/orders/${encodeURIComponent(l.orderId)}`} className="hover:underline">{l.orderId}</Link></td>
+                <td className={cn(td, "text-[13px] text-ink-soft")}>{l.product}{l.qty > 1 ? ` × ${l.qty}` : ""}</td>
+                <td className={tdR}><Amount value={l.orderValue} /></td>
+                <td className={tdR}><Amount value={l.serviceCharge} /></td>
+                <td className={tdR}><Amount value={l.tcs} /></td>
+                <td className={tdR}><Amount value={l.paid} /></td>
+                <td className={td} />
+              </tr>
+            )),
+          ];
+        })}
+      </tbody>
+    </BooksTable>
   );
 }

@@ -61,7 +61,7 @@ export const getReceipts = (sp, user) => read("receipts", user, {
 export const getSellerBalances = (user) => read("sellers", user, {}, "the seller balances");
 export const STATEMENT_KINDS = ["all", "opening", "sale", "payout", "other"];
 export const getSellerStatement = (vendorId, sp, user) => read(`sellers/${encodeURIComponent(vendorId)}/statement`, user, {
-  from: date(sp.from), to: date(sp.to), kind: pick(sp.kind, STATEMENT_KINDS, "all"), page: int(sp.page) ?? 1,
+  from: date(sp.from), to: date(sp.to), kind: pick(sp.kind, STATEMENT_KINDS, "all"), view: pick(sp.view, ["lines", "payouts"], "lines"), page: int(sp.page) ?? 1,
 }, "the seller statement");
 export const getArAging = (sp, user) => read("ar-aging", user, { asOf: date(sp.asOf) }, "the AR aging");
 

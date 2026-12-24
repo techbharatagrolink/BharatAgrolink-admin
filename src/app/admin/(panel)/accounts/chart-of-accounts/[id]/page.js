@@ -4,17 +4,19 @@ import { checkPermission } from "@/lib/auth/session";
 import { getAccounts, getGeneralLedger } from "@/lib/services/admin/finance-books";
 import { Notice, PageHeader } from "@/components/ui/page";
 import { PermissionDenied } from "@/components/ui/states";
-import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AccountDialog } from "@/components/admin/finance/books/account-dialog";
-import { BOOKS, BOOKS_PERMISSION, CLASS_LABEL, money, txnType } from "@/components/admin/finance/books/books-parts";
+import { BOOKS, BOOKS_PERMISSION, CLASS_LABEL, money } from "@/components/admin/finance/books/books-parts";
+import { AccountLedger } from "@/components/admin/finance/books/account-ledger";
+import { PeriodForm } from "@/components/admin/finance/books/report-parts";
 
 export const metadata = { title: "Account" };
 
 /*
  * One account, laid out like Zoho Books' Chart of Accounts: the accounts list on the left, the account on the right
- * with its type, Edit, CLOSING BALANCE (Dr / Cr), description and Recent Transactions; "Show more details" opens the
- * Account Transactions report of the account.
+ * with its type, Edit, CLOSING BALANCE (Dr / Cr), description and, under it, the account's full ledger (Account
+ * Transactions with opening, every entry, running balance and closing) for the period picked (default: books start
+ * to today).
  */
 
 const BOOKS_START = "2026-04-01";
@@ -31,19 +33,21 @@ function closingText(n, nb) {
   return { amount: `₹${money(Math.abs(v)) === "—" ? "0.00" : money(Math.abs(v))}`, side };
 }
 
-export default async function AccountDetailsPage({ params }) {
+export default async function AccountDetailsPage({ params, searchParams }) {
   const { user, allowed } = await checkPermission(BOOKS_PERMISSION);
   if (!allowed) return (<><PageHeader title="Account" /><PermissionDenied module="Books" /></>);
   const { id } = await params;
-  const [accounts, ledger] = await Promise.all([getAccounts({}, user), getGeneralLedger({ accountId: id, from: BOOKS_START }, user)]);
+  const sp = await searchParams;
+  const period = { from: sp.from || BOOKS_START, to: sp.to || "" };
+  const [accounts, ledger] = await Promise.all([getAccounts({}, user), getGeneralLedger({ accountId: id, ...period }, user)]);
   const all = accounts.ok ? withDepth(accounts.data ?? []) : [];
   const a = all.find((x) => String(x.id) === String(id));
   if (!a) return (<><PageHeader title="Account" /><Notice tone="warning">{accounts.ok ? "Account not found." : accounts.message}</Notice></>);
   const groups = all.filter((x) => x.isGroup);
   const superAdmin = Boolean(user.role?.superAdmin);
   const d = ledger.ok ? ledger.data : null;
-  const recent = d ? [...d.items].reverse().slice(0, 5) : [];
-  const closing = closingText(d ? d.closing : a.balance, a.normalBalance);
+  // The card shows the balance today, whatever period the ledger below is run for.
+  const closing = closingText(a.balance ?? d?.closing, a.normalBalance);
   const parent = all.find((x) => x.code === a.parentCode);
 
   return (
@@ -95,36 +99,17 @@ export default async function AccountDetailsPage({ params }) {
             <span>Code {a.code}</span>
             {parent && <span>Under {parent.name}</span>}
             <span>Normal balance {a.normalBalance}</span>
-            {a.zohoName && <span>Zoho: {a.zohoName}</span>}
             {!a.isActive && <span className="text-[#d6475d]">Inactive</span>}
           </div>
         </div>
 
-        <div className="px-6 py-6">
-          <h2 className="mb-3 text-[18px] text-ink">Recent Transactions</h2>
-          {!ledger.ok ? <Notice tone="warning">{ledger.message}</Notice> : (
-            <table className="w-full border-collapse text-[14px]">
-              <thead>
-                <tr className="border-y border-[#ebeaf2] text-[11px] font-semibold uppercase tracking-[0.04em] text-[#21263c]">
-                  <th className="px-4 py-3 text-left">Date</th><th className="px-4 py-3 text-left">Transaction Details</th><th className="px-4 py-3 text-left">Type</th>
-                  <th className="px-4 py-3 text-right">Debit</th><th className="px-4 py-3 text-right">Credit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recent.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-ink-muted">No transactions yet.</td></tr>}
-                {recent.map((l, i) => (
-                  <tr key={`${l.journalId}-${i}`} className="border-b border-[#f0f0f4]">
-                    <td className="whitespace-nowrap px-4 py-4">{formatDate(l.date)}</td>
-                    <td className="px-4 py-4"><Link href={`${BOOKS}/journals/${l.journalId}`} className="hover:text-[#408dfb]">{l.against[0] ?? l.reference ?? "--"}</Link></td>
-                    <td className="whitespace-nowrap px-4 py-4">{txnType(l.source)}</td>
-                    <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums">{l.debit ? `₹${money(l.debit)}` : ""}</td>
-                    <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums">{l.credit ? `₹${money(l.credit)}` : ""}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <Link href={`${BOOKS}/general-ledger?accountId=${a.id}&from=${BOOKS_START}`} className="mt-4 inline-block text-[14px] text-[#408dfb] underline">Show more details</Link>
+        <div className="py-4">
+          <h2 className="mb-1 px-6 text-[18px] text-ink">Account Transactions</h2>
+          <PeriodForm path={`${BOOKS}/chart-of-accounts/${a.id}`} params={period} />
+          {!ledger.ok ? <div className="p-4"><Notice tone="warning">{ledger.message}</Notice></div> : d ? <AccountLedger d={d} showAccountColumn={false} /> : null}
+          <div className="px-6 pt-3 text-[13px]">
+            <Link href={`${BOOKS}/general-ledger?accountId=${a.id}&from=${period.from}${period.to ? `&to=${period.to}` : ""}`} className="text-[#408dfb] hover:underline">Open as a report</Link>
+          </div>
         </div>
       </section>
     </div>

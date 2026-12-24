@@ -60,7 +60,6 @@ export default async function AccountsPage({ searchParams }) {
                 <th className={th}>Code</th>
                 <th className={th}>Account</th>
                 <th className={th}>Class / type</th>
-                <th className={th}>Zoho account</th>
                 <th className={th}>COA v1</th>
                 <th className={thR}>Balance</th>
                 {superAdmin && <th className={th} aria-label="Edit" />}
@@ -81,7 +80,6 @@ export default async function AccountsPage({ searchParams }) {
                     {a.note && !a.isGroup && <p className="mt-0.5 text-xs text-ink-muted" style={{ paddingLeft: `${a.depth * 16}px` }}>{a.note}</p>}
                   </td>
                   <td className={cn(td, "text-xs text-ink-soft")}>{CLASS_LABEL[a.accountClass]}{a.detailType ? ` · ${a.detailType}` : ""}</td>
-                  <td className={cn(td, "text-xs text-ink-soft")}>{a.zohoName ?? "—"}</td>
                   <td className={td}>{a.coaAction ? <Badge tone={ACTION_TONE[a.coaAction] ?? "neutral"}>{a.coaAction}</Badge> : null}</td>
                   <td className={cn(tdR, "tabular whitespace-nowrap")}>{a.isGroup ? "" : balanceText(a.balance, a.normalBalance)}</td>
                   {superAdmin && <td className={td}><AccountDialog account={a} groups={groups} /></td>}
