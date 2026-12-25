@@ -189,7 +189,7 @@ const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
 /** Last month (IST) as YYYY-MM: the default return period. */
 export const lastMonthIst = () => { const d = new Date(Date.now() + 330 * 60000); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };
 export const monthParam = (v) => (MONTH.test(String(one(v) ?? "")) ? String(one(v)) : undefined);
-export const getGstr1 = (sp, user) => read("reports/gstr-1", user, { month: monthParam(sp.month) }, "GSTR-1");
+export const getGstr1 = (sp, user) => read("reports/gstr-1", user, { month: monthParam(sp.month), span: ["quarter", "year"].includes(sp.span) ? sp.span : undefined }, "GSTR-1");
 export const getGstr3b = (sp, user) => read("reports/gstr-3b", user, { month: monthParam(sp.month) }, "GSTR-3B");
 export async function reconcileGstr2b(formData, user) {
   try {

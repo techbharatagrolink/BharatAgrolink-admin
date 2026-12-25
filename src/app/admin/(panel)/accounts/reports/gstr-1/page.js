@@ -14,26 +14,29 @@ export const metadata = { title: "GSTR-1" };
 
 const Tax = ({ r }) => (<><td className={tdR}><Amount value={r.taxable} /></td><td className={tdR}><Amount value={r.igst} /></td><td className={tdR}><Amount value={r.cgst} /></td><td className={tdR}><Amount value={r.sgst} /></td></>);
 const TaxHead = () => (<><th className={thR}>Taxable</th><th className={thR}>IGST</th><th className={thR}>CGST</th><th className={thR}>SGST</th></>);
-const Empty = ({ cols }) => <tr><td colSpan={cols} className={`${td} py-4 text-center text-ink-muted`}>None this month.</td></tr>;
+const Empty = ({ cols }) => <tr><td colSpan={cols} className={`${td} py-4 text-center text-ink-muted`}>None in this period.</td></tr>;
+const SPANS = [["month", "Monthly"], ["quarter", "Quarterly (QRMP)"], ["year", "Financial year (view only)"]];
 
 export default async function Gstr1Page({ searchParams }) {
   const { user, allowed } = await checkPermission(BOOKS_PERMISSION);
   if (!allowed) return (<><PageHeader title="GSTR-1" /><PermissionDenied module="Books" /></>);
   const sp = await searchParams;
   const month = monthParam(sp.month) ?? lastMonthIst();
-  const result = await getGstr1({ month }, user);
+  const span = ["quarter", "year"].includes(sp.span) ? sp.span : "month";
+  const result = await getGstr1({ month, span }, user);
   const d = result.ok ? result.data : null;
 
   return (
     <>
       <PageHeader
         title="GSTR-1"
-        description="Outward supplies of the month in the portal's tables (B2B, B2C Large, B2CS, credit notes, HSN, documents). The JSON is checked against the portal's rules before you download it."
-        actions={d && <DownloadJson data={d.json} fileName={`GSTR1_${d.gstin}_${month.replace("-", "")}.json`} />}
+        description="Outward supplies of the month, quarter or year in the portal's tables (B2B, B2C Large, B2CS, credit notes, HSN, documents). The JSON is checked against the portal's rules before you download it."
+        actions={d?.filable && <DownloadJson data={d.json} fileName={`GSTR1_${d.gstin}_${d.json?.fp ?? month.replace("-", "")}${span === "quarter" ? "_Q" : ""}.json`} />}
       />
       <Card>
         <form method="get" className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
-          <label className="text-xs text-ink-muted">Return month<Input type="month" name="month" defaultValue={month} className="mt-1" /></label>
+          <label className="text-xs text-ink-muted">Filing<select name="span" defaultValue={span} className="mt-1 block h-9 rounded-md border border-line bg-white px-2 text-sm text-ink">{SPANS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+          <label className="text-xs text-ink-muted">{span === "month" ? "Return month" : span === "quarter" ? "Any month of the quarter" : "Any month of the year"}<Input type="month" name="month" defaultValue={month} className="mt-1" /></label>
           <Button type="submit" size="sm">Run Report</Button>
         </form>
         {!result.ok ? <div className="p-4"><Notice tone="warning">{result.message}</Notice></div> : (
@@ -144,7 +147,7 @@ export default async function Gstr1Page({ searchParams }) {
           </Card>
 
           <Card>
-            <CardHeader title="Check: output GST in the books this month, by source" />
+            <CardHeader title="Check: output GST in the books in this period, by source" />
             <BooksTable>
               <thead><tr><th className={th}>Source</th><th className={thR}>IGST</th><th className={thR}>CGST</th><th className={thR}>SGST</th></tr></thead>
               <tbody>
@@ -153,7 +156,7 @@ export default async function Gstr1Page({ searchParams }) {
                 <tr className="font-semibold"><td className={td}>Total in GSTR-1</td><td className={tdR}><Amount value={d.totals.all.igst} /></td><td className={tdR}><Amount value={d.totals.all.cgst} /></td><td className={tdR}><Amount value={d.totals.all.sgst} /></td></tr>
               </tbody>
             </BooksTable>
-            <p className="px-4 py-3 text-xs text-ink-muted">If the two totals differ, some output GST in the books has no invoice in this month (or the invoice is dated in another month). Check before filing.</p>
+            <p className="px-4 py-3 text-xs text-ink-muted">If the two totals differ, some output GST in the books has no invoice in this period (or the invoice is dated outside it). Check before filing.</p>
           </Card>
         </div>
       )}
