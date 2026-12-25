@@ -52,7 +52,7 @@ export default async function AccountTransactionsPage({ searchParams }) {
           <EmptyState title="Choose an account" description="Pick an account above, or open one from the Chart of Accounts." />
         ) : (
           <>
-            <LedgerViewTabs path={`${BOOKS}/general-ledger`} period={{ accountId: params.accountId, from: params.from ?? "", to: params.to ?? "" }} view={view} />
+            <LedgerViewTabs path={`${BOOKS}/general-ledger`} period={{ accountId: params.accountId, from: params.from ?? "", to: params.to ?? "" }} view={view} d={d} />
             {view === "lines" ? <AccountLedger d={d} /> : <AccountLedgerGrouped d={d} by={view} path={`${BOOKS}/general-ledger?accountId=${d.account.id}`} />}
           </>
         )}
