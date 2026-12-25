@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CirclePlus, GripVertical, Info, Settings, X } from "lucide-react";
+import { CirclePlus, GripVertical, Settings, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { createManualJournalAction, editJournalAction, reverseJournalAction } from "@/lib/actions/admin/finance-books";
@@ -47,7 +47,7 @@ export function JournalEditForm({ journal, accounts, contacts = [], today = "", 
   const [message, setMessage] = useState("");
   const from = journal ?? copyFrom; // copyFrom: "Clone as new journal" prefills a new journal with another entry's lines
   const [date, setDate] = useState(toDmy(isNew ? (copyFrom ? String(copyFrom.entryDate ?? "").slice(0, 10) : today) : String(journal.entryDate ?? "").slice(0, 10)));
-  const [reverseDate, setReverseDate] = useState("");
+  const reverseDate = ""; // Reverse Journal Date removed from the form
   const [reference, setReference] = useState(from?.reference ?? "");
   const [notes, setNotes] = useState(journal ? journal.narration ?? "" : copyFrom ? `Copy of ${copyFrom.journalNo}: ${copyFrom.narration ?? ""}`.slice(0, 500) : "");
   const [reason, setReason] = useState("");
@@ -128,12 +128,6 @@ export function JournalEditForm({ journal, accounts, contacts = [], today = "", 
         <div className="grid max-w-[620px] grid-cols-[180px_1fr] gap-x-4 gap-y-4">
           <span className={req}>Date*</span>
           <input className={box} value={date} onChange={(e) => setDate(e.target.value)} placeholder="dd/MM/yyyy" inputMode="numeric" />
-
-          <span className={label}>Reverse Journal Date</span>
-          <div>
-            <input className={box} value={reverseDate} onChange={(e) => setReverseDate(e.target.value)} placeholder="dd/MM/yyyy" inputMode="numeric" />
-            <p className="mt-1 flex items-center gap-1 text-xs text-ink-soft"><Info className="size-3.5" />A reversing journal dated this day is posted when you save.</p>
-          </div>
 
           <span className={req}>Journal#*</span>
           <div className="relative">

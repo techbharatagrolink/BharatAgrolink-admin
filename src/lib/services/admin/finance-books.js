@@ -70,6 +70,7 @@ export function getJournals(searchParams, user) {
     to: dateParam(searchParams.to),
     accountId: intParam(searchParams.accountId),
     q: String(one(searchParams.q) ?? "").trim().slice(0, 100) || undefined,
+    showReversed: one(searchParams.showReversed) === "1" ? "1" : undefined,
     page: intParam(searchParams.page),
     limit: 50,
   }, "the journal entries");

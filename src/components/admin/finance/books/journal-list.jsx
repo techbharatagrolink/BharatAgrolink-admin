@@ -24,7 +24,7 @@ export function JournalList({ title, base, result, params, manual, canAdd }) {
   const d = result.ok ? result.data : null;
   const keep = (extra = {}) => {
     const q = new URLSearchParams();
-    for (const [k, v] of Object.entries({ q: params.q, status: params.status, source: params.source, from: params.from, to: params.to, accountId: params.accountId, search: params.search, ...extra })) {
+    for (const [k, v] of Object.entries({ q: params.q, status: params.status, source: params.source, from: params.from, to: params.to, accountId: params.accountId, search: params.search, showReversed: params.showReversed, ...extra })) {
       if (v !== undefined && v !== null && v !== "") q.set(k, String(v));
     }
     return q.size ? `${base}?${q}` : base;
@@ -53,6 +53,7 @@ export function JournalList({ title, base, result, params, manual, canAdd }) {
       <form method="get" className="flex flex-wrap items-end gap-3 border-b border-[#ebeaf2] bg-[#fbfbfd] px-6 py-3 text-sm">
         {params.status && <input type="hidden" name="status" value={params.status} />}
         {params.accountId && <input type="hidden" name="accountId" value={params.accountId} />}
+        {params.showReversed === "1" && <input type="hidden" name="showReversed" value="1" />}
         <span className="pb-2 text-ink-soft">Period:</span>
         <label className="text-xs text-ink-muted">From<Input type="date" name="from" defaultValue={params.from ?? ""} className="mt-1" /></label>
         <label className="text-xs text-ink-muted">To<Input type="date" name="to" defaultValue={params.to ?? ""} className="mt-1" /></label>
@@ -65,6 +66,9 @@ export function JournalList({ title, base, result, params, manual, canAdd }) {
         {searching && <input type="hidden" name="search" value="1" />}
         <Button type="submit" size="sm" variant="primary">Apply</Button>
         {(params.from || params.to || params.q || params.source) && <Link href={base} className="pb-2 text-[#408dfb] hover:underline">Clear</Link>}
+        {d && (d.showReversed
+          ? <Link href={keep({ showReversed: undefined, page: undefined })} className="ml-auto pb-2 text-[#408dfb] hover:underline">Hide reversed entries</Link>
+          : d.hiddenReversed > 0 && <Link href={keep({ showReversed: "1", page: undefined })} className="ml-auto pb-2 text-[#408dfb] hover:underline">Show reversed entries ({d.hiddenReversed} hidden)</Link>)}
       </form>
 
       {!result.ok ? <div className="p-6"><Notice tone="warning">{result.message}</Notice></div> : (

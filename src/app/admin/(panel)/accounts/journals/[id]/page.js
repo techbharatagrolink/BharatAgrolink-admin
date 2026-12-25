@@ -6,7 +6,6 @@ import { Notice, PageHeader } from "@/components/ui/page";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { ReverseButton } from "@/components/admin/finance/books/reverse-button";
 import { BOOKS, BOOKS_PERMISSION, InvoiceLinks, documentEditHref, invoiceHref, money, sourceLabel } from "@/components/admin/finance/books/books-parts";
 
 export const metadata = { title: "Journal" };
@@ -17,7 +16,6 @@ export const metadata = { title: "Journal" };
  * ?from=manual keeps the left list on manual journals; ?tab= and ?view= pick the tab and the switch.
  */
 
-const todayIst = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 const blue = "text-[#408dfb] hover:underline";
 const tool = "inline-flex h-10 items-center gap-1.5 border-r border-[#ebeaf2] px-4 text-[13px] text-ink hover:bg-[#f2f3f7]";
 const STATUS = { posted: ["Published", "bg-[#1f9d55]"], draft: ["Draft", "bg-[#6c718a]"], void: ["Void", "bg-[#d6475d]"] };
@@ -83,7 +81,6 @@ export default async function JournalPage({ params, searchParams }) {
   if (!result.ok) return (<><PageHeader title="Journal" /><Notice tone="warning">{result.message}</Notice></>);
   const j = result.data;
   const docs = j.hasDocuments ? await getJournalDocuments(j.id, user) : { ok: true, data: [] };
-  const canReverse = user.role?.superAdmin && j.status === "posted" && !j.reversedById && !j.reversesId;
   const docHref = documentEditHref(j.document);
   // Edit is always on the toolbar, like Zoho; when this entry cannot be edited (reversed, a reversal, not a Super
   // Admin) the edit page says why instead of the button disappearing.
@@ -152,7 +149,6 @@ export default async function JournalPage({ params, searchParams }) {
               <a href={invoiceHref({ docKey: `journal:${j.id}` }, true)} target="_blank" rel="noopener noreferrer" className="block px-4 py-2 text-sm hover:bg-[#408dfb] hover:text-white">Download / Print</a>
             </div>
           </details>
-          {canReverse && <span className="px-2"><ReverseButton journalId={j.id} journalNo={j.journalNo} entryDate={j.entryDate} today={todayIst() < j.entryDate ? j.entryDate : todayIst()} /></span>}
         </div>
 
         <div className="p-6">
