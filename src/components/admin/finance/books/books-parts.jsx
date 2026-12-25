@@ -60,6 +60,8 @@ export const SOURCE_LABEL = {
   razorpay_settlement: "Razorpay settlement",
   order_refund: "Refund",
   courier_wallet: "Delhivery wallet",
+  meta_invoice: "Meta ads invoice",
+  meta_topup: "Meta wallet top-up",
   zoho_wallet: "Imported wallet journal",
   transfer: "Transfer Fund",
   sales_doc: "Sales invoice",

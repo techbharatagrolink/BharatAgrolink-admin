@@ -17,6 +17,7 @@ const AUTO = [
   { source: "razorpay_settlement", label: "Razorpay settlements", how: "Razorpay settlement recon → Dr HDFC / Cr Razorpay Receivable" },
   { source: "order_refund", label: "Refunds (cancelled orders)", how: "Razorpay refund → Dr Order Clearing / Cr Razorpay Receivable" },
   { source: "courier_wallet", label: "Delhivery wallet charges", how: "WhatsApp / monthly charges and credit notes in the wallet → Freight + CGST/SGST" },
+  { source: "meta_invoice", label: "Meta ads invoices", how: "Meta tax invoice PDFs from Google Drive → Dr Advertising + Input IGST / Cr Meta Wallet (HDFC payments to Facebook → Dr Meta Wallet / Cr HDFC)" },
   { source: "bank", label: "Bank lines by rule / suspense", how: "Statement lines no entry explains → rule account, else Bank Suspense" },
 ];
 
