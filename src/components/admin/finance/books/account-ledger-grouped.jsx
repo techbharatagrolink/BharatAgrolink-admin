@@ -36,11 +36,9 @@ export function LedgerViewTabs({ path, period, view, d }) {
         <Link key={k} href={`${path}?${q(k, { showReversed: shown ? "1" : "" })}`}
           className={cn("rounded border px-3 py-1", view === k ? "border-[#408dfb] bg-[#eef4fe] text-[#2f7ae5]" : "border-[#d6d6e0] text-ink hover:bg-[#f2f3f7]")}>{l}</Link>
       ))}
-      {d && (shown || d.hiddenReversed > 0) && (
-        <Link href={`${path}?${q(view, { showReversed: shown ? "" : "1" })}`} className="ml-auto text-[12px] text-[#408dfb] hover:underline"
-          title="An entry and its reversal in the same period cancel out; balances are the same either way.">
-          {shown ? "Hide reversed entries" : `Show reversed entries (${d.hiddenReversed} hidden)`}
-        </Link>
+      {/* reversed pairs stay hidden (they net to zero); the "Show reversed entries" link was removed on request */}
+      {d && shown && (
+        <Link href={`${path}?${q(view, { showReversed: "" })}`} className="ml-auto text-[12px] text-[#408dfb] hover:underline">Hide reversed entries</Link>
       )}
     </div>
   );

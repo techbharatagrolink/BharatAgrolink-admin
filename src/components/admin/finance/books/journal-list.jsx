@@ -66,9 +66,7 @@ export function JournalList({ title, base, result, params, manual, canAdd }) {
         {searching && <input type="hidden" name="search" value="1" />}
         <Button type="submit" size="sm" variant="primary">Apply</Button>
         {(params.from || params.to || params.q || params.source) && <Link href={base} className="pb-2 text-[#408dfb] hover:underline">Clear</Link>}
-        {d && (d.showReversed
-          ? <Link href={keep({ showReversed: undefined, page: undefined })} className="ml-auto pb-2 text-[#408dfb] hover:underline">Hide reversed entries</Link>
-          : d.hiddenReversed > 0 && <Link href={keep({ showReversed: "1", page: undefined })} className="ml-auto pb-2 text-[#408dfb] hover:underline">Show reversed entries ({d.hiddenReversed} hidden)</Link>)}
+        {d?.showReversed && <Link href={keep({ showReversed: undefined, page: undefined })} className="ml-auto pb-2 text-[#408dfb] hover:underline">Hide reversed entries</Link>}
       </form>
 
       {!result.ok ? <div className="p-6"><Notice tone="warning">{result.message}</Notice></div> : (
