@@ -42,10 +42,8 @@ export default async function AccountTransactionsPage({ searchParams }) {
         <PeriodForm searchable path={`${BOOKS}/general-ledger`} params={params} extra={{ accountId: params.accountId, view: view === "lines" ? "" : view }}>
           {view !== "lines" && <input type="hidden" name="view" value={view} />}
           <label className="text-xs text-ink-muted">Account
-            <Select name="accountId" defaultValue={params.accountId ?? ""} className="mt-1 w-72">
-              <option value="">Choose an account</option>
-              {list.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}
-            </Select>
+            <Select name="accountId" defaultValue={params.accountId ?? ""} className="mt-1 w-80" searchable placeholder="Choose an account"
+              options={list.map((a) => ({ value: String(a.id), label: `${a.name} (${a.code})` }))} />
           </label>
         </PeriodForm>
         {!ledger.ok ? <div className="p-4"><Notice tone="warning">{ledger.message}</Notice></div> : !d ? (
