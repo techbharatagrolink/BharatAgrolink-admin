@@ -62,6 +62,7 @@ export default async function AccountsPage({ searchParams }) {
                 <th className={th}>Class / type</th>
                 <th className={th}>COA v1</th>
                 <th className={thR}>Balance</th>
+                <th className={th} aria-label="Report" />
                 {superAdmin && <th className={th} aria-label="Edit" />}
               </tr>
             </thead>
@@ -82,6 +83,7 @@ export default async function AccountsPage({ searchParams }) {
                   <td className={cn(td, "text-xs text-ink-soft")}>{CLASS_LABEL[a.accountClass]}{a.detailType ? ` · ${a.detailType}` : ""}</td>
                   <td className={td}>{a.coaAction ? <Badge tone={ACTION_TONE[a.coaAction] ?? "neutral"}>{a.coaAction}</Badge> : null}</td>
                   <td className={cn(tdR, "tabular whitespace-nowrap")}>{a.isGroup ? "" : balanceText(a.balance, a.normalBalance)}</td>
+                  <td className={cn(td, "whitespace-nowrap text-xs")}>{a.isGroup ? null : <Link href={`${BOOKS}/general-ledger?accountId=${a.id}`} className="text-[#408dfb] hover:underline">Detail report</Link>}</td>
                   {superAdmin && <td className={td}><AccountDialog account={a} groups={groups} /></td>}
                 </tr>
               ))}
