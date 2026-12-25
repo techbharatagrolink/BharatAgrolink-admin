@@ -103,7 +103,7 @@ export const getTrialBalance = (searchParams, user) =>
 export function getGeneralLedger(searchParams, user) {
   const accountId = intParam(searchParams.accountId);
   if (!accountId) return Promise.resolve({ ok: true, data: null });
-  return read("reports/general-ledger", user, { accountId, from: dateParam(searchParams.from), to: dateParam(searchParams.to), showReversed: searchParams.showReversed === "1" ? "1" : undefined }, "the general ledger");
+  return read("reports/general-ledger", user, { accountId, from: dateParam(searchParams.from), to: dateParam(searchParams.to), showReversed: searchParams.showReversed === "1" ? "1" : undefined, q: String(one(searchParams.q) ?? "").trim().slice(0, 100) || undefined }, "the general ledger");
 }
 
 const periodQuery = (sp) => ({ from: dateParam(sp.from), to: dateParam(sp.to) });
@@ -121,7 +121,7 @@ export function getAccountTransactions(sp, user) {
   const cls = String(one(sp.accountClass) ?? "");
   return read("reports/account-transactions", user, {
     ...periodQuery(sp), accountClass: ACCOUNT_CLASSES.includes(cls) ? cls : undefined,
-    accountId: intParam(sp.accountId), page: pageParam(sp.page),
+    accountId: intParam(sp.accountId), page: pageParam(sp.page), q: String(one(sp.q) ?? "").trim().slice(0, 100) || undefined,
   }, "the account transactions");
 }
 

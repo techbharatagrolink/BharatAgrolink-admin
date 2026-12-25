@@ -39,7 +39,7 @@ export default async function AccountDetailsPage({ params, searchParams }) {
   if (!allowed) return (<><PageHeader title="Account" /><PermissionDenied module="Books" /></>);
   const { id } = await params;
   const sp = await searchParams;
-  const period = { from: sp.from || BOOKS_START, to: sp.to || "" };
+  const period = { from: sp.from || BOOKS_START, to: sp.to || "", q: sp.q || "" };
   const view = LEDGER_VIEWS.some(([k]) => k === sp.view) ? sp.view : "lines";
   const [accounts, ledger] = await Promise.all([getAccounts({}, user), getGeneralLedger({ accountId: id, ...period, showReversed: sp.showReversed }, user)]);
   const all = accounts.ok ? withDepth(accounts.data ?? []) : [];
@@ -107,10 +107,11 @@ export default async function AccountDetailsPage({ params, searchParams }) {
 
         <div className="py-4">
           <h2 className="mb-1 px-6 text-[18px] text-ink">Account Transactions</h2>
-          <PeriodForm path={`${BOOKS}/chart-of-accounts/${a.id}`} params={period} extra={{ view: view === "lines" ? "" : view }}>
+          <PeriodForm searchable path={`${BOOKS}/chart-of-accounts/${a.id}`} params={period} extra={{ view: view === "lines" ? "" : view }}>
             {view !== "lines" && <input type="hidden" name="view" value={view} />}
           </PeriodForm>
           <LedgerViewTabs path={`${BOOKS}/chart-of-accounts/${a.id}`} period={period} view={view} d={d} />
+          {d?.q && <p className="px-6 pt-2 text-xs text-ink-soft">{d.matched} line{d.matched === 1 ? "" : "s"} match “{d.q}”. Totals are of these lines; the balance column is the account’s running balance.</p>}
           {!ledger.ok ? <div className="p-4"><Notice tone="warning">{ledger.message}</Notice></div>
             : d ? (view === "lines" ? <AccountLedger d={d} showAccountColumn={false} /> : <AccountLedgerGrouped d={d} by={view} path={`${BOOKS}/chart-of-accounts/${a.id}`} />) : null}
           <div className="px-6 pt-3 text-[13px]">

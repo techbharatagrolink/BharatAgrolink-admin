@@ -30,15 +30,21 @@ export function presets(today = new Date()) {
 }
 
 /** From / To form with quick ranges. `extra` = other query values the quick-range links keep (the form's own fields are in children). */
-export function PeriodForm({ path, params, extra = {}, children }) {
-  const keep = (over) => new URLSearchParams(Object.entries({ ...extra, ...over }).filter(([, v]) => v)).toString();
+export function PeriodForm({ path, params, extra = {}, children, searchable = false }) {
+  const keep = (over) => new URLSearchParams(Object.entries({ ...extra, ...(searchable && params.q ? { q: params.q } : {}), ...over }).filter(([, v]) => v)).toString();
   return (
     <div className="border-b border-line px-4 py-3">
       <form method="get" className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-ink-muted">From<Input type="date" name="from" defaultValue={params.from ?? ""} className="mt-1 w-40" /></label>
         <label className="text-xs text-ink-muted">To<Input type="date" name="to" defaultValue={params.to ?? ""} className="mt-1 w-40" /></label>
         {children}
+        {searchable && (
+          <label className="text-xs text-ink-muted">Search
+            <Input name="q" defaultValue={params.q ?? ""} placeholder="Journal#, order, seller, notes, amount" className="mt-1 w-72" />
+          </label>
+        )}
         <Button type="submit" size="sm">Run Report</Button>
+        {searchable && params.q && <Link href={`${path}?${keep({ q: "" })}`} className="pb-2 text-xs text-[#408dfb] hover:underline">Clear search</Link>}
       </form>
       <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
         {presets().map((p) => (

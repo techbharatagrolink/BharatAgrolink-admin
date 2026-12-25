@@ -22,7 +22,7 @@ export default async function AccountTransactionsPage({ searchParams }) {
   const pages = d ? Math.max(1, Math.ceil(d.total / d.limit)) : 1;
   const link = (page) => {
     const q = new URLSearchParams();
-    for (const k of ["from", "to", "accountClass", "accountId"]) if (params[k]) q.set(k, params[k]);
+    for (const k of ["from", "to", "accountClass", "accountId", "q"]) if (params[k]) q.set(k, params[k]);
     if (page > 1) q.set("page", String(page));
     return `${REPORTS}/account-transactions?${q}`;
   };
@@ -31,7 +31,7 @@ export default async function AccountTransactionsPage({ searchParams }) {
     <>
       <PageHeader title="Account Transactions" description="Posted lines of every account in the period. Pick an account type to narrow it (e.g. all expenses)." />
       <Card>
-        <PeriodForm path={`${REPORTS}/account-transactions`} params={params} extra={{ accountClass: params.accountClass ?? "", accountId: params.accountId ?? "" }}>
+        <PeriodForm searchable path={`${REPORTS}/account-transactions`} params={params} extra={{ accountClass: params.accountClass ?? "", accountId: params.accountId ?? "" }}>
           <label className="text-xs text-ink-muted">Account type
             <Select name="accountClass" defaultValue={params.accountClass ?? ""} className="mt-1 w-40">
               <option value="">All</option>

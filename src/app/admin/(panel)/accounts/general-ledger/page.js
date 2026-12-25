@@ -39,7 +39,7 @@ export default async function AccountTransactionsPage({ searchParams }) {
         {d && <Link href={`${BOOKS}/chart-of-accounts/${d.account.id}`} className="text-sm text-[#408dfb] hover:underline">Account details →</Link>}
       </div>
       <Card>
-        <PeriodForm path={`${BOOKS}/general-ledger`} params={params} extra={{ accountId: params.accountId, view: view === "lines" ? "" : view }}>
+        <PeriodForm searchable path={`${BOOKS}/general-ledger`} params={params} extra={{ accountId: params.accountId, view: view === "lines" ? "" : view }}>
           {view !== "lines" && <input type="hidden" name="view" value={view} />}
           <label className="text-xs text-ink-muted">Account
             <Select name="accountId" defaultValue={params.accountId ?? ""} className="mt-1 w-72">
@@ -52,7 +52,8 @@ export default async function AccountTransactionsPage({ searchParams }) {
           <EmptyState title="Choose an account" description="Pick an account above, or open one from the Chart of Accounts." />
         ) : (
           <>
-            <LedgerViewTabs path={`${BOOKS}/general-ledger`} period={{ accountId: params.accountId, from: params.from ?? "", to: params.to ?? "" }} view={view} d={d} />
+            <LedgerViewTabs path={`${BOOKS}/general-ledger`} period={{ accountId: params.accountId, from: params.from ?? "", to: params.to ?? "", q: params.q ?? "" }} view={view} d={d} />
+            {d.q && <p className="px-4 pt-2 text-xs text-ink-soft">{d.matched} line{d.matched === 1 ? "" : "s"} match “{d.q}”. Totals are of these lines; the balance column is the account’s running balance.</p>}
             {view === "lines" ? <AccountLedger d={d} /> : <AccountLedgerGrouped d={d} by={view} path={`${BOOKS}/general-ledger?accountId=${d.account.id}`} />}
           </>
         )}
