@@ -24,6 +24,7 @@ const TITLES = {
   "purchases-by-vendor": "Purchases by Vendor", "payables-summary": "Payable Summary", "journal-report": "Journal Report",
   "detailed-general-ledger": "Detailed General Ledger", "account-type-summary": "Account Type Summary",
   "business-performance-ratios": "Business Performance Ratios",
+  "service-revenue-by-seller": "Service Revenue by Seller", "service-revenue-by-month": "Service Revenue by Month",
 };
 // long reports open on this month, the rest on this financial year (the API default)
 const MONTH_FIRST = new Set(["journal-report", "detailed-general-ledger"]);

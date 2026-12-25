@@ -40,6 +40,8 @@ const CATEGORIES = [
   { name: "Sales & Receivables", reports: [
     { name: "Sales by Customer", href: `${REPORTS}/sales-by-customer` },
     { name: "Sales by Item", href: `${REPORTS}/sales-by-item` },
+    { name: "Service Revenue by Seller", href: `${REPORTS}/service-revenue-by-seller` },
+    { name: "Service Revenue by Month", href: `${REPORTS}/service-revenue-by-month` },
     { name: "Customer Balance Summary", href: `${REPORTS}/customer-balances` },
     { name: "AR Aging Summary", href: `${REPORTS}/ar-aging` },
     { name: "Invoice Details", href: `${REPORTS}/invoice-details` },
