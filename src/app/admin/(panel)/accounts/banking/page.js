@@ -35,6 +35,7 @@ export default async function BankingPage() {
         description="Every bank line is explained automatically: matched to an entry already in the books, else posted by a rule, else parked in Bank Suspense until a rule or entry explains it. No manual categorising."
         actions={(
           <div className="flex gap-2">
+            <ButtonLink href={`${BOOKS}/wallet-ledger`}>Wallets</ButtonLink>
             <ButtonLink href={`${BOOKS}/banking/rules`}>Rules</ButtonLink>
             {can(user, BOOKS_PERMISSION, "edit") && <RunBankingButton />}
           </div>
