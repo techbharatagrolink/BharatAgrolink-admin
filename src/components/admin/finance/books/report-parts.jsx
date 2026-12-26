@@ -203,3 +203,54 @@ export function HorizontalProfitAndLoss({ data, from, to }) {
     </div>
   );
 }
+
+/* ---------- Horizontal (T-format) Balance Sheet ---------- */
+
+/** One side's head (Assets / Liabilities / Equities): each group with its accounts and total, then the head total. */
+function THead({ head, title, to }) {
+  if (!head) return null;
+  return (
+    <div className="mt-4">
+      <div className="border-b border-line pb-2 text-sm font-semibold uppercase">{title}</div>
+      {head.groups.length === 0 && <div className={cn(tRow, "pl-3 text-sm text-ink-muted")}>No balances</div>}
+      {head.groups.map((g) => (
+        <div key={g.code}>
+          {!(head.groups.length === 1 && g.code === head.code) && <div className={cn(tRow, "pl-3 text-sm font-semibold")}>{g.name}</div>}
+          {g.accounts.map((a) => (
+            <div key={`${g.code}-${a.code || a.name}`} className={cn(tRow, "border-b border-line/60 pl-6 text-sm")}>
+              <span>&bull; {a.name}</span>
+              <TAmount value={a.amount} href={a.id ? glHref(a.id, undefined, to) : undefined} />
+            </div>
+          ))}
+          <div className={cn(tRow, "justify-end gap-6 pl-3 text-xs uppercase text-ink-muted")}><span>Total {g.name}</span><TAmount value={g.total} /></div>
+        </div>
+      ))}
+      <div className={cn(tRow, "justify-end gap-6 text-sm font-semibold uppercase")}><span>Total {title}</span><TAmount value={head.total} /></div>
+    </div>
+  );
+}
+
+/** Horizontal Balance Sheet: Liabilities and Equities on the left, Assets on the right, both totals at the foot. */
+export function HorizontalBalanceSheet({ data }) {
+  return (
+    <div className="px-4 pb-6">
+      <div className="mx-auto grid max-w-6xl overflow-hidden rounded-lg border border-line md:grid-cols-2">
+        <div className="flex flex-col border-line px-5 pb-5 md:border-r">
+          <h3 className="border-b border-line py-3 text-lg font-semibold italic">Liabilities &amp; Equities</h3>
+          <THead head={data.liabilities} title="Liabilities" to={data.asOf} />
+          <THead head={data.equity} title="Equities" to={data.asOf} />
+          <div className={cn(tRow, "mt-auto rounded border border-line bg-surface px-3 py-3 text-sm font-semibold uppercase")}>
+            <span>Total Liabilities &amp; Equities</span><TAmount value={data.totalLiabilitiesAndEquity} />
+          </div>
+        </div>
+        <div className="flex flex-col px-5 pb-5">
+          <h3 className="border-b border-line py-3 text-lg font-semibold italic">Assets</h3>
+          <THead head={data.assets} title="Assets" to={data.asOf} />
+          <div className={cn(tRow, "mt-auto rounded border border-line bg-surface px-3 py-3 text-sm font-semibold uppercase")}>
+            <span>Total Assets</span><TAmount value={data.assets?.total} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
