@@ -100,6 +100,7 @@ export function OrderTrail({ trail, focusId }) {
 }
 
 const TH = "px-2 py-2 font-medium";
+const LINKED = { manual_order: "admin manual order", mobile: "payer mobile", upi_id: "payer UPI ID" };
 const TYPE = { payment: "Payment", refund: "Refund", adjustment: "Adjustment", transfer: "Transfer", dispute: "Dispute" };
 
 /** Razorpay settlement: the payments (payment id, order, fee) Razorpay paid to the bank in this credit. */
@@ -122,7 +123,7 @@ function SettlementTrail({ s }) {
                 <td className="whitespace-nowrap px-4 py-2">{i.date ? formatDate(i.date) : "—"}</td>
                 <td className="px-2 py-2 text-ink-soft">{TYPE[i.type] ?? i.type}</td>
                 <td className="px-2 py-2 font-mono text-[12px]">{i.type === "payment" ? i.id : `${i.id}${i.paymentId ? ` (${i.paymentId})` : ""}`}</td>
-                <td className="px-2 py-2">{i.orderId ?? <span className="text-[#d97706]">{/qr/i.test(i.description ?? "") ? "QR payment, no order linked" : "No order linked"}</span>}</td>
+                <td className="px-2 py-2">{i.orderId && i.linkedBy ? <>{i.orderId}<div className="text-[11px] text-ink-soft">linked by {LINKED[i.linkedBy] ?? "rule"}</div></> : i.orderId ?? <span className="text-[#d97706]">{/qr/i.test(i.description ?? "") ? "QR payment, no order linked" : "No order linked"}</span>}</td>
                 <td className="px-2 py-2">{i.entry ? <EntryLink e={i.entry} /> : "—"}</td>
                 <td className="px-2 py-2 text-right tabular-nums">{i.type === "payment" ? money(i.amount) : ""}</td>
                 <td className="px-2 py-2 text-right tabular-nums">{i.type === "payment" ? money(i.fee) : ""}</td>
