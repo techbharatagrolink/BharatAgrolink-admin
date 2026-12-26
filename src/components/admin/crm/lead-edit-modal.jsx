@@ -250,7 +250,7 @@ export function LeadEditDialog({ leadId, onClose, onSaved }) {
                   <Field
                     label="Land holding"
                     error={errors.landHolding}
-                    hint={state.data?.landHoldingSaved === false ? "Not saved yet: the database update for land holding has not been run." : "How much land the customer farms."}
+                    hint={state.data?.landHoldingSaved === false ? "Note: the database update for land holding has not been run on the server yet; values will save once the migration is applied." : "How much land the customer farms."}
                   >
                     <div className="flex gap-2">
                       <Input
@@ -263,7 +263,6 @@ export function LeadEditDialog({ leadId, onClose, onSaved }) {
                         onChange={set("landHolding")}
                         placeholder="e.g. 5"
                         className="min-w-0 flex-1"
-                        disabled={state.data?.landHoldingSaved === false}
                       />
                       <Select
                         aria-label="Land unit"
@@ -271,7 +270,6 @@ export function LeadEditDialog({ leadId, onClose, onSaved }) {
                         onChange={set("landUnit")}
                         options={o.landUnits ?? ["Acre", "Hectare", "Bigha"]}
                         className="w-28 shrink-0"
-                        disabled={state.data?.landHoldingSaved === false}
                       />
                     </div>
                   </Field>
