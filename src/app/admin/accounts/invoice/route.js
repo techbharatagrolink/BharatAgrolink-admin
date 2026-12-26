@@ -17,7 +17,7 @@ export async function GET(request) {
   const print = sp.get("download") === "1" ? "1" : "0";
   let path;
   if (/^\d+$/.test(journal)) path = `/admin/finance/ledger/journals/${journal}/documents/first/html?print=${print}`;
-  else if (/^(order:[A-Za-z0-9_-]{1,60}:[A-Za-z0-9_-]{0,60}|sales:\d{1,10}|receipt:\d{1,10}|vpay:\d{1,10}|cstmt:\d{1,10}|vstmt:\d{1,10}|voucher:\d{1,10}|journal:\d{1,10})$/.test(key)) path = `/admin/finance/ledger/documents/html?key=${encodeURIComponent(key)}&print=${print}`;
+  else if (/^(order:[A-Za-z0-9_-]{1,60}:[A-Za-z0-9_-]{0,60}|sales:\d{1,10}|receipt:\d{1,10}|vpay:\d{1,10}|cstmt:\d{1,10}|vstmt:\d{1,10}|voucher:\d{1,10}|journal:\d{1,10}|file:\d{1,10})$/.test(key)) path = `/admin/finance/ledger/documents/html?key=${encodeURIComponent(key)}&print=${print}`;
   else return text("Unknown invoice.", 404);
 
   const user = await getCurrentAdmin();
