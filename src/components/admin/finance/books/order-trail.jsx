@@ -4,6 +4,7 @@ import { BOOKS, money, sourceLabel } from "@/components/admin/finance/books/book
 
 /** Does this entry move an order's money in 2202 Customer Advances - Orders? (then the page shows where it went) */
 export function hasOrderTrail(j) {
+  if (j.source === "razorpay_settlement" || j.source === "seller_payout") return true;
   return (j.lines ?? []).some((l) => l.accountCode === "2202" && l.refType === "order" && l.refId);
 }
 
@@ -85,6 +86,8 @@ function OneOrder({ o, focusId }) {
 
 /** "Where this money went": the order's money in and out of 2202, and this entry's share of each split. */
 export function OrderTrail({ trail, focusId }) {
+  if (trail?.kind === "settlement") return <SettlementTrail s={trail} />;
+  if (trail?.kind === "payout") return <PayoutTrail p={trail} />;
   if (!trail?.orders?.length) return null;
   return (
     <div className="mt-8">
@@ -92,6 +95,86 @@ export function OrderTrail({ trail, focusId }) {
       <p className="text-xs text-ink-soft">Customer money stays in 2202 Customer Advances - Orders until the order is delivered (then split to seller, service, GST, TCS), refunded, or kept on RTO.</p>
       {trail.orders.map((o) => <OneOrder key={o.orderId} o={o} focusId={focusId} />)}
       {trail.more > 0 && <p className="mt-2 text-xs text-ink-soft">{trail.more} more order{trail.more === 1 ? "" : "s"} in this entry: open an order&apos;s payment entry to see its path.</p>}
+    </div>
+  );
+}
+
+const TH = "px-2 py-2 font-medium";
+const TYPE = { payment: "Payment", refund: "Refund", adjustment: "Adjustment", transfer: "Transfer", dispute: "Dispute" };
+
+/** Razorpay settlement: the payments (payment id, order, fee) Razorpay paid to the bank in this credit. */
+function SettlementTrail({ s }) {
+  if (!s.items?.length) return null;
+  const noOrder = s.items.filter((i) => i.type === "payment" && !i.orderId).length;
+  return (
+    <div className="mt-8">
+      <h3 className="text-[15px] font-medium text-ink">Where this money came from</h3>
+      <p className="text-xs text-ink-soft">Razorpay settlement {s.settlementId}{s.utr ? `, UTR ${s.utr}` : ""}: the customer payments in this bank credit. Open a payment entry to see where its order money went.</p>
+      <div className="mt-3 overflow-x-auto rounded-md border border-[#ebeaf2] text-sm">
+        <table className="w-full">
+          <thead><tr className="text-left text-[11px] uppercase tracking-wide text-ink-soft">
+            <th className="px-4 py-2 font-medium">Date</th><th className={TH}>Type</th><th className={TH}>Payment ID</th><th className={TH}>Order</th><th className={TH}>Payment entry</th>
+            <th className={`${TH} text-right`}>Amount</th><th className={`${TH} text-right`}>Razorpay fee + GST</th><th className="px-4 py-2 text-right font-medium">Settled</th>
+          </tr></thead>
+          <tbody>
+            {s.items.map((i) => (
+              <tr key={i.id} className="border-t border-[#f5f5f8]">
+                <td className="whitespace-nowrap px-4 py-2">{i.date ? formatDate(i.date) : "—"}</td>
+                <td className="px-2 py-2 text-ink-soft">{TYPE[i.type] ?? i.type}</td>
+                <td className="px-2 py-2 font-mono text-[12px]">{i.type === "payment" ? i.id : `${i.id}${i.paymentId ? ` (${i.paymentId})` : ""}`}</td>
+                <td className="px-2 py-2">{i.orderId ?? <span className="text-[#d97706]">{/qr/i.test(i.description ?? "") ? "QR payment, no order linked" : "No order linked"}</span>}</td>
+                <td className="px-2 py-2">{i.entry ? <EntryLink e={i.entry} /> : "—"}</td>
+                <td className="px-2 py-2 text-right tabular-nums">{i.type === "payment" ? money(i.amount) : ""}</td>
+                <td className="px-2 py-2 text-right tabular-nums">{i.type === "payment" ? money(i.fee) : ""}</td>
+                <td className="px-4 py-2 text-right tabular-nums">{money(i.net)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot><tr className="border-t border-[#ebeaf2] font-medium">
+            <td className="px-4 py-2" colSpan={5}>Total ({s.items.length} item{s.items.length === 1 ? "" : "s"})</td>
+            <td className="px-2 py-2 text-right tabular-nums">{money(s.totals.amount)}</td>
+            <td className="px-2 py-2 text-right tabular-nums">{money(s.totals.fee)}</td>
+            <td className="px-4 py-2 text-right tabular-nums">{money(s.totals.net)}</td>
+          </tr></tfoot>
+        </table>
+        {noOrder > 0 && <div className="border-t border-[#ebeaf2] px-4 py-2.5 text-[13px] text-[#d97706]">{noOrder} payment{noOrder === 1 ? " has" : "s have"} no order linked (QR / UPI payments): no online payment entry was posted for {noOrder === 1 ? "it" : "them"}.</div>}
+      </div>
+    </div>
+  );
+}
+
+/** Seller payout: the delivered order lines this transfer paid. */
+function PayoutTrail({ p }) {
+  if (!p.items?.length) return null;
+  return (
+    <div className="mt-8">
+      <h3 className="text-[15px] font-medium text-ink">Orders paid in this payout</h3>
+      <p className="text-xs text-ink-soft">UTR {p.utr}: the delivered order lines in this transfer to the seller (after service charge and TCS).</p>
+      <div className="mt-3 overflow-x-auto rounded-md border border-[#ebeaf2] text-sm">
+        <table className="w-full">
+          <thead><tr className="text-left text-[11px] uppercase tracking-wide text-ink-soft">
+            <th className="px-4 py-2 font-medium">Delivered</th><th className={TH}>Order</th><th className={TH}>Product</th><th className={`${TH} text-right`}>Qty</th>
+            <th className={TH}>Delivery entry</th><th className={`${TH} text-right`}>Order value</th><th className="px-4 py-2 text-right font-medium">Paid to seller</th>
+          </tr></thead>
+          <tbody>
+            {p.items.map((i, n) => (
+              <tr key={`${i.orderId}-${n}`} className="border-t border-[#f5f5f8]">
+                <td className="whitespace-nowrap px-4 py-2">{i.delivered ? formatDate(i.delivered) : "—"}</td>
+                <td className="px-2 py-2">{i.orderId}</td>
+                <td className="px-2 py-2 text-ink-soft">{i.product ?? "—"}</td>
+                <td className="px-2 py-2 text-right tabular-nums">{i.qty}</td>
+                <td className="px-2 py-2">{i.entry ? <EntryLink e={i.entry} /> : <span className="text-ink-soft">{i.delivered && i.delivered < "2026-04-01" ? "before books start" : "—"}</span>}</td>
+                <td className="px-2 py-2 text-right tabular-nums">{money(i.gross)}</td>
+                <td className="px-4 py-2 text-right tabular-nums">{money(i.paid)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot><tr className="border-t border-[#ebeaf2] font-medium">
+            <td className="px-4 py-2" colSpan={6}>Total ({p.items.length} line{p.items.length === 1 ? "" : "s"})</td>
+            <td className="px-4 py-2 text-right tabular-nums">{money(p.total)}</td>
+          </tr></tfoot>
+        </table>
+      </div>
     </div>
   );
 }
