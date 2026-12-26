@@ -31,6 +31,7 @@ function Detail({ label, children }) {
 }
 
 const orNA = (value, fallback = "N/A") => value || fallback;
+const STATUS_TONE = { Resolved: "success", Closed: "neutral", Rejected: "danger", Open: "info", "In-Progress": "warning", "Awaiting Response": "warning" };
 
 /** PHP support/admin_ticket_details.php: ticket info + admin controls, requester profile, live chat. */
 export default async function TicketDetailPage({ params, searchParams }) {
@@ -60,13 +61,21 @@ export default async function TicketDetailPage({ params, searchParams }) {
       <div className="flex flex-col gap-4 lg:h-[calc(100dvh-9.5rem)] lg:min-h-[560px] lg:flex-row">
         <Card as="aside" aria-label="Ticket info" className="max-h-[400px] shrink-0 overflow-y-auto p-4 lg:max-h-none lg:w-[280px]">
           {canEdit && (
-            <TicketAdminControls key={`${t.status}|${t.department}`} id={t.id} status={t.status} department={t.department} statuses={CONTROL_STATUSES} departments={CONTROL_DEPARTMENTS} />
+            <TicketAdminControls
+              key={`${t.status}|${t.department}|${data.resolution?.state ?? "none"}|${data.resolution?.promptMessageId ?? ""}`}
+              id={t.id}
+              status={t.status}
+              department={t.department}
+              statuses={CONTROL_STATUSES}
+              departments={CONTROL_DEPARTMENTS}
+              resolution={data.resolution ?? null}
+            />
           )}
           <SectionHeader>Ticket Info</SectionHeader>
           <div className="grid grid-cols-2 gap-x-3">
             <Detail label="ID">#{t.id}</Detail>
             <Detail label="Status">
-              <Badge tone="warning">{t.status}</Badge>
+              <Badge tone={STATUS_TONE[t.status] ?? "warning"}>{t.status}</Badge>
             </Detail>
           </div>
           <Detail label="Subject">{t.subject}</Detail>
@@ -124,7 +133,16 @@ export default async function TicketDetailPage({ params, searchParams }) {
         </Card>
 
         <div className="h-[70vh] min-h-[400px] min-w-0 lg:h-auto lg:flex-1">
-          <TicketChat id={t.id} subject={t.subject} requesterName={r.name || ""} messages={data.messages} viewer={data.viewer} realtime={data.realtime} canReply={canReply} />
+          <TicketChat
+            id={t.id}
+            subject={t.subject}
+            requesterName={r.name || ""}
+            messages={data.messages}
+            viewer={data.viewer}
+            realtime={data.realtime}
+            canReply={canReply}
+            resolution={data.resolution ?? null}
+          />
         </div>
       </div>
     </>
