@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ChevronDown, CirclePlus, Pencil, Plus, Printer, Undo2, X, Ban, CheckCircle2 } from "lucide-react";
 import { checkPermission } from "@/lib/auth/session";
-import { getJournal, getJournalActivity, getJournalDocuments, getJournals } from "@/lib/services/admin/finance-books";
+import { getJournal, getJournalActivity, getJournalDocuments, getJournalOrderTrail, getJournals } from "@/lib/services/admin/finance-books";
 import { Notice, PageHeader } from "@/components/ui/page";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { OrderTrail, hasOrderTrail } from "@/components/admin/finance/books/order-trail";
 import { BOOKS, BOOKS_PERMISSION, InvoiceLinks, documentEditHref, invoiceHref, money, sourceLabel } from "@/components/admin/finance/books/books-parts";
 
 export const metadata = { title: "Journal" };
@@ -81,6 +82,7 @@ export default async function JournalPage({ params, searchParams }) {
   if (!result.ok) return (<><PageHeader title="Journal" /><Notice tone="warning">{result.message}</Notice></>);
   const j = result.data;
   const docs = j.hasDocuments ? await getJournalDocuments(j.id, user) : { ok: true, data: [] };
+  const trail = tab === "overview" && hasOrderTrail(j) ? await getJournalOrderTrail(j.id, user) : null;
   const docHref = documentEditHref(j.document);
   // Edit is always on the toolbar, like Zoho; when this entry cannot be edited (reversed, a reversal, not a Super
   // Admin) the edit page says why instead of the button disappearing.
@@ -202,6 +204,8 @@ export default async function JournalPage({ params, searchParams }) {
 
                 <h3 className="mb-3 mt-8 text-[17px] font-medium text-ink">Journal Details</h3>
                 <LinesTable j={j} />
+
+                {trail?.ok && <OrderTrail trail={trail.data} focusId={j.id} />}
 
                 {j.hasDocuments && docs.ok && docs.data.length > 0 && (
                   <div className="mt-8">

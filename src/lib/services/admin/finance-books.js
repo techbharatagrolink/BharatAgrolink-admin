@@ -95,6 +95,7 @@ export const getJournal = (id, user) => read(`journals/${Number.parseInt(id, 10)
 /** [{ key, no, label }]: the invoices an entry was posted from (View / Download invoice). */
 export const getJournalContacts = (user) => read("contacts", user, undefined, "the contacts");
 export const getJournalActivity = (id, user) => read(`journals/${Number.parseInt(id, 10) || 0}/activity`, user, undefined, "the activity log");
+export const getJournalOrderTrail = (id, user) => read(`journals/${Number.parseInt(id, 10) || 0}/order-trail`, user, undefined, "where the order money went");
 export const getJournalDocuments = (id, user) => read(`journals/${Number.parseInt(id, 10) || 0}/documents`, user, undefined, "the invoices of the entry");
 
 export const getTrialBalance = (searchParams, user) =>
