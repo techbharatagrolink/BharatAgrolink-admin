@@ -25,9 +25,11 @@ const TITLES = {
   "detailed-general-ledger": "Detailed General Ledger", "account-type-summary": "Account Type Summary",
   "business-performance-ratios": "Business Performance Ratios",
   "service-revenue-by-seller": "Service Revenue by Seller", "service-revenue-by-month": "Service Revenue by Month",
+  "customer-refunds": "Customer Refund Register", "refund-credits": "Refund Credits Passbook", "seller-remittance": "Seller Remittance",
+  "payment-allocation": "Payment & Fund Allocation", "cod-reconciliation": "COD Reconciliation", "finance-exceptions": "Finance Exceptions",
 };
 // long reports open on this month, the rest on this financial year (the API default)
-const MONTH_FIRST = new Set(["journal-report", "detailed-general-ledger"]);
+const MONTH_FIRST = new Set(["journal-report", "detailed-general-ledger", "seller-remittance"]);
 
 export async function generateMetadata({ params }) {
   const { key } = await params;

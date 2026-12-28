@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { assertPermission, getCurrentAdmin } from "@/lib/auth/session";
 import {
   addItemUnit, createManualJournal, deleteItem, editJournal, reconcileGstr2b, getInvalidHsnSac, importItems, reverseJournal, runOrderRule, saveAccount, saveItem, searchHsnSac,
-  setAutoPostOrders, setItemActive, setLockDate, updateItemHsn,
+  setAutoPostOrders, setItemActive, setLockDate, setSettlementMode, updateItemHsn,
 } from "@/lib/services/admin/finance-books";
 
 const expired = { ok: false, message: "Your session has expired. Please log in again." };
@@ -54,6 +54,16 @@ export async function setLockDateAction(lockDate, reason) {
   if (!user) return expired;
   if (typeof reason !== "string" || reason.trim().length < 3) return { ok: false, message: "Give a reason." };
   const result = await setLockDate(typeof lockDate === "string" ? lockDate : "", reason, user);
+  if (result.ok) revalidatePath(BASE, "layout");
+  return result;
+}
+
+/** Direct / escrow settlement, escrow start date and the Refund Credits alert level. Super Admin only. */
+export async function setSettlementModeAction(values, reason) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  if (typeof reason !== "string" || reason.trim().length < 3) return { ok: false, message: "Give a reason." };
+  const result = await setSettlementMode(values, user, reason);
   if (result.ok) revalidatePath(BASE, "layout");
   return result;
 }

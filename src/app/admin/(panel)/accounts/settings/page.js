@@ -9,15 +9,17 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { LockDateForm } from "@/components/admin/finance/books/lock-date-form";
 import { AutoPostForm } from "@/components/admin/finance/books/auto-post-form";
+import { SettlementModeForm } from "@/components/admin/finance/books/settlement-mode-form";
 import { BOOKS, BOOKS_PERMISSION, BooksTable, td, th } from "@/components/admin/finance/books/books-parts";
 
 export const metadata = { title: "Transaction Locking" };
 
-const ACTION_TONE = { post: "success", create: "info", reverse: "warning", void: "danger", lock: "warning", unlock: "neutral", update: "info", approve: "success", auto_post_on: "success", auto_post_off: "warning" };
+const ACTION_TONE = { post: "success", create: "info", reverse: "warning", void: "danger", lock: "warning", unlock: "neutral", settlement_mode: "warning", update: "info", approve: "success", auto_post_on: "success", auto_post_off: "warning" };
 
 function summary(a) {
   const after = a.after && typeof a.after === "object" ? a.after : null;
   if (a.entity === "setting" && a.entityId === "auto_post_orders") return `Automatic order entries ${after?.autoPostOrders ? "on" : "off"}`;
+  if (a.entity === "setting" && a.entityId === "settlement_mode") return `Settlement ${a.before?.mode ?? "direct"} → ${after?.mode ?? ""}${after?.escrowFrom ? ` from ${after.escrowFrom}` : ""}`;
   if (a.entity === "setting") return `Lock date ${a.before?.lockDate || "none"} → ${after?.lockDate || "none"}`;
   if (a.entity === "account") return after ? `${after.code} ${after.name}${after.isActive === false ? " (inactive)" : ""}` : "";
   if (a.entity === "item") return after ? `Item ${after.name ?? ""}${after.isActive === false ? " (inactive)" : ""}` : "";
@@ -59,6 +61,22 @@ export default async function BooksSettingsPage({ searchParams }) {
           )}
         </div>
       </Card>
+      {settings.ok && (
+        <Card className="mb-4">
+          <CardHeader title="Settlement mode" description="Direct: Razorpay settles to the HDFC bank and BAL pays each seller (payout Dr Seller Payable / Cr HDFC). Escrow: from the start date Razorpay's escrow pays the seller directly (payout Dr Seller Payable / Cr Razorpay Receivable) and only BAL's share reaches the bank. Payments before the start date keep their route; COD always stays outside the escrow. Refund Credits below the alert level show a warning on the Refund Credits Passbook." />
+          <div className="space-y-4 px-4 pb-4">
+            <DescriptionList
+              items={[
+                { label: "Mode", value: <Badge tone={settings.data.settlementMode === "escrow" ? "info" : "neutral"}>{settings.data.settlementMode === "escrow" ? "Escrow" : "Direct bank"}</Badge> },
+                { label: "Escrow from", value: settings.data.escrowFrom ? formatDate(settings.data.escrowFrom) : "—" },
+                { label: "Refund Credits alert below", value: `₹${Number(settings.data.refundCreditsMin ?? 0).toLocaleString("en-IN")}` },
+              ]}
+            />
+            {superAdmin ? <SettlementModeForm mode={settings.data.settlementMode} escrowFrom={settings.data.escrowFrom} refundCreditsMin={settings.data.refundCreditsMin} />
+              : <p className="text-xs text-ink-muted">Only the Super Admin can change the settlement mode.</p>}
+          </div>
+        </Card>
+      )}
       <Card className="mb-4">
         <CardHeader
           title="Automatic entries: orders, online payments and couriers"
