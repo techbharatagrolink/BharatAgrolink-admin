@@ -74,7 +74,7 @@ export function AccountLedger({ d, showAccountColumn = true }) {
               return (
                 <tr key={`${l.journalId}-${i}`} className="hover:bg-[#f7f9fc]">
                   <td className={cn(ztd, "whitespace-nowrap")}>{formatDate(l.date)}</td>
-                  {showAccountColumn && <td className={ztd}>{d.account.name}</td>}
+                  {showAccountColumn && <td className={ztd}>{l.accountName ?? d.account.name}</td>}
                   <td className={cn(ztd, "max-w-xs text-[13px]")}>
                     {l.against.length > 0 && <div>{l.against.slice(0, 2).join(", ")}{l.against.length > 2 ? ` +${l.against.length - 2}` : ""}</div>}
                     <div className="text-[12px] text-ink-soft">{l.description || l.narration}</div>

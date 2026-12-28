@@ -25,7 +25,8 @@ export default async function AccountTransactionsPage({ searchParams }) {
   if (!allowed) return (<><PageHeader title="Account Transactions" /><PermissionDenied module="Books" /></>);
   const params = await searchParams;
   const [accounts, ledger] = await Promise.all([getAccounts({}, user), getGeneralLedger(params, user)]);
-  const list = (accounts.ok ? accounts.data : []).filter((a) => !a.isGroup);
+  // accounts, plus group headings whose ledger combines their accounts (COD Receivable = Shiprocket + Delhivery)
+  const list = (accounts.ok ? accounts.data : []).filter((a) => !a.isGroup || a.code === "1219");
   const d = ledger.ok ? ledger.data : null;
   const view = LEDGER_VIEWS.some(([k]) => k === params.view) ? params.view : "lines";
 
