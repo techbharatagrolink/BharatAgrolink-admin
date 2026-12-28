@@ -15,11 +15,13 @@ const PATH = "/admin/vendors/penalties";
 const STATUSES = ["draft", "notice_sent", "appealed", "approved", "posted", "dismissed"];
 const VIOLATIONS = [["late_dispatch", "Late dispatch"], ["unapproved_leave", "Unapproved leave"], ["alternate_plan_not_followed", "Approved alternate plan not followed"], ["other", "Other"]].map(([value, label]) => ({ value, label }));
 
-const facts = (p = {}) => [
+const facts = (p = {}, late = p.violation === "late_dispatch") => [
   { name: "breachDate", label: "Date of the breach", type: "date", required: true, defaultValue: p.breachDate ?? "" },
   { name: "description", label: "What happened", type: "textarea", required: true, defaultValue: p.description ?? "" },
-  { name: "agreementClause", label: "Seller agreement clause", hint: "Late dispatch: leave empty to use Section 7A", defaultValue: p.agreementClause ?? "" },
-  { name: "amount", label: "Penalty amount (Rs)", type: "number", hint: "Late dispatch: leave empty to use the agreement rate (48 to 60 hours Rs 25, after 60 hours Rs 50)", defaultValue: p.amount ? String(p.amount) : "" },
+  { name: "agreementClause", label: "Seller agreement clause", hint: late ? "Leave empty to use Section 7A" : "Needed before the notice can be sent", defaultValue: p.agreementClause ?? "" },
+  late
+    ? { name: "amount", label: "Penalty amount (Rs)", type: "number", hint: "Leave empty to use the agreement rate (48 to 60 hours Rs 25, after 60 hours Rs 50)", defaultValue: p.amount ? String(p.amount) : "" }
+    : { name: "amount", label: "Custom penalty amount (Rs)", type: "number", required: true, hint: "Type the amount for this case", defaultValue: p.amount ? String(p.amount) : "" },
   { name: "evidence", label: p.evidence?.length ? `Add evidence (${p.evidence.length} already added)` : "Evidence", type: "files", keep: p.evidence, hint: "PDF, JPG or PNG up to 10 MB each" },
 ];
 
@@ -70,7 +72,7 @@ export default async function SellerPenaltiesPage({ searchParams }) {
   const [list, detail] = await Promise.all([loadDispatch(user, "penalties", { status, ...f, page }), id ? loadDispatch(user, `penalties/${id}`) : null]);
   const params = { status, ...f, page: page > 1 ? page : "" };
   const create = exceptionId
-    ? { fixed: { exceptionId: Number(exceptionId), violation: "late_dispatch" }, label: `New case for delay #${exceptionId}`, fields: facts() }
+    ? { fixed: { exceptionId: Number(exceptionId), violation: "late_dispatch" }, label: `New case for delay #${exceptionId}`, fields: facts({}, true) }
     : { label: "New penalty case", fields: [{ name: "violation", label: "Violation", type: "select", required: true, options: VIOLATIONS.filter((v) => v.value !== "late_dispatch"), hint: "For a late dispatch, start from the delay case in Dispatch Control" }, { name: "sellerId", label: "Seller ID", required: true }, { name: "orderId", label: "Order number" }, ...facts()] };
   return (
     <>
