@@ -1,18 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, Copy, Download, FileCode2, MessageSquareCode, Search, Wand2 } from "lucide-react";
+import { Check, ChevronDown, Code2, Copy, Download, FileCode2, GitBranch, MessageSquareCode, RefreshCw, Search, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { triggerDevAnalysisAction } from "@/lib/actions/admin/release-notes";
 import { Chips, updatesHref } from "./docs-list";
 import { PLATFORM, PlatformBadge, TYPE, TypeBadge, dayLabel } from "./shared";
 import { SmartSearchField } from "@/components/ui/smart-search-field";
 import { smartMatch } from "@/lib/smart-search";
+import { DevContextPanel } from "./dev-context-panel";
 
 /*
  * Prompts: every change that goes live on the marketplace website, the mobile app or the seller panel becomes a
@@ -65,66 +68,138 @@ function fileBlock(list) {
   return [...list.slice(0, MAX_FILES).map((f) => `- ${f}`), ...(list.length > MAX_FILES ? [`- … and ${list.length - MAX_FILES} more (see \`git show --stat\`)`] : [])];
 }
 
-/** The reusable prompt of one change: how it was built, then the new task, then the working rules. */
+/** Full 13-section GitHub-based Claude Code Handoff Prompt with strict Localhost / GitHub / Production separation. */
 export function changePrompt(n, task) {
   const p = project(n.platform);
   const sha = n.sha.slice(0, 7);
+  const repoUrl = `https://github.com/techbharatagrolink/${p.repo}`;
   const msg = body(n);
+  const a = n.analysis;
+  const incomplete = !a || a.evidenceType !== "code_diff";
+  const fd = a?.filesDetail;
+  const perFile = a?.fileAnalyses?.length
+    ? a.fileAnalyses.map(
+        (fa) => `- **${fa.path}** [${fa.changeType}] — *${fa.purpose}*: ${fa.whatChanged}${fa.dependencies?.length ? ` (deps: ${fa.dependencies.join(", ")})` : ""}`
+      )
+    : fd
+      ? [
+          ...(fd.added?.length ? [`- **Added (${fd.added.length}):** ${fd.added.join(", ")}`] : []),
+          ...(fd.modified?.length ? [`- **Modified (${fd.modified.length}):** ${fd.modified.join(", ")}`] : []),
+          ...(fd.renamed?.length ? [`- **Renamed (${fd.renamed.length}):** ${fd.renamed.join(", ")}`] : []),
+          ...(fd.deleted?.length ? [`- **Deleted (${fd.deleted.length}):** ${fd.deleted.join(", ")}`] : []),
+        ]
+      : fileBlock(files(n));
+
   return [
-    `You are working in the ${p.repo} repository: the ${p.name}. Stack: ${p.stack}.`,
+    `# Commit-Level Claude Code Handoff — ${p.repo}`,
     "",
-    "## Earlier change to build on",
-    `${n.title} (${typeLabel(n.type)}${n.size === "big" ? ", big change" : ""}, live on ${dayLabel(n.date)}${n.appVersion ? `, app ${n.appVersion}` : ""})`,
-    ...(n.details ? [`What it is for: ${n.details}`] : []),
-    `Commit ${sha}${n.author ? ` by ${n.author}` : ""}: "${n.rawSubject}"`,
-    ...(msg ? ["", "Commit message:", msg] : []),
+    "### Section 1: Project Identity",
+    `- **Project Name:** ${p.name}`,
+    `- **Repository:** \`${p.repo}\` (${repoUrl})`,
+    `- **Platform:** ${n.platform} | **Technology Stack:** ${p.stack}`,
+    `- **Branch:** \`${a?.branchName || "main"}\` | **Commit SHA:** \`${n.sha}\` | **Parent SHA:** \`${a?.parentSha || "unknown"}\``,
+    `- **Author:** ${n.author || "unknown"} | **Commit Date:** ${dayLabel(n.date)}${n.appVersion ? ` | **App Version:** ${n.appVersion}` : ""}`,
+    `- **Analysis Timestamp:** ${a?.analyzedAt ? String(a.analyzedAt).slice(0, 19) : "Not analyzed yet"}`,
     "",
-    "Files it changed:",
-    ...fileBlock(files(n)),
+    "### Section 2: Environment and Version Information",
+    "- **Admin Generation Environment:** Localhost / Admin Panel — do NOT treat localhost Admin files as the target marketplace repository or production.",
+    `- **GitHub Repository State:** ${repoUrl} (branch \`${a?.branchName || "main"}\`, commit \`${n.sha}\`)`,
+    `- **Merge Status:** Committed on \`${a?.branchName || "main"}\`${a?.prNumber ? ` (PR #${a.prNumber})` : ""}`,
+    `- **Production Deployment Status:** Deployment status: ${a?.deploymentStatus || "Unknown"}${a?.deployedSha ? ` (Deployed SHA: \`${a.deployedSha}\`)` : ""}`,
     "",
-    "## Task",
+    "### Section 3: Original Development Requirement",
+    `- **Original Task:** ${n.title} (${typeLabel(n.type)}${n.size === "big" ? ", major change" : ""})`,
+    `- **Why Introduced:** ${a?.implementationReason || n.details || "unknown (inspect commit history / PR)"}`,
+    `- **Original Commit Message:** \`${n.rawSubject}\`${msg ? `\n${msg}` : ""}`,
+    ...(a?.prNumber ? [`- **Related Pull Request:** #${a.prNumber}`] : []),
+    "",
+    "### Section 4: Actual Implementation Analysis",
+    ...(incomplete ? ["> **Notice:** Code analysis incomplete — inspect the original GitHub commit before implementation.", ""] : []),
+    `- **What Was Implemented:** ${a?.implementationSummary || n.title}`,
+    `- **How It Works:** ${a?.technicalHow || `Inspect commit \`${n.sha}\` and the files in Section 5.`}`,
+    `- **Interaction With Existing Functionality:** ${a?.reusedFunctionality || "Verify shared modules and callers in the touched directories."}`,
+    "",
+    "### Section 5: Exact File-Level Analysis",
+    ...(perFile.length ? perFile : ["Code analysis incomplete — inspect the original GitHub commit before implementation."]),
+    ...(a?.diffSnippet ? ["", "**Key Scrubbed Diff Context:**", "```diff", a.diffSnippet, "```"] : []),
+    "",
+    "### Section 6: Architecture and Dependencies",
+    `- **Frontend Components:** ${a?.componentsTouched?.length ? a.componentsTouched.join(", ") : "None detected in diff"}`,
+    `- **Backend Services / APIs:** ${a?.apisTouched?.length ? a.apisTouched.join(", ") : "None detected in diff"}`,
+    `- **Database Dependencies / Migrations:** ${a?.dbTouched?.length ? a.dbTouched.join(", ") : "None detected in diff"}`,
+    `- **Dependencies Added / Config:** ${a?.dependenciesAdded?.length ? a.dependenciesAdded.join(", ") : "None detected"}`,
+    "",
+    "### Section 7: Current Implementation Status",
+    `- **Status:** ${a?.status === "analyzed" ? "Implemented but not verified" : "Unknown"}`,
+    "",
+    "### Section 8: Testing and Verification",
+    `- **Build:** Not verified | **TypeScript:** Not verified | **ESLint:** Not verified | **Unit/Integration/E2E:** ${a?.testingStatus || "Not verified"} | **Deployment Verification:** ${a?.deploymentStatus || "Unknown"}`,
+    "",
+    "### Section 9: Known Issues and Limitations",
+    `- ${a?.behaviorChanged || "No confirmed issues recorded; investigate edge cases in the live repository."}`,
+    "",
+    "### Section 10: Related Development History",
+    `- Reference commit \`${n.sha}\` (${dayLabel(n.date)}). Check related commits in the same module/PR before editing.`,
+    "",
+    "### Section 11: Future Development Context",
+    `- Investigate and extend from the files in Section 5; reuse existing helpers/APIs, do not duplicate logic, and preserve existing workflows.`,
+    "",
+    "### Section 12: New Task",
     task || TASK_PLACEHOLDER,
     "",
-    "## How to work",
-    `- First run \`git show ${sha}\` and read the files above, so you change the code the way it was built.`,
-    "- Reuse the components, helpers and API calls that change added; do not create a second version of them.",
-    "- Keep what it already does working, and change only the files the task needs.",
-    "- Data and prices come from the API; never hard-code amounts, IDs, secrets or customer details.",
-    `- ${p.check}`,
-    "- If the task is unclear or would undo this change, ask before writing code.",
-    "",
-    "## When you finish",
-    "- List the files you changed and why, how to check the change, and a short commit message in the same style.",
+    "### Section 13: Claude Code Execution Instructions",
+    `1. Verify the current repository (\`${p.repo}\`) and active branch (\`git status\`, \`git branch\`).`,
+    `2. Inspect commit \`${n.sha}\` (\`git show ${sha}\`) and read all relevant files in the live repository.`,
+    "3. Compare this supplied context with live source code; if they differ, **the live repository takes priority**.",
+    "4. Understand dependencies before changing anything and prepare a targeted implementation plan.",
+    "5. Reuse existing components, helpers, APIs, and business logic; avoid duplicate implementations and modify only necessary files.",
+    "6. Never expose tokens, credentials, or secret environment variable values.",
+    `7. ${p.check}`,
+    "8. Execute relevant tests, lint, type-checks, and build checks, and report exact files changed and actual verification results.",
   ].join("\n");
 }
 
-/** One prompt for a platform over the whole range: every change, its commit and files, then the task. */
+/** Detailed combined platform prompt: full chronological context, where each change lives, technical notes, and continuation playbook. */
 function platformPrompt(platform, rows, { from, to, task }) {
   const p = PROJECT[platform];
-  const changes = rows.flatMap((n, i) => [
-    `${i + 1}. [${typeLabel(n.type)}${n.size === "big" ? ", big" : ""}] ${n.title}${n.details ? ` (${n.details})` : ""}`,
-    `   Commit ${n.sha.slice(0, 7)}: "${n.rawSubject}"`,
-    ...(files(n).length ? [`   Files: ${files(n).slice(0, 12).join(", ")}${files(n).length > 12 ? `, +${files(n).length - 12} more` : ""}`] : []),
-  ]);
+  const allFiles = [...new Set(rows.flatMap((n) => files(n)))];
+  const changes = rows.flatMap((n, i) => {
+    const a = n.analysis;
+    return [
+      `### ${i + 1}. ${n.title} (\`${n.sha.slice(0, 7)}\` · ${typeLabel(n.type)}${n.size === "big" ? ", Major" : ""} · ${dayLabel(n.date)})`,
+      `- **Original Commit:** \`${n.rawSubject}\`${n.author ? ` by ${n.author}` : ""}`,
+      `- **What & Why:** ${a?.implementationSummary || n.details || n.title}`,
+      ...(a?.technicalHow ? [`- **How It Works:** ${a.technicalHow}`] : []),
+      ...(a?.apisTouched?.length ? [`- **APIs / Services:** ${a.apisTouched.join(", ")}`] : []),
+      ...(a?.dbTouched?.length ? [`- **DB / Migrations:** ${a.dbTouched.join(", ")}`] : []),
+      ...(files(n).length ? [`- **Files Changed:** ${files(n).slice(0, 15).join(", ")}${files(n).length > 15 ? ` (+${files(n).length - 15} more)` : ""}`] : []),
+      "",
+    ];
+  });
   return [
-    `You are working in the ${p.repo} repository: the ${p.name}. Stack: ${p.stack}.`,
+    `# Platform Development Handoff Prompt — ${p.repo}`,
     "",
-    `## What changed (${range(from, to)}, ${plural(rows.length, "change")})`,
+    "## 1. Project & Repository Overview",
+    `- **Repository:** \`${p.repo}\` (${p.name})`,
+    `- **Technology Stack:** ${p.stack}`,
+    `- **Timeframe & Scope:** ${range(from, to)} (${plural(rows.length, "change")}, ${allFiles.length} unique file(s) touched)`,
+    "",
+    "## 2. Detailed Chronological Development History",
     ...changes,
+    "## 3. Consolidated File Map Across These Changes",
+    ...(allFiles.length ? allFiles.slice(0, 60).map((f) => `- ${f}`) : ["- Inspect commit SHAs above with `git show --stat <sha>`."]),
+    ...(allFiles.length > 60 ? [`- ...and ${allFiles.length - 60} more files`] : []),
     "",
-    "## Task",
+    "## 4. Your New Task (Continue Development From Here)",
     task || TASK_PLACEHOLDER,
     "",
-    "## How to work",
-    "- Read the commits above with `git show <commit>` and open the files they touched before you change anything.",
-    "- Reuse the existing components, helpers and API calls for this area; do not build a second version.",
-    "- Keep every change listed above working; change only the files the task needs.",
-    "- Data and prices come from the API; never hard-code amounts, IDs, secrets or customer details.",
-    `- ${p.check}`,
-    "- If the task is unclear or would undo one of these changes, ask before writing code.",
-    "",
-    "## When you finish",
-    "- List the files you changed and why, how to check the change, and a short commit message in the same style.",
+    "## 5. Step-by-Step Instructions for Claude",
+    "1. **Inspect Live Repository First:** Run `git status` and `git show <sha>` on relevant commits above, and read the touched files before editing. Live code takes priority over this summary.",
+    "2. **Understand & Reuse:** Follow existing architectural patterns, reuse existing components/services/helpers, and avoid creating duplicate implementations.",
+    "3. **Preserve Existing Functionality:** Keep every feature listed above working; scope changes strictly to the new task.",
+    "4. **Security:** Never expose or hard-code credentials, tokens, or environment variable values.",
+    `5. **Testing & Verification:** ${p.check}`,
+    "6. **Final Report:** Run build/tests, list exact files modified and why, report verification results, and state any remaining work.",
   ].join("\n");
 }
 
@@ -168,9 +243,26 @@ function PromptBox({ text, short }) {
   );
 }
 
-function ChangeCard({ note, prompt }) {
+function ChangeCard({ note, prompt, isSuperAdmin = false, relatedTasks = [] }) {
   const [open, setOpen] = useState(false);
+  const [showAnalysis, setShowAnalysis] = useState(false);
+  const [showRelated, setShowRelated] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const { notify } = useToast();
   const count = files(note).length;
+  const a = note.analysis;
+
+  const regenerate = () => {
+    startTransition(async () => {
+      const res = await triggerDevAnalysisAction({ platform: note.platform, repo: note.repo, commitSha: note.sha });
+      if (res?.ok && res.result?.processed) {
+        notify?.({ tone: "success", message: `Re-analyzed ${note.sha.slice(0, 7)}. Reload to view updated analysis.` });
+      } else {
+        notify?.({ tone: "error", message: res?.result?.error || res?.message || "Could not re-analyze commit." });
+      }
+    });
+  };
+
   return (
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2 px-4 pt-3.5 pb-3">
@@ -179,18 +271,47 @@ function ChangeCard({ note, prompt }) {
             <PlatformBadge platform={note.platform} version={note.platform === "app" ? note.appVersion.split(" ")[0] : ""} />
             <TypeBadge type={note.type} />
             {note.size === "big" ? <span className="rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning-ink">Big</span> : null}
+            <Badge tone={a?.status === "analyzed" ? "success" : a?.status === "failed" ? "danger" : "warning"}>
+              {a?.status ? `Analysis: ${a.status}` : "Analysis: pending"}
+            </Badge>
+            <Badge tone={a?.evidenceType === "code_diff" ? "info" : "neutral"}>
+              {a?.evidenceType === "code_diff" ? "Diff verified" : "Code analysis incomplete"}
+            </Badge>
+            <Badge tone="neutral">Deploy: {a?.deploymentStatus || "Unknown"}</Badge>
+            <Badge tone="neutral">Tests: {a?.testingStatus || "Not verified"}</Badge>
           </div>
           <p className="font-medium text-ink">{note.title}</p>
           <p className="mt-0.5 flex flex-wrap gap-x-3 text-small text-ink-muted">
+            <span className="font-mono">{note.repo}</span>
+            <span className="inline-flex items-center gap-1 font-mono">
+              <GitBranch className="size-3.5" aria-hidden /> {a?.branchName || "main"}
+            </span>
             <span className="font-mono">{note.sha.slice(0, 7)}</span>
             {note.author ? <span>{note.author}</span> : null}
             <span className="inline-flex items-center gap-1">
               <FileCode2 className="size-3.5" aria-hidden />
               {count ? plural(count, "file") : "Files not recorded"}
             </span>
+            {a?.analyzedAt ? <span>Analyzed: {String(a.analyzedAt).slice(0, 16)}</span> : null}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          <Button size="sm" variant="ghost" onClick={() => setShowAnalysis((v) => !v)} aria-expanded={showAnalysis}>
+            <Code2 className="size-3.5" aria-hidden /> Code Analysis
+          </Button>
+          {relatedTasks.length > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setShowRelated((v) => !v)} aria-expanded={showRelated}>
+              Related ({relatedTasks.length})
+            </Button>
+          )}
+          {isSuperAdmin && (
+            <Button size="sm" variant="ghost" loading={pending} onClick={regenerate} title="Re-analyze this commit from GitHub">
+              <RefreshCw className="size-3.5" aria-hidden />
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => downloadText(`prompt-${note.sha.slice(0, 7)}.md`, prompt)} title="Download prompt as Markdown">
+            <Download className="size-3.5" aria-hidden />
+          </Button>
           <Button size="sm" variant="ghost" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
             {open ? "Less" : "Full prompt"}
             <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
@@ -198,6 +319,32 @@ function ChangeCard({ note, prompt }) {
           <CopyButton text={prompt} />
         </div>
       </div>
+
+      {showAnalysis && (
+        <div className="mx-4 mb-3 space-y-1.5 rounded-lg border border-line bg-surface-muted p-3 text-xs">
+          <p><strong className="text-ink">What changed:</strong> {a?.implementationSummary || "Code analysis incomplete — run analysis or inspect commit in GitHub."}</p>
+          <p><strong className="text-ink">How it works:</strong> {a?.technicalHow || "No diff breakdown recorded yet."}</p>
+          {a?.fileAnalyses?.length > 0 && (
+            <ul className="list-disc space-y-0.5 pl-4 text-ink-soft">
+              {a.fileAnalyses.slice(0, 8).map((fa) => (
+                <li key={fa.path}><span className="font-mono">{fa.path}</span> [{fa.changeType}] — {fa.whatChanged}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {showRelated && relatedTasks.length > 0 && (
+        <div className="mx-4 mb-3 space-y-1 rounded-lg border border-line bg-surface-muted p-3 text-xs">
+          <p className="font-semibold text-ink">Related Tasks &amp; Commits</p>
+          {relatedTasks.map((rt) => (
+            <div key={rt.id} className="text-ink-soft">
+              <strong>{rt.title}</strong> ({rt.status}) — Commits: {rt.commitShas.map((s) => s.slice(0, 7)).join(", ")}
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="px-4 pb-4">
         <PromptBox text={prompt} short={!open} />
       </div>
@@ -205,7 +352,7 @@ function ChangeCard({ note, prompt }) {
   );
 }
 
-export function PromptsView({ rows, params, from, to, today, weekAgo, total, truncated }) {
+export function PromptsView({ rows, params, from, to, today, weekAgo, total, truncated, initialContext = null, isSuperAdmin = false }) {
   const [task, setTask] = useState("");
   const [find, setFind] = useState("");
   const t = task.trim();
@@ -293,6 +440,13 @@ export function PromptsView({ rows, params, from, to, today, weekAgo, total, tru
         <p className="mt-1.5 text-small text-ink-muted">Goes into every prompt below as the task. Left empty, the prompts keep a placeholder to fill in later.</p>
       </Card>
 
+      <DevContextPanel
+        initialContext={initialContext}
+        initialPlatform={params.platform || "website"}
+        task={t}
+        isSuperAdmin={isSuperAdmin}
+      />
+
       {truncated ? <Notice tone="warning">Only the newest {rows.length} of {total} changes are shown. Pick a shorter range to see them all.</Notice> : null}
 
       {shown.length === 0 ? (
@@ -322,7 +476,13 @@ export function PromptsView({ rows, params, from, to, today, weekAgo, total, tru
                 <span className="font-normal text-ink-muted">· {plural(list.length, "change")}</span>
               </h3>
               {list.map((n) => (
-                <ChangeCard key={n.id} note={n} prompt={prompts.get(n.id)} />
+                <ChangeCard
+                  key={n.id}
+                  note={n}
+                  prompt={prompts.get(n.id)}
+                  isSuperAdmin={isSuperAdmin}
+                  relatedTasks={(initialContext?.tasks ?? []).filter((tk) => tk.commitShas?.includes(n.sha))}
+                />
               ))}
             </section>
           ))}

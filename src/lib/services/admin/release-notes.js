@@ -63,3 +63,25 @@ export async function regenerateReleaseDoc(user, id) {
   const { data } = await api(`admin/release-notes/docs/${encodeURIComponent(id)}/regenerate`, { token: user.token, method: "POST", body: {} });
   return data;
 }
+
+/* ---------- Development Intelligence & Context KB ---------- */
+
+export async function getDevContext(user, platform = "website") {
+  const { data } = await api("admin/release-notes/context", { token: user.token, query: { platform } });
+  return data ?? null;
+}
+
+export async function triggerDevAnalysis(user, body = {}) {
+  const { data } = await api("admin/release-notes/context/analyze", { token: user.token, method: "POST", body });
+  return data;
+}
+
+export async function generateDevPrompt(user, body) {
+  const { data } = await api("admin/release-notes/context/prompt", { token: user.token, method: "POST", body });
+  return data;
+}
+
+export async function updateDevFeature(user, id, body) {
+  const { data } = await api(`admin/release-notes/context/features/${encodeURIComponent(id)}`, { token: user.token, method: "PATCH", body });
+  return data;
+}
