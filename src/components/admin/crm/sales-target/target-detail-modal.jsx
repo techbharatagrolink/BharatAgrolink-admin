@@ -371,7 +371,7 @@ const dailyRows = (rows) =>
 const money2 = (v) => (v == null ? -Infinity : Number(v));
 
 /** Daily performance in the admin panel's AG Grid (sort, filter and choose columns from each header). */
-function buildDailyColumns(onInspectDay) {
+function buildDailyColumns(onInspectDay, canViewDelivery = false) {
   return [
     {
       key: "day",
@@ -430,34 +430,38 @@ function buildDailyColumns(onInspectDay) {
         );
       },
     },
-    {
-      key: "deliveredAmount",
-      label: "Delivered",
-      type: "currency",
-      align: "right",
-      width: 210,
-      wrap: true,
-      render: (r) => {
-        const orderCount = r.delivered?.orders ?? 0;
-        return (
-          <span className="tabular-nums text-ink-muted" title="Orders delivered that day. Shown for reference; targets and pending use orders placed.">
-            {rupees(r.deliveredAmount)}
-            <SourceSplit sources={r.delivered} />
-            {orderCount > 0 && (
-              <button
-                type="button"
-                onClick={() => onInspectDay(r, "delivered")}
-                className="mt-1 inline-flex items-center gap-1 text-micro font-medium text-brand-700 hover:underline cursor-pointer"
-                title={`View ${r.day} delivered order details`}
-              >
-                View {orderCount} order{orderCount === 1 ? "" : "s"} ({r.day})
-                <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
-              </button>
-            )}
-          </span>
-        );
-      },
-    },
+    ...(canViewDelivery
+      ? [
+          {
+            key: "deliveredAmount",
+            label: "Delivery after discount amt",
+            type: "currency",
+            align: "right",
+            width: 220,
+            wrap: true,
+            render: (r) => {
+              const orderCount = r.delivered?.orders ?? 0;
+              return (
+                <span className="tabular-nums text-ink-muted" title="Order grand total after discount delivered that day (super admin only). Shown for reference; targets and pending use orders placed.">
+                  {rupees(r.deliveredAmount)}
+                  <SourceSplit sources={r.delivered} />
+                  {orderCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onInspectDay(r, "delivered")}
+                      className="mt-1 inline-flex items-center gap-1 text-micro font-medium text-brand-700 hover:underline cursor-pointer"
+                      title={`View ${r.day} delivery after discount details`}
+                    >
+                      View {orderCount} order{orderCount === 1 ? "" : "s"} ({r.day})
+                      <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+                    </button>
+                  )}
+                </span>
+              );
+            },
+          },
+        ]
+      : []),
     {
       key: "pending",
       label: "Pending",
@@ -480,28 +484,29 @@ function buildDailyColumns(onInspectDay) {
 }
 
 function DayOrdersDialog({ inspect, onClose, summary, month }) {
-  const [state, setState] = useState({ loading: true, error: "", lines: [] });
+  const [loaded, setLoaded] = useState(null);
   const open = Boolean(inspect);
+  const requestKey = inspect ? `${summary.agent.id}|${inspect.kind}|${inspect.row.date}|${month}` : "";
+  const state = loaded?.key === requestKey ? loaded : { loading: true, error: "", lines: [] };
 
   useEffect(() => {
     if (!inspect) return;
     let live = true;
-    setState({ loading: true, error: "", lines: [] });
     const isAchieved = inspect.kind === "achieved";
     const req = isAchieved
       ? salesTargetDetailsAction({ agentId: summary.agent.id, type: "orders", scope: "month", month })
       : salesTargetDetailsAction({ agentId: summary.agent.id, type: "delivered", date: inspect.row.date, month });
     req.then((r) => {
       if (!live) return;
-      if (!r?.ok) return setState({ loading: false, error: r?.message || "Could not load order details.", lines: [] });
+      if (!r?.ok) return setLoaded({ key: requestKey, loading: false, error: r?.message || "Could not load order details.", lines: [] });
       const allLines = r.data?.lines ?? [];
       const filtered = isAchieved ? allLines.filter((l) => l.placedOn === inspect.row.date) : allLines;
-      setState({ loading: false, error: "", lines: filtered });
+      setLoaded({ key: requestKey, loading: false, error: "", lines: filtered });
     });
     return () => {
       live = false;
     };
-  }, [inspect, summary.agent.id, month]);
+  }, [inspect, requestKey, summary.agent.id, month]);
 
   if (!open) return null;
   const { row, kind } = inspect;
@@ -513,7 +518,7 @@ function DayOrdersDialog({ inspect, onClose, summary, month }) {
       open={open}
       onClose={onClose}
       size="xl"
-      title={`${row.day} · ${isAchieved ? "Achieved (Orders Placed)" : "Delivered Orders"}`}
+      title={`${row.day} · ${isAchieved ? "Achieved (Orders Placed)" : "Delivery after discount amt"}`}
       description={`${summary.agent.name} · Date: ${row.date} · Total: ${rupees(isAchieved ? row.achievedAmount : row.deliveredAmount)}`}
     >
       <div className="space-y-3">
@@ -551,7 +556,7 @@ function DayOrdersDialog({ inspect, onClose, summary, month }) {
                 <th className={th}>Order Date</th>
                 <th className={th}>Status</th>
                 <th className={cn(th, "text-right")}>Order Total</th>
-                <th className={cn(th, "text-right")}>{isAchieved ? "Not Counted" : "Delivered"}</th>
+                <th className={cn(th, "text-right")}>{isAchieved ? "Not Counted" : "Delivery after discount amt"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -587,8 +592,9 @@ function DayOrdersDialog({ inspect, onClose, summary, month }) {
 function DailyView({ data: raw, summary }) {
   const data = { ...raw, rows: raw?.rows ?? [], offDaySales: raw?.offDaySales ?? [] };
   const isCurrent = data.month === summary.month;
+  const canViewDelivery = Boolean(summary?.permissions?.canViewDelivery);
   const [inspect, setInspect] = useState(null);
-  const columns = buildDailyColumns((row, kind) => setInspect({ row, kind }));
+  const columns = buildDailyColumns((row, kind) => setInspect({ row, kind }), canViewDelivery);
   return (
     <div className="space-y-3">
       <div className="grid gap-2 rounded-lg border border-line bg-surface-muted p-3 text-sm sm:grid-cols-3">
@@ -624,9 +630,9 @@ function DailyView({ data: raw, summary }) {
             rowKey="date"
             rowClassName={(r) => (r.status === "OPEN" ? "bg-brand-50/40" : undefined)}
             lead={(r) => columns[0].render(r)}
-            badge={(r) => columns[6].render(r)}
-            // Achieved (orders placed) first, across the card; then Target, Delivered, Pending, Days left two by two
-            tiles={[2, 1, 3, 4, 5].map((i) => ({ key: columns[i].key, label: columns[i].label, render: columns[i].render, wide: i === 2 }))}
+            badge={(r) => columns[columns.length - 1].render(r)}
+            // Achieved (orders placed) first, across the card; then remaining columns two by two
+            tiles={columns.slice(1, -1).map((c) => ({ key: c.key, label: c.label, render: c.render, wide: c.key === "achievedAmount" }))}
           />
           <div className="hidden md:block">
             <GridTable id="sales-target-daily" rows={dailyRows(data.rows)} rowKey="date" columns={columns} quickView={false} />
