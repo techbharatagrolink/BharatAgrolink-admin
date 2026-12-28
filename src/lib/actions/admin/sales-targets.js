@@ -55,13 +55,14 @@ export async function salesTargetSummaryAction(agentId, filters = {}) {
   );
 }
 
-export async function salesTargetDetailsAction({ agentId, type, scope, month } = {}) {
+export async function salesTargetDetailsAction({ agentId, type, scope, month, date } = {}) {
   return run("Could not load the details", (user) =>
     salesTargetDetails(user, {
       agentId: ID.test(agentId ?? "") ? agentId : undefined,
-      type: ["orders", "daily", "adjustments"].includes(type) ? type : "orders",
+      type: ["orders", "daily", "adjustments", "delivered"].includes(type) ? type : "orders",
       scope: scope === "today" ? "today" : "month",
       month: MONTH.test(month ?? "") ? month : undefined,
+      date: DAY.test(date ?? "") ? date : undefined,
     }),
   );
 }

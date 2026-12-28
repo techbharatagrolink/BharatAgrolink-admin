@@ -487,14 +487,15 @@ function DayOrdersDialog({ inspect, onClose, summary, month }) {
     if (!inspect) return;
     let live = true;
     setState({ loading: true, error: "", lines: [] });
-    salesTargetDetailsAction({ agentId: summary.agent.id, type: "orders", scope: "month", month }).then((r) => {
+    const isAchieved = inspect.kind === "achieved";
+    const req = isAchieved
+      ? salesTargetDetailsAction({ agentId: summary.agent.id, type: "orders", scope: "month", month })
+      : salesTargetDetailsAction({ agentId: summary.agent.id, type: "delivered", date: inspect.row.date, month });
+    req.then((r) => {
       if (!live) return;
       if (!r?.ok) return setState({ loading: false, error: r?.message || "Could not load order details.", lines: [] });
       const allLines = r.data?.lines ?? [];
-      const filtered =
-        inspect.kind === "achieved"
-          ? allLines.filter((l) => l.placedOn === inspect.row.date)
-          : allLines.filter((l) => l.delivered > 0);
+      const filtered = isAchieved ? allLines.filter((l) => l.placedOn === inspect.row.date) : allLines;
       setState({ loading: false, error: "", lines: filtered });
     });
     return () => {
@@ -524,7 +525,7 @@ function DayOrdersDialog({ inspect, onClose, summary, month }) {
             {isAchieved && sources?.lost > 0 && <span className="ml-3 text-danger-ink">Not counted: {rupees(sources.lost)} ({sources.lostOrders})</span>}
           </div>
           {!isAchieved && (
-            <span className="text-ink-muted">Showing delivered orders from {monthLabel(month)} (orders placed earlier may appear in their placed month).</span>
+            <span className="text-ink-muted">Showing only orders delivered on {row.day} ({row.date}).</span>
           )}
         </div>
 
@@ -537,8 +538,8 @@ function DayOrdersDialog({ inspect, onClose, summary, month }) {
           <ErrorState title="Could not load order details" description={state.error} className="py-6" />
         ) : !state.lines.length ? (
           <EmptyState
-            title={isAchieved ? "No orders placed on this date" : "No delivered orders found in this month's placed list"}
-            description={isAchieved ? `No orders were found for ${row.day}.` : "The order delivered on this date may have been placed in an earlier month. Check the Orders tab or Manage Orders."}
+            title={isAchieved ? "No orders placed on this date" : "No orders delivered on this date"}
+            description={isAchieved ? `No orders were found for ${row.day}.` : `No delivered orders were found for ${row.day}.`}
             className="py-6"
           />
         ) : (

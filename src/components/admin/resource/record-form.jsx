@@ -407,29 +407,40 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
                     </div>
                   );
                 return (
-                  <Input
-                    {...common}
-                    type={field.type === "number" ? "number" : field.type === "date" ? "date" : field.type === "datetime" ? "datetime-local" : field.type === "month" ? "month" : field.type === "email" ? "email" : field.type === "password" ? "password" : "text"}
-                    inputMode={field.type === "number" ? "decimal" : undefined}
-                    min={field.min}
-                    max={field.max}
-                    step={field.type === "number" ? "any" : undefined}
-                    maxLength={field.maxLength}
-                    onChange={(e) => set(field.name, e.target.value)}
-                    onBlur={
-                      field.slugFrom
-                        ? (e) => {
-                            const raw = String(e.target.value ?? "").trim();
-                            if (!raw && values[field.slugFrom]) {
-                              setManualSlugs((m) => ({ ...m, [field.name]: false }));
-                              setValues((v) => ({ ...v, [field.name]: smartSlugify(v[field.slugFrom], field.maxLength ?? 75) }));
-                            } else if (raw) {
-                              setValues((v) => ({ ...v, [field.name]: slugify(raw).slice(0, field.maxLength ?? 200) }));
+                  <div className="space-y-1.5">
+                    <Input
+                      {...common}
+                      type={field.type === "number" ? "number" : field.type === "date" ? "date" : field.type === "datetime" ? "datetime-local" : field.type === "month" ? "month" : field.type === "email" ? "email" : field.type === "password" ? "password" : "text"}
+                      inputMode={field.type === "number" ? "decimal" : undefined}
+                      min={field.min}
+                      max={field.max}
+                      step={field.type === "number" ? "any" : undefined}
+                      maxLength={field.maxLength}
+                      onChange={(e) => set(field.name, e.target.value)}
+                      onBlur={
+                        field.slugFrom
+                          ? (e) => {
+                              const raw = String(e.target.value ?? "").trim();
+                              if (!raw && values[field.slugFrom]) {
+                                setManualSlugs((m) => ({ ...m, [field.name]: false }));
+                                setValues((v) => ({ ...v, [field.name]: smartSlugify(v[field.slugFrom], field.maxLength ?? 75) }));
+                              } else if (raw) {
+                                setValues((v) => ({ ...v, [field.name]: slugify(raw).slice(0, field.maxLength ?? 200) }));
+                              }
                             }
-                          }
-                        : undefined
-                    }
-                  />
+                          : undefined
+                      }
+                    />
+                    {field.permalinkBase && (
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-line bg-surface-muted px-2.5 py-1.5 text-xs text-ink-muted">
+                        <span className="font-medium text-ink-soft">Permalink:</span>
+                        <span className="min-w-0 truncate font-mono text-brand-700">
+                          {field.permalinkBase}
+                          {values[field.name] || "your-slug"}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 );
               }}
             </Field>,
