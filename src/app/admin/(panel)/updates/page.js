@@ -1,6 +1,6 @@
 import { BookOpenText, FileText, ListChecks, MessageSquareCode, Rocket, Sparkles } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/session";
-import { listReleaseDocs, listReleaseNotes } from "@/lib/services/admin/release-notes";
+import { getDevContext, listReleaseDocs, listReleaseNotes } from "@/lib/services/admin/release-notes";
 import { LinkTabs, PageHeader, StatCard, StatGrid } from "@/components/ui/page";
 import { ErrorState } from "@/components/ui/states";
 import { ChangeAudit } from "@/components/admin/release-notes/change-audit";
@@ -52,11 +52,14 @@ export default async function UpdatesPage({ searchParams }) {
 
   let audit = null;
   let docs = null;
+  let devContext = null;
+  const contextPlatform = pick(sp.platform, ["website", "app", "seller"]) ?? "website";
   try {
     const { view: _v, ...apiParams } = params;
-    [audit, docs] = await Promise.all([
+    [audit, docs, devContext] = await Promise.all([
       view === "prompts" ? promptRows(user, apiParams) : listReleaseNotes(user, view === "audit" ? apiParams : { page: 1 }),
       view === "audit" || view === "prompts" ? null : listReleaseDocs(user, { ...apiParams, kind: view === "features" ? "feature" : "release" }),
+      view === "prompts" ? getDevContext(user, contextPlatform).catch(() => null) : null,
     ]);
   } catch {
     audit = null;
@@ -89,7 +92,7 @@ export default async function UpdatesPage({ searchParams }) {
             ]}
           />
           {view === "prompts" ? (
-            <PromptsView rows={audit.rows} params={params} from={from} to={to} today={today} weekAgo={istDay(6)} total={audit.total} truncated={audit.total > audit.rows.length} />
+            <PromptsView rows={audit.rows} params={params} from={from} to={to} today={today} weekAgo={istDay(6)} total={audit.total} truncated={audit.total > audit.rows.length} initialContext={devContext} isSuperAdmin={Boolean(audit.editor)} />
           ) : view === "audit" ? <ChangeAudit data={audit} params={params} /> : docs ? <DocsList data={docs} params={params} kind={view === "features" ? "feature" : "release"} /> : <ErrorState description="Could not load the documents." />}
         </div>
       )}

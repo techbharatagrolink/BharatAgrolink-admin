@@ -25,9 +25,15 @@ export const DEPARTMENTS = ["Finance", "Logistics", "Tech", "Vendor Support", "U
 export const PRIORITIES = ["Normal", "Urgent"];
 export const ASSIGNEES = ["Kunal (Support)", "Ayesha (Support)", "Finance Desk", "Logistics Desk"];
 
-/** The choices of the PHP "Admin Controls" form, in its order. */
-export const CONTROL_STATUSES = ["Open", "In-Progress", "Resolved", "Closed"];
+/** The choices of the Admin Controls form, in order. */
+export const CONTROL_STATUSES = ["Open", "In-Progress", "Awaiting Response", "Resolved", "Closed"];
 export const CONTROL_DEPARTMENTS = ["Vendor Support", "Logistics", "Finance", "Tech"];
+
+const RESOLUTION_PROMPT_MESSAGE = "Is your query resolved? Please tap below to confirm so we can mark this ticket as Resolved.";
+const RESOLUTION_ACTIONS = [
+  { id: "resolved", label: "Yes, my query is resolved" },
+  { id: "not_resolved", label: "No, I still need help" },
+];
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -46,13 +52,29 @@ export async function getTicket(id, user) {
   const t = s.tickets.find((x) => x.id === id);
   if (!t) return null;
   const order = t.orderId ? s.orders.find((o) => o.id === t.orderId) : null;
+  const ticketMessages = s.ticketMessages
+    .filter((m) => m.ticketId === id)
+    .sort((a, b) => (a.at < b.at ? -1 : 1))
+    .map((m) => ({ ...m, senderId: m.senderType === "admin" ? user?.id : 0, attachmentUrl: m.attachmentUrl ?? null }));
+  const lastPrompt = [...ticketMessages].reverse().find((m) => m.kind === "resolution_prompt");
+  const resolution = lastPrompt?.resolutionPrompt
+    ? {
+        state: lastPrompt.resolutionPrompt.status,
+        pending: lastPrompt.resolutionPrompt.status === "pending",
+        confirmed: lastPrompt.resolutionPrompt.status === "confirmed",
+        declined: lastPrompt.resolutionPrompt.status === "declined",
+        canMarkResolved: lastPrompt.resolutionPrompt.status === "confirmed" || t.status === "Resolved",
+        promptId: lastPrompt.resolutionPrompt.id ?? null,
+        promptMessageId: lastPrompt.id,
+        confirmedAt: lastPrompt.resolutionPrompt.status === "confirmed" ? lastPrompt.resolutionPrompt.respondedAt ?? null : null,
+        respondedAt: lastPrompt.resolutionPrompt.respondedAt ?? null,
+      }
+    : { state: "none", pending: false, confirmed: false, declined: false, canMarkResolved: t.status === "Resolved", promptId: null, promptMessageId: null, confirmedAt: null, respondedAt: null };
   return {
     ticket: { ...t, description: t.description ?? "", slaBreached: !["Resolved", "Closed", "Rejected"].includes(t.status) && new Date(t.slaDeadline).getTime() < NOW },
     requester: { type: t.userType, name: t.user, phone: null, email: null, gstNumber: null, address: null, joinedAt: null },
-    messages: s.ticketMessages
-      .filter((m) => m.ticketId === id)
-      .sort((a, b) => (a.at < b.at ? -1 : 1))
-      .map((m) => ({ ...m, senderId: m.senderType === "admin" ? user?.id : 0, attachmentUrl: m.attachmentUrl ?? null })),
+    messages: ticketMessages,
+    resolution,
     order: order ? { id: order.id, status: order.status, total: order.total } : null,
     viewer: { id: user?.id, type: "admin" },
     realtime: null,
@@ -84,10 +106,39 @@ export async function addTicketMessage(id, input, user) {
   const t = s.tickets.find((x) => x.id === id);
   if (!t) return { ok: false, message: "Ticket not found." };
   await mockLatency(150);
-  const item = { id: `${id}-${Date.now()}`, ticketId: id, senderId: user.id, senderType: "admin", sender: user.name, message, internal, attachmentUrl: null, at: new Date().toISOString() };
+  const now = new Date().toISOString();
+  const item = { id: `${id}-${Date.now()}`, ticketId: id, senderId: user.id, senderType: "admin", sender: user.name, message, internal, attachmentUrl: null, at: now };
   s.ticketMessages.push(item);
+  let promptItem = null;
+  let supersededPromptIds = [];
+  let resolution = null;
+  if (!internal) {
+    for (const m of s.ticketMessages) {
+      if (m.ticketId === id && m.kind === "resolution_prompt" && m.resolutionPrompt?.status === "pending") {
+        m.resolutionPrompt = { ...m.resolutionPrompt, status: "superseded" };
+        supersededPromptIds.push(m.id);
+      }
+    }
+    const promptId = Date.now() + 1;
+    promptItem = {
+      id: `${id}-prompt-${promptId}`,
+      ticketId: id,
+      senderId: 0,
+      senderType: "admin",
+      sender: "Bharat AgroLink Support",
+      message: RESOLUTION_PROMPT_MESSAGE,
+      internal: false,
+      attachmentUrl: null,
+      at: new Date(Date.now() + 1).toISOString(),
+      kind: "resolution_prompt",
+      resolutionPrompt: { id: promptId, status: "pending", replyMessageId: item.id, respondedAt: null, options: RESOLUTION_ACTIONS },
+    };
+    s.ticketMessages.push(promptItem);
+    if (["Open", "In-Progress"].includes(t.status)) t.status = "Awaiting Response";
+    resolution = { state: "pending", pending: true, confirmed: false, declined: false, canMarkResolved: false, promptId, promptMessageId: promptItem.id, confirmedAt: null, respondedAt: null };
+  }
   appendAudit({ actorId: user.id, actor: user.name, module: "Support", action: internal ? "Added internal note" : "Replied to requester", entity: id });
-  return { ok: true, message: internal ? "Internal note added." : "Reply sent.", item };
+  return { ok: true, message: internal ? "Internal note added." : "Reply sent with resolution confirmation prompt.", item, promptItem, supersededPromptIds, resolution, nextStatus: t.status };
 }
 
 /** Edit an admin's chat message (the API allows only the sender, or a super admin). */
@@ -131,6 +182,12 @@ export async function updateTicket(id, input, user) {
   const patch = {};
   if (input.status != null) {
     if (!TICKET_STATUSES.includes(input.status)) return { ok: false, message: "Invalid status." };
+    if (input.status === "Resolved" && t.status !== "Resolved") {
+      const confirmed = s.ticketMessages.some((m) => m.ticketId === id && m.kind === "resolution_prompt" && m.resolutionPrompt?.status === "confirmed");
+      if (!confirmed) {
+        return { ok: false, message: "This ticket cannot be marked as Resolved until the user confirms their query is resolved." };
+      }
+    }
     patch.status = input.status;
   }
   if (input.department != null) {
