@@ -38,6 +38,7 @@ export default async function SelfShippingPage({ searchParams }) {
             { key: "new", label: "New AWB", render: (c) => c.newAwb || "—" },
             { key: "cod", label: "To collect", align: "right", render: (c) => (c.amountToCollect > 0 ? money(c.amountToCollect) : "—") },
             { key: "cap", label: "Limit", align: "right", render: (c) => money(c.approvedCap) },
+            { key: "decide", label: "Decide by", render: (c) => (c.decideBy ? <span className={c.decisionState ? "font-medium text-danger-ink" : undefined}>{when(c.decideBy)}{c.decisionState === "passed" ? " · late" : ""}</span> : "—") },
             { key: "created", label: "Created", render: (c) => when(c.createdAt) },
           ]} rows={list.data.rows} />
           <Pager data={list.data} href={(p) => link(PATH, { status, q, page: p })} />

@@ -101,6 +101,7 @@ export function CaseDetail({ c, canEdit = false, canApprove = false, canFinance 
           { label: "Approved", value: c.approvedAt ? `${c.approvedCourier}, up to ${money(c.approvedCap)} · ${c.approvedBy}` : "—" }, { label: "Customer informed", value: when(c.customerNotifiedAt) },
           c.cancelNote && { label: "Cancellation note", value: c.cancelNote }, c.decisionNote && { label: "Decision note", value: c.decisionNote },
         ]} />
+        {c.decideBy ? <Notice tone={c.decisionState ? "warning" : "info"} className="mt-4">{c.decisionState === "passed" ? `Late: this should have been approved or rejected by ${when(c.decideBy)}.` : `Approve or reject by ${when(c.decideBy)}.`}</Notice> : null}
         {["requested", "cancel_pending"].includes(c.status) ? <Notice tone="info" className="mt-4">Approval opens after two checks: the parcel is still with the seller, and the original AWB is cancelled.</Notice> : null}
         <NextStep c={c} canEdit={canEdit} canApprove={canApprove} />
       </Block>
