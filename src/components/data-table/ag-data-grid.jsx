@@ -141,7 +141,7 @@ function DataHeaderInner({ col, api, column }) {
       aria-sort={active ? (g.sortDir === "asc" ? "ascending" : "descending") : undefined}
     >
       {/* Every column: name (and sort) on the left, filter + ⋮ on the right edge. */}
-      <div className="mr-auto flex min-w-0">{isSortable ? (
+      <div className="flex min-w-0 flex-1 items-center overflow-hidden">{isSortable ? (
         <button
           type="button"
           onClick={(e) => {
@@ -150,11 +150,12 @@ function DataHeaderInner({ col, api, column }) {
           }}
           title={`Sort by ${col.label}`}
           className={cn(
-            "group inline-flex min-w-0 items-center gap-1.5 tracking-[0.04em] uppercase whitespace-nowrap cursor-pointer transition-colors",
+            "group inline-flex min-w-0 max-w-full items-center gap-1 tracking-[0.03em] uppercase cursor-pointer transition-colors",
+            g.fitColumns ? "text-[11px] whitespace-normal text-left leading-tight" : "whitespace-nowrap",
             active ? "text-ink font-bold" : "text-ink-muted hover:text-ink"
           )}
         >
-          <span className="whitespace-nowrap">{col.label}</span>
+          <span className={g.fitColumns ? "break-words" : "truncate"}>{col.label}</span>
           <SortIcon
             className={cn(
               "size-3.5 shrink-0 transition-all",
@@ -357,6 +358,7 @@ export function AgDataGrid({
   onResetColumns, // optional: () => void — column menu Reset Columns (shows every default column again)
   serverFilterValue, // optional: (column) => its URL filter value, for columns with `serverFilter`
   setServerFilter, // optional: (column, value) => void — sets that URL filter (the API filters every page)
+  fitColumns = false, // optional: fit all columns inside container width without horizontal scrollbar
 }) {
   const apiRef = useRef(null);
   const wrapRef = useRef(null);
@@ -418,15 +420,15 @@ export function AgDataGrid({
         autoHeight: true,
         // Every data column can be dragged wider or narrower from its edge. The fitted/set width is only the
         // starting size (legible header); the drag floor is DRAG_MIN_WIDTH. Reset Columns restores the defaults.
-        minWidth: Math.min(minW, DRAG_MIN_WIDTH),
-        ...(explicitWidth ? { width: explicitWidth, suppressAutoSize: true, suppressSizeToFit: true } : {}),
+        minWidth: fitColumns ? (col.minWidth ?? 64) : Math.min(minW, DRAG_MIN_WIDTH),
+        ...(fitColumns ? { wrapHeaderText: true, autoHeaderHeight: true, ...(explicitWidth ? { width: explicitWidth } : {}) } : explicitWidth ? { width: explicitWidth, suppressAutoSize: true, suppressSizeToFit: true } : {}),
         cellClass: "ba-cell",
       });
     });
     if (hasRowActions)
       defs.push({ colId: "__actions", headerComponent: ActionsHeader, cellRenderer: ActionsCell, width: 92, pinned: "right", resizable: false, suppressSizeToFit: true, suppressAutoSize: true, lockPosition: "right", lockPinned: true, suppressMovable: true });
     return defs;
-  }, [columns, leadKey, showSelection, showSerial, hasRowActions, phone]);
+  }, [columns, leadKey, showSelection, showSerial, hasRowActions, phone, fitColumns]);
 
   const stretch = useCallback(() => {
     const api = apiRef.current;
@@ -473,13 +475,17 @@ export function AgDataGrid({
   const fit = useCallback(() => {
     const api = apiRef.current;
     if (!api || api.isDestroyed?.()) return;
+    if (fitColumns) {
+      api.sizeColumnsToFit();
+      return;
+    }
     // Auto-size columns with skipHeader=false so every header title is fully legible (not the ones the user sized)
     if (userSized.current.size) {
       const keys = api.getAllDisplayedColumns().map((c) => c.getColId()).filter((k) => !userSized.current.has(k));
       if (keys.length) api.autoSizeColumns(keys, false);
     } else api.autoSizeAllColumns(false);
     queueMicrotask(stretch);
-  }, [stretch]);
+  }, [stretch, fitColumns]);
 
   const onColumnResized = useCallback(
     (e) => {
@@ -551,6 +557,7 @@ export function AgDataGrid({
   }, [onResetColumns, fitSoon]);
 
   const state = {
+    fitColumns,
     filterRows,
     serverFilterValue,
     setServerFilter,
