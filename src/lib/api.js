@@ -43,8 +43,22 @@ function resolveUrl(path, query) {
   return url;
 }
 
+async function safeFetch(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch (error) {
+    if (error?.name === "AbortError") throw error;
+    const cause = error?.cause?.code || error?.cause?.message || error?.message || "Network error";
+    throw new ApiError("Could not reach the admin API server. Make sure the backend is running.", {
+      code: "API_UNREACHABLE",
+      status: 503,
+      details: { cause },
+    });
+  }
+}
+
 export async function api(path, { token, method = "GET", body, query, signal } = {}) {
-  const response = await fetch(resolveUrl(path, query), {
+  const response = await safeFetch(resolveUrl(path, query), {
     method,
     signal,
     cache: "no-store",
@@ -79,7 +93,7 @@ export async function api(path, { token, method = "GET", body, query, signal } =
 
 /** Multipart upload. Do not set Content-Type; the browser sets the boundary. */
 export async function apiForm(path, { token, method = "POST", formData }) {
-  const response = await fetch(resolveUrl(path), {
+  const response = await safeFetch(resolveUrl(path), {
     method,
     cache: "no-store",
     headers: {
@@ -106,7 +120,7 @@ export async function apiForm(path, { token, method = "POST", formData }) {
 }
 
 export async function apiDownload(path, { token, query } = {}) {
-  const response = await fetch(resolveUrl(path, query), {
+  const response = await safeFetch(resolveUrl(path, query), {
     cache: "no-store",
     headers: {
       "Cache-Control": "no-cache",
