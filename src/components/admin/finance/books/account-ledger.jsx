@@ -6,7 +6,7 @@ import { BOOKS, invoiceHref, money, sourceLabel, txnType } from "@/components/ad
 
 /*
  * Account Transactions of one account (the general ledger report): opening balance "As On", every posted line
- * (transaction details = the other side of the entry and every line of it, type, transaction#, reference#, debit, credit, line amount
+ * (transaction details = the other side of the entry and every line of it, type, transaction#, debit, credit, line amount
  * and running balance Dr/Cr), total debits and credits of the period, closing balance. Shown on the general ledger report and on
  * the account's own page. Server component.
  */
@@ -73,11 +73,13 @@ function EntryLines({ l }) {
 }
 
 /** d = the general-ledger API result (account, from, to, opening, items, totalDebit, totalCredit, closing). */
-export function AccountLedger({ d, showAccountColumn = true }) {
+export function AccountLedger({ d, showAccountColumn: wantAccountColumn = true }) {
+  // the Account column only says something on a group's ledger (which account of the group each line is in)
+  const showAccountColumn = wantAccountColumn && Boolean(d.members);
   const nb = d.account?.normalBalance ?? "Dr";
   const [openDr, openCr] = sideOf(d.opening, nb);
   const [closeDr, closeCr] = sideOf(d.closing, nb);
-  const lead = showAccountColumn ? 5 : 4;
+  const lead = showAccountColumn ? 4 : 3;
   // Line amount and running balance (opening + every line so far), on the account's normal side.
   const sign = nb === "Dr" ? 1 : -1;
   const rows = d.items.reduce((out, l) => {
@@ -100,7 +102,7 @@ export function AccountLedger({ d, showAccountColumn = true }) {
           <thead>
             <tr>
               <th className={zth}>Date</th>{showAccountColumn && <th className={zth}>Account</th>}<th className={zth}>Transaction Details</th><th className={zth}>Transaction Type</th>
-              <th className={zth}>Transaction#</th><th className={zth}>Reference#</th><th className={zthR}>Debit</th><th className={zthR}>Credit</th><th className={zthR}>Amount</th><th className={zthR}>Balance</th>
+              <th className={zth}>Transaction#</th><th className={zthR}>Debit</th><th className={zthR}>Credit</th><th className={zthR}>Amount</th><th className={zthR}>Balance</th>
             </tr>
           </thead>
           <tbody>
@@ -125,7 +127,6 @@ export function AccountLedger({ d, showAccountColumn = true }) {
                   </td>
                   <td className={cn(ztd, "whitespace-nowrap")}>{txnType(l.source)}<div className="text-[11px] text-ink-muted">{sourceLabel(l.source)}</div></td>
                   <td className={cn(ztd, "whitespace-nowrap")}><Link href={`${BOOKS}/journals/${l.journalId}`} className={cn(blue, "hover:underline")}>{l.journalNo}</Link></td>
-                  <td className={cn(ztd, "break-all text-[13px]")}>{l.reference ?? ""}</td>
                   <td className={cn(ztdR, blue)}>{l.debit ? money(l.debit) : ""}</td>
                   <td className={cn(ztdR, blue)}>{l.credit ? money(l.credit) : ""}</td>
                   <td className={cn(ztdR, blue)}>{drCr(amt, nb)}</td>
