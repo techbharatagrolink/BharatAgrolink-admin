@@ -81,7 +81,7 @@ export function AccountLedger({ d, showAccountColumn: wantAccountColumn = true }
                     {l.against.length > 0 && <div>{l.against.slice(0, 2).join(", ")}{l.against.length > 2 ? ` +${l.against.length - 2}` : ""}</div>}
                     <div className="text-[12px] text-ink-soft">{l.description || l.narration}</div>
                     {l.hasDocuments && (
-                      <a href={invoiceHref({ journal: l.journalId })} target="_blank" rel="noopener noreferrer" title="View document" className={cn(blue, "mt-1 inline-flex")}><FileText className="size-3.5" /></a>
+                      <a href={invoiceHref({ docKey: `report:${l.journalId}` })} target="_blank" rel="noopener noreferrer" title="View transaction report" className={cn(blue, "mt-1 inline-flex")}><FileText className="size-3.5" /></a>
                     )}
                   </td>
                   <td className={cn(ztd, "whitespace-nowrap")}>{txnType(l.source)}<div className="text-[11px] text-ink-muted">{sourceLabel(l.source)}</div></td>
