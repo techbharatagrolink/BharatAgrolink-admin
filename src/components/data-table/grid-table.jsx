@@ -51,6 +51,7 @@ export function GridTable({
   rememberColumns = true,
   // Row click opens a quick view (pop-up) of the row, unless the screen has its own row click (onRowClick).
   quickView = true,
+  fitColumns = false,
 }) {
   const [selected, setSelected] = useState([]);
   const [quickIndex, setQuickIndex] = useState(null);
@@ -221,6 +222,7 @@ export function GridTable({
       hiddenKeys={hidden}
       onToggleColumn={toggleColumn}
       onResetColumns={reset}
+      fitColumns={fitColumns}
     />
   );
   const quick =
