@@ -113,7 +113,7 @@ function DetailBody({ initialType, initialScope, summary }) {
       ) : state.error ? (
         <ErrorState title="Details could not be loaded" description={state.error} onRetry={() => setAttempt((n) => n + 1)} className="py-8" />
       ) : type === "orders" ? (
-        <OrdersView data={state.data} isSuperAdmin={Boolean(summary?.permissions?.canViewDelivery)} />
+        <OrdersView data={state.data} />
       ) : type === "daily" ? (
         <DailyView data={state.data} summary={summary} />
       ) : (
@@ -134,16 +134,15 @@ function Table({ children }) {
   );
 }
 
-/** The order id, opening the order (Manage Orders / Bulk Orders) in a new tab for super admins only. */
-function OrderLink({ line: l, allowLink = true }) {
-  if (!allowLink) return <span className="font-medium break-all text-ink">{l.orderId}</span>;
+/** The order id, opening the order (Manage Orders / Bulk Orders) in a new tab. */
+function OrderLink({ line: l }) {
   return (
     <Link
       href={orderHref(l)}
       target="_blank"
       rel="noopener noreferrer"
       title={l.source === "B2B" ? "Open this bulk order in a new tab" : "Open this order in Manage Orders (new tab)"}
-      className="inline-flex items-center gap-1 font-medium break-all text-brand-700 hover:underline"
+      className="inline-flex items-center gap-1 font-medium whitespace-nowrap text-brand-700 hover:underline"
     >
       {l.orderId}
       <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
@@ -165,7 +164,7 @@ function MobileTotals({ items }) {
   );
 }
 
-function OrdersView({ data: raw, isSuperAdmin = false }) {
+function OrdersView({ data: raw }) {
   const data = { ...raw, lines: raw?.lines ?? [], totals: raw?.totals ?? { orders: 0, eligible: 0, adjustments: 0, net: 0 } };
   if (!data.lines.length) return <EmptyState title="No orders placed" description={data.scope === "today" ? "No orders placed today yet." : "No orders placed this month yet."} className="py-8" />;
   return (
@@ -180,7 +179,7 @@ function OrdersView({ data: raw, isSuperAdmin = false }) {
         rowClassName={(l) => (l.lost + l.refunded > 0 && !l.net ? "bg-danger-bg/40" : undefined)}
         lead={(l) => (
           <span className="flex flex-wrap items-center gap-1.5">
-            <OrderLink line={l} allowLink={isSuperAdmin} />
+            <OrderLink line={l} />
             <Badge tone={l.source === "B2B" ? "info" : "neutral"}>{l.source === "B2B" ? "Bulk order" : "Manual order"}</Badge>
           </span>
         )}
@@ -241,7 +240,7 @@ function OrdersView({ data: raw, isSuperAdmin = false }) {
             <tr key={l.key} className={cn(l.lost + l.refunded > 0 && !l.net && "bg-danger-bg/40")}>
               <td className={td}>
                 <div className="flex flex-col items-start gap-1">
-                  <OrderLink line={l} allowLink={isSuperAdmin} />
+                  <OrderLink line={l} />
                   <Badge tone={l.source === "B2B" ? "info" : "neutral"}>{l.source === "B2B" ? "Bulk order" : "Manual order"}</Badge>
                 </div>
               </td>
