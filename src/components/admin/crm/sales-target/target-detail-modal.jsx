@@ -123,13 +123,13 @@ function DetailBody({ initialType, initialScope, summary }) {
   );
 }
 
-const th = "px-3 py-2 text-left text-micro font-semibold tracking-wide text-ink-muted uppercase whitespace-nowrap";
-const td = "px-3 py-2 align-top whitespace-nowrap tabular-nums";
+const th = "px-2 py-2 text-left text-[11px] font-semibold tracking-[0.03em] text-ink-muted uppercase leading-tight";
+const td = "px-2 py-2 align-top tabular-nums";
 
 function Table({ children }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-line">
-      <table className="w-full min-w-[36rem] text-sm">{children}</table>
+    <div className="overflow-hidden rounded-lg border border-line">
+      <table className="w-full table-auto text-xs">{children}</table>
     </div>
   );
 }
@@ -239,12 +239,14 @@ function OrdersView({ data: raw }) {
           {data.lines.map((l) => (
             <tr key={l.key} className={cn(l.lost + l.refunded > 0 && !l.net && "bg-danger-bg/40")}>
               <td className={td}>
-                <OrderLink line={l} />{" "}
-                <Badge tone={l.source === "B2B" ? "info" : "neutral"}>{l.source === "B2B" ? "Bulk order" : "Manual order"}</Badge>
+                <div className="flex flex-col items-start gap-1">
+                  <OrderLink line={l} />
+                  <Badge tone={l.source === "B2B" ? "info" : "neutral"}>{l.source === "B2B" ? "Bulk order" : "Manual order"}</Badge>
+                </div>
               </td>
-              <td className={cn(td, "max-w-56 truncate whitespace-normal")}>{l.product || "—"}{l.qty ? ` × ${l.qty}` : ""}</td>
-              <td className={td}>{dayLabel(l.placedOn)}</td>
-              <td className={cn(td, "max-w-48 whitespace-normal")}>
+              <td className={cn(td, "max-w-44 break-words")}>{l.product || "—"}{l.qty ? ` × ${l.qty}` : ""}</td>
+              <td className={cn(td, "whitespace-nowrap")}>{dayLabel(l.placedOn)}</td>
+              <td className={cn(td, "max-w-36")}>
                 <OrderStatus line={l} />
               </td>
               <td className={cn(td, "text-right")}>{rupees(l.eligible)}</td>
@@ -376,7 +378,8 @@ function buildDailyColumns(onInspectDay, canViewDelivery = false) {
     {
       key: "day",
       label: "Day",
-      width: 130,
+      width: 96,
+      minWidth: 88,
       sortValue: (r) => r.date,
       render: (r) => (
         <span className={cn("font-medium text-ink", r.status === "OPEN" && "text-brand-700")}>
@@ -390,6 +393,8 @@ function buildDailyColumns(onInspectDay, canViewDelivery = false) {
       label: "Target",
       type: "currency",
       align: "right",
+      width: 100,
+      minWidth: 92,
       sortValue: (r) => money2(r.target),
       render: (r) =>
         r.target != null ? (
@@ -407,7 +412,8 @@ function buildDailyColumns(onInspectDay, canViewDelivery = false) {
       label: "Achieved (orders placed)",
       type: "currency",
       align: "right",
-      width: 240,
+      width: 170,
+      minWidth: 130,
       wrap: true,
       render: (r) => {
         const orderCount = (r.sources?.orders ?? 0) + (r.sources?.lostOrders ?? 0);
@@ -437,7 +443,8 @@ function buildDailyColumns(onInspectDay, canViewDelivery = false) {
             label: "Delivery after discount amt",
             type: "currency",
             align: "right",
-            width: 220,
+            width: 170,
+            minWidth: 130,
             wrap: true,
             render: (r) => {
               const orderCount = r.delivered?.orders ?? 0;
@@ -467,14 +474,17 @@ function buildDailyColumns(onInspectDay, canViewDelivery = false) {
       label: "Pending",
       type: "currency",
       align: "right",
+      width: 100,
+      minWidth: 92,
       sortValue: (r) => money2(r.pending),
       render: (r) => (r.pending != null ? <span className={cn("tabular-nums", r.pending > 0 && "text-danger-ink")}>{rupees(r.pending)}</span> : <span className="text-ink-muted">—</span>),
     },
-    { key: "daysLeft", label: "Days left", type: "number", align: "right", width: 100, sortValue: (r) => money2(r.daysLeft), render: (r) => <span className="tabular-nums">{r.daysLeft ?? "—"}</span> },
+    { key: "daysLeft", label: "Days left", type: "number", align: "right", width: 95, minWidth: 88, sortValue: (r) => money2(r.daysLeft), render: (r) => <span className="tabular-nums">{r.daysLeft ?? "—"}</span> },
     {
       key: "statusLabel",
       label: "Status",
-      width: 120,
+      width: 95,
+      minWidth: 88,
       render: (r) => {
         const st = dayStatusOf(r);
         return <Badge tone={st.tone}>{st.label}</Badge>;
@@ -563,12 +573,14 @@ function DayOrdersDialog({ inspect, onClose, summary, month }) {
               {state.lines.map((l) => (
                 <tr key={l.key} className={cn(l.lost + l.refunded > 0 && !l.net && "bg-danger-bg/40")}>
                   <td className={td}>
-                    <OrderLink line={l} />{" "}
-                    <Badge tone={l.source === "B2B" ? "info" : "neutral"}>{l.source === "B2B" ? "Bulk order" : "Manual order"}</Badge>
+                    <div className="flex flex-col items-start gap-1">
+                      <OrderLink line={l} />
+                      <Badge tone={l.source === "B2B" ? "info" : "neutral"}>{l.source === "B2B" ? "Bulk order" : "Manual order"}</Badge>
+                    </div>
                   </td>
-                  <td className={cn(td, "max-w-56 truncate whitespace-normal")}>{l.product || "—"}{l.qty ? ` × ${l.qty}` : ""}</td>
-                  <td className={td}>{dayLabel(l.placedOn)}</td>
-                  <td className={cn(td, "max-w-48 whitespace-normal")}>
+                  <td className={cn(td, "max-w-44 break-words")}>{l.product || "—"}{l.qty ? ` × ${l.qty}` : ""}</td>
+                  <td className={cn(td, "whitespace-nowrap")}>{dayLabel(l.placedOn)}</td>
+                  <td className={cn(td, "max-w-36")}>
                     <OrderStatus line={l} />
                   </td>
                   <td className={cn(td, "text-right")}>{rupees(l.eligible)}</td>
@@ -635,7 +647,28 @@ function DailyView({ data: raw, summary }) {
             tiles={columns.slice(1, -1).map((c) => ({ key: c.key, label: c.label, render: c.render, wide: c.key === "achievedAmount" }))}
           />
           <div className="hidden md:block">
-            <GridTable id="sales-target-daily" rows={dailyRows(data.rows)} rowKey="date" columns={columns} quickView={false} />
+            <Table>
+              <thead className="bg-surface-muted">
+                <tr>
+                  {columns.map((c) => (
+                    <th key={c.key} className={cn(th, c.align === "right" && "text-right")}>
+                      {c.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {dailyRows(data.rows).map((r) => (
+                  <tr key={r.date} className={cn(r.status === "OPEN" && "bg-brand-50/40")}>
+                    {columns.map((c) => (
+                      <td key={c.key} className={cn(td, c.align === "right" && "text-right")}>
+                        {c.render(r)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
           </div>
         </>
       )}
