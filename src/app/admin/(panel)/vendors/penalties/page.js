@@ -18,8 +18,8 @@ const VIOLATIONS = [["late_dispatch", "Late dispatch"], ["unapproved_leave", "Un
 const facts = (p = {}) => [
   { name: "breachDate", label: "Date of the breach", type: "date", required: true, defaultValue: p.breachDate ?? "" },
   { name: "description", label: "What happened", type: "textarea", required: true, defaultValue: p.description ?? "" },
-  { name: "agreementClause", label: "Seller agreement clause", hint: "The clause that allows this penalty", defaultValue: p.agreementClause ?? "" },
-  { name: "amount", label: "Penalty amount (Rs)", type: "number", defaultValue: p.amount ? String(p.amount) : "" },
+  { name: "agreementClause", label: "Seller agreement clause", hint: "Late dispatch: leave empty to use Section 7A", defaultValue: p.agreementClause ?? "" },
+  { name: "amount", label: "Penalty amount (Rs)", type: "number", hint: "Late dispatch: leave empty to use the agreement rate (48 to 60 hours Rs 25, after 60 hours Rs 50)", defaultValue: p.amount ? String(p.amount) : "" },
   { name: "evidence", label: p.evidence?.length ? `Add evidence (${p.evidence.length} already added)` : "Evidence", type: "files", keep: p.evidence, hint: "PDF, JPG or PNG up to 10 MB each" },
 ];
 
@@ -34,7 +34,7 @@ function Detail({ p, canAdd, canApprove }) {
           { label: "Order", value: p.orderId ? <OrderLink id={p.orderId} /> : "—" }, { label: "Agreement", value: [p.agreementClause, p.agreementVersion && `version ${p.agreementVersion}`].filter(Boolean).join(" · ") || "—" },
           { label: "What happened", value: p.description }, { label: "Evidence", value: p.evidence.length ? p.evidence.map((u, i) => <span key={u} className="mr-3"><FileLink href={u}>File {i + 1}</FileLink></span>) : "—" },
           { label: "Created by", value: `${p.createdBy} · ${when(p.createdAt)}` }, { label: "Notice sent", value: p.noticeSentAt ? `${when(p.noticeSentAt)}, appeal until ${when(p.appealUntil)}` : "—" },
-          p.approvedAt && { label: "Approved by", value: `${p.approvedBy} · ${when(p.approvedAt)}` }, p.settlementRef && { label: "Deducted in", value: `${p.settlementRef} · ${p.postedBy}` },
+          p.approvedAt && { label: "Approved by", value: `${p.approvedBy} · ${when(p.approvedAt)}` }, p.payoutCycle && { label: "Payout cycle", value: p.payoutCycle }, p.settlementRef && { label: "Deducted in", value: `${p.settlementRef} · ${p.postedBy}` },
         ]} />
         {p.gaps.length ? <Notice tone="warning" title="Needed before the notice can be sent" className="mt-4"><ul className="list-disc pl-5">{p.gaps.map((g) => <li key={g}>{g}</li>)}</ul></Notice> : null}
         <div className="mt-4 flex flex-wrap gap-2">
@@ -46,8 +46,8 @@ function Detail({ p, canAdd, canApprove }) {
             <Step action="penalty.appeal" params={params} fixed={{ decision: "accepted" }} label="Accept appeal" done="Appeal accepted, penalty dropped" fields={[{ name: "note", label: "Reason", type: "textarea", required: true }]} />
             <Step action="penalty.appeal" params={params} fixed={{ decision: "upheld" }} label="Keep penalty" done="Penalty kept" fields={[{ name: "note", label: "Reason for the seller", type: "textarea", required: true }]} />
           </> : null}
-          {(p.status === "notice_sent" || p.appealDecision === "upheld") && !["approved", "posted", "dismissed"].includes(p.status) && canApprove ? <Step action="penalty.approve" params={params} variant="primary" label="Approve penalty" done="Penalty approved" description="Possible after the appeal time is over or the appeal is decided. Someone other than the person who created the case must approve." /> : null}
-          {p.status === "approved" && canApprove ? <Step action="penalty.post" params={params} variant="primary" label="Record deduction" done="Deduction recorded" description="This records a deduction already made in a settlement. It does not change any payout." fields={[{ name: "settlementRef", label: "Settlement number", required: true }]} /> : null}
+          {(p.status === "notice_sent" || p.appealDecision === "upheld") && !["approved", "posted", "dismissed"].includes(p.status) && canApprove ? <Step action="penalty.approve" params={params} variant="primary" label="Approve penalty" done="Penalty approved" description="It then shows in the Penalty column of this payout cycle in Payout Vendor. Possible after the appeal time is over or the appeal is decided. Someone other than the person who created the case must approve." /> : null}
+          {p.status === "approved" && canApprove ? <Step action="penalty.post" params={params} variant="primary" label="Record deduction" done="Deduction recorded" description="Do this after paying the seller for the cycle with the penalty taken off." fields={[{ name: "settlementRef", label: "Settlement number", required: true }]} /> : null}
           {!["posted", "dismissed"].includes(p.status) && canApprove ? <Step action="penalty.dismiss" params={params} variant="danger-outline" label="Dismiss" title="Dismiss this case" done="Case dismissed" fields={[{ name: "note", label: "Reason", type: "textarea", required: true }]} /> : null}
         </div>
       </Block>
