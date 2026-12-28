@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { BOOKS, BOOKS_PERMISSION } from "@/components/admin/finance/books/books-parts";
 import { AccountLedger } from "@/components/admin/finance/books/account-ledger";
 import { PeriodForm } from "@/components/admin/finance/books/report-parts";
-import { AccountLedgerGrouped, LEDGER_VIEWS, LedgerViewTabs } from "@/components/admin/finance/books/account-ledger-grouped";
+import { AccountLedgerBunch, AccountLedgerGrouped, LEDGER_VIEWS, LedgerViewTabs } from "@/components/admin/finance/books/account-ledger-grouped";
 
 export const metadata = { title: "Account Transactions" };
 
@@ -53,7 +53,7 @@ export default async function AccountTransactionsPage({ searchParams }) {
           <>
             <LedgerViewTabs path={`${BOOKS}/general-ledger`} period={{ accountId: params.accountId, from: params.from ?? "", to: params.to ?? "", q: params.q ?? "" }} view={view} d={d} />
             {d.q && <p className="px-4 pt-2 text-xs text-ink-soft">{d.matched} line{d.matched === 1 ? "" : "s"} match “{d.q}”. Totals are of these lines; the balance column is the account’s running balance.</p>}
-            {view === "lines" ? <AccountLedger d={d} /> : <AccountLedgerGrouped d={d} by={view} path={`${BOOKS}/general-ledger?accountId=${d.account.id}`} />}
+            {view === "lines" ? <AccountLedger d={d} /> : view === "bunch" ? <AccountLedgerBunch d={d} /> : <AccountLedgerGrouped d={d} by={view} path={`${BOOKS}/general-ledger?accountId=${d.account.id}`} />}
           </>
         )}
       </Card>
