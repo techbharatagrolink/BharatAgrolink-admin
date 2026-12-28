@@ -113,7 +113,7 @@ function DetailBody({ initialType, initialScope, summary }) {
       ) : state.error ? (
         <ErrorState title="Details could not be loaded" description={state.error} onRetry={() => setAttempt((n) => n + 1)} className="py-8" />
       ) : type === "orders" ? (
-        <OrdersView data={state.data} />
+        <OrdersView data={state.data} isSuperAdmin={Boolean(summary?.permissions?.canViewDelivery)} />
       ) : type === "daily" ? (
         <DailyView data={state.data} summary={summary} />
       ) : (
@@ -134,8 +134,9 @@ function Table({ children }) {
   );
 }
 
-/** The order id, opening the order (Manage Orders / Bulk Orders) in a new tab. */
-function OrderLink({ line: l }) {
+/** The order id, opening the order (Manage Orders / Bulk Orders) in a new tab for super admins only. */
+function OrderLink({ line: l, allowLink = true }) {
+  if (!allowLink) return <span className="font-medium break-all text-ink">{l.orderId}</span>;
   return (
     <Link
       href={orderHref(l)}
@@ -164,7 +165,7 @@ function MobileTotals({ items }) {
   );
 }
 
-function OrdersView({ data: raw }) {
+function OrdersView({ data: raw, isSuperAdmin = false }) {
   const data = { ...raw, lines: raw?.lines ?? [], totals: raw?.totals ?? { orders: 0, eligible: 0, adjustments: 0, net: 0 } };
   if (!data.lines.length) return <EmptyState title="No orders placed" description={data.scope === "today" ? "No orders placed today yet." : "No orders placed this month yet."} className="py-8" />;
   return (
@@ -179,7 +180,7 @@ function OrdersView({ data: raw }) {
         rowClassName={(l) => (l.lost + l.refunded > 0 && !l.net ? "bg-danger-bg/40" : undefined)}
         lead={(l) => (
           <span className="flex flex-wrap items-center gap-1.5">
-            <OrderLink line={l} />
+            <OrderLink line={l} allowLink={isSuperAdmin} />
             <Badge tone={l.source === "B2B" ? "info" : "neutral"}>{l.source === "B2B" ? "Bulk order" : "Manual order"}</Badge>
           </span>
         )}
@@ -240,7 +241,7 @@ function OrdersView({ data: raw }) {
             <tr key={l.key} className={cn(l.lost + l.refunded > 0 && !l.net && "bg-danger-bg/40")}>
               <td className={td}>
                 <div className="flex flex-col items-start gap-1">
-                  <OrderLink line={l} />
+                  <OrderLink line={l} allowLink={isSuperAdmin} />
                   <Badge tone={l.source === "B2B" ? "info" : "neutral"}>{l.source === "B2B" ? "Bulk order" : "Manual order"}</Badge>
                 </div>
               </td>
@@ -372,8 +373,8 @@ const dailyRows = (rows) =>
 
 const money2 = (v) => (v == null ? -Infinity : Number(v));
 
-/** Daily performance in the admin panel's AG Grid (sort, filter and choose columns from each header). */
-function buildDailyColumns(onInspectDay, canViewDelivery = false) {
+/** Daily performance in the admin panel's fitted table (clean layout; order links restricted to super admins). */
+function buildDailyColumns(onInspectDay, isSuperAdmin = false) {
   return [
     {
       key: "day",
@@ -421,14 +422,14 @@ function buildDailyColumns(onInspectDay, canViewDelivery = false) {
           <span className={cn("tabular-nums", r.target != null && r.achievedAmount >= r.target && r.achievedAmount > 0 && "text-success-ink")}>
             {rupees(r.achievedAmount)}
             <SourceSplit sources={r.sources} />
-            {orderCount > 0 && (
+            {isSuperAdmin && orderCount > 0 && (
               <button
                 type="button"
                 onClick={() => onInspectDay(r, "achieved")}
-                className="mt-1 inline-flex items-center gap-1 text-micro font-medium text-brand-700 hover:underline cursor-pointer"
+                className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-micro font-medium text-brand-700 hover:underline cursor-pointer"
                 title={`View ${r.day} achieved order details`}
               >
-                View {orderCount} order{orderCount === 1 ? "" : "s"} ({r.day})
+                <span>View {orderCount} order{orderCount === 1 ? "" : "s"} ({r.day})</span>
                 <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
               </button>
             )}
@@ -436,39 +437,35 @@ function buildDailyColumns(onInspectDay, canViewDelivery = false) {
         );
       },
     },
-    ...(canViewDelivery
-      ? [
-          {
-            key: "deliveredAmount",
-            label: "Delivery after discount amt",
-            type: "currency",
-            align: "right",
-            width: 170,
-            minWidth: 130,
-            wrap: true,
-            render: (r) => {
-              const orderCount = r.delivered?.orders ?? 0;
-              return (
-                <span className="tabular-nums text-ink-muted" title="Order grand total after discount delivered that day (super admin only). Shown for reference; targets and pending use orders placed.">
-                  {rupees(r.deliveredAmount)}
-                  <SourceSplit sources={r.delivered} />
-                  {orderCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onInspectDay(r, "delivered")}
-                      className="mt-1 inline-flex items-center gap-1 text-micro font-medium text-brand-700 hover:underline cursor-pointer"
-                      title={`View ${r.day} delivery after discount details`}
-                    >
-                      View {orderCount} order{orderCount === 1 ? "" : "s"} ({r.day})
-                      <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
-                    </button>
-                  )}
-                </span>
-              );
-            },
-          },
-        ]
-      : []),
+    {
+      key: "deliveredAmount",
+      label: "Delivery after discount amt",
+      type: "currency",
+      align: "right",
+      width: 170,
+      minWidth: 130,
+      wrap: true,
+      render: (r) => {
+        const orderCount = r.delivered?.orders ?? 0;
+        return (
+          <span className="tabular-nums text-ink-muted" title="Order grand total after discount delivered that day. Shown for reference; targets and pending use orders placed.">
+            {rupees(r.deliveredAmount)}
+            <SourceSplit sources={r.delivered} />
+            {isSuperAdmin && orderCount > 0 && (
+              <button
+                type="button"
+                onClick={() => onInspectDay(r, "delivered")}
+                className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-micro font-medium text-brand-700 hover:underline cursor-pointer"
+                title={`View ${r.day} delivery after discount details`}
+              >
+                <span>View {orderCount} order{orderCount === 1 ? "" : "s"} ({r.day})</span>
+                <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+              </button>
+            )}
+          </span>
+        );
+      },
+    },
     {
       key: "pending",
       label: "Pending",
@@ -604,9 +601,9 @@ function DayOrdersDialog({ inspect, onClose, summary, month }) {
 function DailyView({ data: raw, summary }) {
   const data = { ...raw, rows: raw?.rows ?? [], offDaySales: raw?.offDaySales ?? [] };
   const isCurrent = data.month === summary.month;
-  const canViewDelivery = Boolean(summary?.permissions?.canViewDelivery);
+  const isSuperAdmin = Boolean(summary?.permissions?.canViewDelivery);
   const [inspect, setInspect] = useState(null);
-  const columns = buildDailyColumns((row, kind) => setInspect({ row, kind }), canViewDelivery);
+  const columns = buildDailyColumns((row, kind) => setInspect({ row, kind }), isSuperAdmin);
   return (
     <div className="space-y-3">
       <div className="grid gap-2 rounded-lg border border-line bg-surface-muted p-3 text-sm sm:grid-cols-3">
