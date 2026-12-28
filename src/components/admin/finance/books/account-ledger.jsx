@@ -6,7 +6,7 @@ import { BOOKS, invoiceHref, money, sourceLabel, txnType } from "@/components/ad
 
 /*
  * Account Transactions of one account (the general ledger report): opening balance "As On", every posted line
- * (transaction details = the other side of the entry and every line of it, type, transaction#, debit, credit, line amount
+ * (transaction details = the other side of the entry, type, transaction#, debit, credit, line amount
  * and running balance Dr/Cr), total debits and credits of the period, closing balance. Shown on the general ledger report and on
  * the account's own page. Server component.
  */
@@ -30,46 +30,6 @@ function sideOf(n, nb) {
   if (v === 0) return ["0.00", ""];
   const dr = (v > 0 && nb === "Dr") || (v < 0 && nb === "Cr");
   return dr ? [money(Math.abs(v)), ""] : ["", money(Math.abs(v))];
-}
-
-/** Every line of the entry under the row, like the journal: account, party / order, Dr, Cr; this account's own line in bold. */
-function EntryLines({ l }) {
-  const lines = l.entryLines ?? [];
-  if (!lines.length) return null;
-  const more = (l.entryLineCount ?? lines.length) - lines.length;
-  const td = "border-t border-[#f0f0f4] px-2 py-1 align-top";
-  return (
-    <table className="mt-2 w-full border-collapse rounded border border-[#ebeaf2] bg-[#fafbfd] text-[12px]">
-      <thead>
-        <tr className="text-[10px] uppercase tracking-[0.04em] text-[#6c718a]">
-          <th className="px-2 py-1 text-left font-semibold">Account</th><th className="px-2 py-1 text-left font-semibold">Party / Order</th>
-          <th className="px-2 py-1 text-right font-semibold">Debit</th><th className="px-2 py-1 text-right font-semibold">Credit</th>
-        </tr>
-      </thead>
-      <tbody>
-        {lines.map((e, k) => (
-          <tr key={k} className={e.thisAccount ? "font-semibold text-[#21263c]" : "text-[#3b4057]"}>
-            <td className={td}>
-              <span className="text-[#6c718a]">{e.accountCode}</span> {e.accountName}
-              {e.description && e.description !== l.description && <div className="font-normal text-[11px] text-ink-muted">{e.description}</div>}
-            </td>
-            <td className={cn(td, "break-all")}>
-              {e.partyName && <div>{e.partyName}</div>}
-              {e.refType === "order" && e.refId ? <div className="font-normal text-[11px] text-ink-muted">{e.refId}</div>
-                : e.refId ? <div className="font-normal text-[11px] text-ink-muted">{e.refType}: {e.refId}</div> : null}
-            </td>
-            <td className={cn(td, "text-right tabular-nums whitespace-nowrap")}>{e.debit ? money(e.debit) : ""}</td>
-            <td className={cn(td, "text-right tabular-nums whitespace-nowrap")}>{e.credit ? money(e.credit) : ""}</td>
-          </tr>
-        ))}
-        {more > 0 && (
-          <tr><td colSpan={4} className={cn(td, "text-[11px]")}>
-            <Link href={`${BOOKS}/journals/${l.journalId}`} className={cn(blue, "hover:underline")}>+{more} more line{more > 1 ? "s" : ""}: open {l.journalNo}</Link>
-          </td></tr>
-        )}
-      </tbody>
-    </table>
-  );
 }
 
 /** d = the general-ledger API result (account, from, to, opening, items, totalDebit, totalCredit, closing). */
@@ -117,10 +77,9 @@ export function AccountLedger({ d, showAccountColumn: wantAccountColumn = true }
                 <tr key={`${l.journalId}-${i}`} className="hover:bg-[#f7f9fc]">
                   <td className={cn(ztd, "whitespace-nowrap")}>{formatDate(l.date)}</td>
                   {showAccountColumn && <td className={ztd}>{l.accountName ?? d.account.name}</td>}
-                  <td className={cn(ztd, "min-w-[420px] text-[13px]")}>
+                  <td className={cn(ztd, "max-w-md text-[13px]")}>
                     {l.against.length > 0 && <div>{l.against.slice(0, 2).join(", ")}{l.against.length > 2 ? ` +${l.against.length - 2}` : ""}</div>}
                     <div className="text-[12px] text-ink-soft">{l.description || l.narration}</div>
-                    <EntryLines l={l} />
                     {l.hasDocuments && (
                       <a href={invoiceHref({ journal: l.journalId })} target="_blank" rel="noopener noreferrer" title="View document" className={cn(blue, "mt-1 inline-flex")}><FileText className="size-3.5" /></a>
                     )}
