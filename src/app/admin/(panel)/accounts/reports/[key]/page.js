@@ -45,13 +45,17 @@ function Cell({ c, r, first }) {
   if (c.money && !r._kind) text = v === undefined || v === null || v === "" ? "" : fmt(v);
   else if (c.money && r._kind === "sub") text = v === undefined ? "" : fmt(v);
   else if (c.date && v && /^\d{4}-\d{2}-\d{2}$/.test(v)) text = formatDate(v);
-  const linkHere = r._href && (r._hrefKey ? r._hrefKey === c.key : first);
+  const own = r._links?.[c.key];
+  const href = own || (r._href && (r._hrefKey ? r._hrefKey === c.key : first) ? r._href : null);
+  const isDoc = Boolean(href && href.includes("/accounts/invoice?"));
   const negative = c.money && Number(v) < 0;
   return (
     <td className={cn("px-3 py-2 align-top", c.align === "right" && "text-right tabular-nums", negative && "text-[#d6475d]",
       r._kind === "group" && "pt-4 font-semibold text-ink", r._kind === "sub" && "font-medium text-ink-soft")}
       colSpan={r._kind === "group" && first ? 99 : undefined}>
-      {linkHere ? <Link href={r._href} className="text-[#408dfb] hover:underline">{text}</Link> : text}
+      {href && text !== "" ? (isDoc
+        ? <a href={href} target="_blank" rel="noreferrer" className="text-[#408dfb] hover:underline" title="Open the proof">{text}</a>
+        : <Link href={href} className="text-[#408dfb] hover:underline" title="Open the entries">{text}</Link>) : text}
     </td>
   );
 }
