@@ -58,7 +58,7 @@ function toUser(data, token) {
 // The API's database is remote and now and then drops a connection, so a single /me call can fail
 // with a 5xx (or no response at all) even though the session is fine. Those are retried briefly;
 // 401/403 (bad or expired session) are never retried and still send the admin to the login page.
-const PROFILE_RETRY_DELAYS_MS = [300, 900, 2000];
+const PROFILE_RETRY_DELAYS_MS = [400, 1000, 1800, 2500];
 const isTransient = (error) => !(error instanceof ApiError) || error.status >= 500;
 
 async function profileFor(token) {

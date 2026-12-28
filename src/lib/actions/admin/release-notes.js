@@ -6,10 +6,14 @@ import {
   addFeatureDocItems,
   bulkReleaseNotes,
   createFeatureDoc,
+  generateDevPrompt,
+  getDevContext,
   markReleaseNotesSeen,
   regenerateReleaseDoc,
   releaseNotesUnseen,
   syncReleaseNotes,
+  triggerDevAnalysis,
+  updateDevFeature,
   updateReleaseDoc,
   updateReleaseNote,
 } from "@/lib/services/admin/release-notes";
@@ -123,5 +127,50 @@ export async function regenerateReleaseDocAction(id) {
     return { ok: true, doc };
   } catch (error) {
     return failed(error, "Could not write the document again.");
+  }
+}
+
+export async function getDevContextAction(platform = "website") {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  try {
+    return { ok: true, context: await getDevContext(user, platform) };
+  } catch (error) {
+    return failed(error, "Could not load development context.");
+  }
+}
+
+export async function triggerDevAnalysisAction(body = {}) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  try {
+    const result = await triggerDevAnalysis(user, body);
+    revalidatePath("/admin/updates");
+    return { ok: true, result };
+  } catch (error) {
+    return failed(error, "Could not run development context analysis.");
+  }
+}
+
+export async function generateDevPromptAction(body) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  try {
+    const result = await generateDevPrompt(user, body);
+    return { ok: true, result };
+  } catch (error) {
+    return failed(error, "Could not generate context-aware prompt.");
+  }
+}
+
+export async function updateDevFeatureAction(id, values) {
+  const user = await getCurrentAdmin();
+  if (!user) return expired;
+  try {
+    const feature = await updateDevFeature(user, id, values);
+    revalidatePath("/admin/updates");
+    return { ok: true, feature };
+  } catch (error) {
+    return failed(error, "Could not update feature status.");
   }
 }
