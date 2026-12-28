@@ -15,13 +15,10 @@ const PATH = "/admin/vendors/penalties";
 const STATUSES = ["draft", "notice_sent", "appealed", "approved", "posted", "dismissed"];
 const VIOLATIONS = [["late_dispatch", "Late dispatch"], ["unapproved_leave", "Unapproved leave"], ["alternate_plan_not_followed", "Approved alternate plan not followed"], ["other", "Other"]].map(([value, label]) => ({ value, label }));
 
-const facts = (p = {}, late = p.violation === "late_dispatch") => [
+const SLA = "The amount comes from the dispatch SLA (seller agreement, Section 7A): Rs 25 for 48 to 60 hours after the order, Rs 50 after 60 hours. One penalty per order.";
+const facts = (p = {}) => [
   { name: "breachDate", label: "Date of the breach", type: "date", required: true, defaultValue: p.breachDate ?? "" },
   { name: "description", label: "What happened", type: "textarea", required: true, defaultValue: p.description ?? "" },
-  { name: "agreementClause", label: "Seller agreement clause", hint: late ? "Leave empty to use Section 7A" : "Needed before the notice can be sent", defaultValue: p.agreementClause ?? "" },
-  late
-    ? { name: "amount", label: "Penalty amount (Rs)", type: "number", hint: "Leave empty to use the agreement rate (48 to 60 hours Rs 25, after 60 hours Rs 50)", defaultValue: p.amount ? String(p.amount) : "" }
-    : { name: "amount", label: "Custom penalty amount (Rs)", type: "number", required: true, hint: "Type the amount for this case", defaultValue: p.amount ? String(p.amount) : "" },
   { name: "evidence", label: p.evidence?.length ? `Add evidence (${p.evidence.length} already added)` : "Evidence", type: "files", keep: p.evidence, hint: "PDF, JPG or PNG up to 10 MB each" },
 ];
 
@@ -31,7 +28,7 @@ function Detail({ p, canAdd, canApprove }) {
     <>
       <Block title="Case">
         <DescriptionList items={[
-          { label: "Status", value: <Status value={p.status} /> }, { label: "Amount", value: money(p.amount) },
+          { label: "Status", value: <Status value={p.status} /> }, { label: "Amount (SLA rate)", value: p.lateHours == null ? money(p.amount) : `${money(p.amount)} · ${p.lateHours} hours after the order` },
           { label: "Violation", value: p.violationLabel }, { label: "Date of the breach", value: p.breachDate },
           { label: "Order", value: p.orderId ? <OrderLink id={p.orderId} /> : "—" }, { label: "Agreement", value: [p.agreementClause, p.agreementVersion && `version ${p.agreementVersion}`].filter(Boolean).join(" · ") || "—" },
           { label: "What happened", value: p.description }, { label: "Evidence", value: p.evidence.length ? p.evidence.map((u, i) => <span key={u} className="mr-3"><FileLink href={u}>File {i + 1}</FileLink></span>) : "—" },
@@ -41,7 +38,7 @@ function Detail({ p, canAdd, canApprove }) {
         {p.gaps.length ? <Notice tone="warning" title="Needed before the notice can be sent" className="mt-4"><ul className="list-disc pl-5">{p.gaps.map((g) => <li key={g}>{g}</li>)}</ul></Notice> : null}
         <div className="mt-4 flex flex-wrap gap-2">
           {p.status === "draft" && canAdd ? <>
-            <Step action="penalty.edit" params={params} label="Edit" title="Edit penalty case" done="Case saved" fields={facts(p)} />
+            <Step action="penalty.edit" params={params} label="Edit" title="Edit penalty case" description={SLA} done="Case saved" fields={facts(p)} />
             <Step action="penalty.notice" params={params} variant="primary" label="Send notice" done="Notice sent to the seller" disabled={p.gaps.length > 0} description={`The seller sees a proposed penalty of ${money(p.amount)} and can appeal.`} />
           </> : null}
           {p.status === "appealed" && !p.appealDecision && canApprove ? <>
@@ -66,14 +63,14 @@ export default async function SellerPenaltiesPage({ searchParams }) {
   const page = pageNo(sp.page);
   const id = recordId(sp.penalty);
   const exceptionId = recordId(sp.exception);
-  const { user, denied, header } = await dispatchPage({ permission: "dispatch.penalties", title: "Seller Penalties", description: "Only for delays the seller caused, with evidence and an agreement clause. The seller gets a notice and can appeal before anything is approved." });
+  const { user, denied, header } = await dispatchPage({ permission: "dispatch.penalties", title: "Seller Penalties", description: "Only for delays the seller caused, with evidence, at the SLA rate. The seller gets a notice and can appeal before anything is approved." });
   if (denied) return denied;
   const canAdd = can(user, "dispatch.penalties", "add");
   const [list, detail] = await Promise.all([loadDispatch(user, "penalties", { status, ...f, page }), id ? loadDispatch(user, `penalties/${id}`) : null]);
   const params = { status, ...f, page: page > 1 ? page : "" };
   const create = exceptionId
-    ? { fixed: { exceptionId: Number(exceptionId), violation: "late_dispatch" }, label: `New case for delay #${exceptionId}`, fields: facts({}, true) }
-    : { label: "New penalty case", fields: [{ name: "violation", label: "Violation", type: "select", required: true, options: VIOLATIONS.filter((v) => v.value !== "late_dispatch"), hint: "For a late dispatch, start from the delay case in Dispatch Control" }, { name: "sellerId", label: "Seller ID", required: true }, { name: "orderId", label: "Order number" }, ...facts()] };
+    ? { fixed: { exceptionId: Number(exceptionId), violation: "late_dispatch" }, label: `New case for delay #${exceptionId}`, description: SLA, fields: facts() }
+    : { label: "New penalty case", description: SLA, fields: [{ name: "violation", label: "Violation", type: "select", required: true, options: VIOLATIONS.filter((v) => v.value !== "late_dispatch"), hint: "For a late dispatch, start from the delay case in Dispatch Control" }, { name: "sellerId", label: "Seller ID", required: true }, { name: "orderId", label: "Order number", required: true, hint: "The order that was dispatched late" }, ...facts()] };
   return (
     <>
       {header(<>{canExport(user) ? <a href={link("/admin/dispatch-control/export", { kind: "penalties", status, ...f })} className="inline-flex h-9 items-center rounded-md border border-line-strong bg-surface px-3.5 text-button font-medium text-ink hover:bg-surface-muted">Export</a> : null}{canAdd ? <Step action="penalty.create" size="md" variant="primary" confirmLabel="Save draft" done="Draft saved" {...create} /> : null}</>)}
