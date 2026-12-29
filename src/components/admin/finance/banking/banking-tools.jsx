@@ -88,8 +88,8 @@ export function TransferForm({ accounts, fromCode, today }) {
         router.push(`/admin/accounts/banking/${f.fromCode}`);
       });
     }}>
-      <label className="text-sm text-ink">From Account*<Select required value={f.fromCode} onChange={set("fromCode")} options={opts} className="mt-1" /></label>
-      <label className="text-sm text-ink">To Account*<Select required value={f.toCode} onChange={set("toCode")} options={[{ value: "", label: "Select an account" }, ...opts.filter((o) => o.value !== f.fromCode)]} className="mt-1" /></label>
+      <label className="text-sm text-ink">From Account*<Select required value={f.fromCode} onChange={set("fromCode")} options={opts} searchable className="mt-1" /></label>
+      <label className="text-sm text-ink">To Account*<Select required value={f.toCode} onChange={set("toCode")} options={[{ value: "", label: "Select an account" }, ...opts.filter((o) => o.value !== f.fromCode)]} searchable className="mt-1" /></label>
       <div className="grid grid-cols-2 gap-4">
         <label className="text-sm text-ink">Date*<Input type="date" required value={f.date} onChange={set("date")} className="mt-1" /></label>
         <label className="text-sm text-ink">Amount (₹)*<Input type="number" step="0.01" min="0.01" required value={f.amount} onChange={set("amount")} className="mt-1" /></label>

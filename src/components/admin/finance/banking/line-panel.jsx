@@ -279,7 +279,7 @@ function CategorizeTab({ line, kinds, accounts, purchaseMeta, vendors, customers
           // Zoho: From Account and To Account; this bank account is filled in on its side and the other is picked.
           const here = accounts.find((a) => a.code === line.accountCode);
           const fixed = <Input value={here ? here.name : line.accountName ?? line.accountCode} readOnly className="bg-[#f7f7fa]" />;
-          const pick = <Select value={v.accountCode} onChange={set("accountCode")} options={accountOpts(moneyAccounts)} placeholder="Select an account" required searchable />;
+          const pick = <Select value={v.accountCode} onChange={set("accountCode")} options={accountOpts([...moneyAccounts, ...otherAccounts.filter((a) => !moneyAccounts.includes(a))])} placeholder="Select an account" required searchable />;
           return (
             <>
               <Row label="From Account" required>{side === "out" ? fixed : pick}</Row>
