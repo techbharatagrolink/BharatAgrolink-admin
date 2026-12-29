@@ -5,7 +5,7 @@ import { DescriptionList, LinkTabs, Notice } from "@/components/ui/page";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { QueryDrawer } from "@/components/admin/dispatch/query-drawer";
 import { Step } from "@/components/admin/dispatch/step";
-import { Block, day, dispatchPage, FileLink, History, link, LoadError, money, one, OrderLink, Pager, pageNo, pick, recordId, SearchForm, Status, statusText, when } from "@/components/admin/dispatch/ui";
+import { blank, Block, day, dispatchPage, FileLink, History, link, LoadError, money, one, OrderLink, Pager, pageNo, pick, recordId, SearchForm, Status, statusText, when } from "@/components/admin/dispatch/ui";
 import { can, canExport } from "@/lib/auth/permissions";
 import { loadDispatch } from "@/lib/services/admin/dispatch";
 
@@ -80,7 +80,7 @@ export default async function SellerPenaltiesPage({ searchParams }) {
       </SearchForm>
       {list.error ? <LoadError error={list.error} what="the penalty cases" /> : (
         <Card>
-          <MiniTable empty="No penalty cases here." columns={[
+          <MiniTable empty={blank({ filtered: f.q || f.from || f.to, clearHref: link(PATH, { status }), title: status ? `No penalties with the status "${statusText(status)}"` : "No penalty cases yet", description: "The system never charges a seller by itself. Start from the delay case of the late order; the amount comes from the SLA.", href: "/admin/dispatch-control?tab=exceptions", linkLabel: "See delay cases" })} columns={[
             { key: "seller", label: "Seller", render: (p) => <Link className="font-medium text-brand-700 hover:underline" scroll={false} href={link(PATH, { ...params, penalty: p.id })}>{p.sellerName || p.sellerId}</Link> },
             { key: "status", label: "Status", render: (p) => <Status value={p.status} /> },
             { key: "violation", label: "Violation", render: (p) => p.violationLabel },

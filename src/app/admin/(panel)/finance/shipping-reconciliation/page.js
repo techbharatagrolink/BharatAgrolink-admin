@@ -5,7 +5,7 @@ import { LinkTabs, StatCard, StatGrid } from "@/components/ui/page";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { CaseDetail } from "@/components/admin/dispatch/case-detail";
 import { QueryDrawer } from "@/components/admin/dispatch/query-drawer";
-import { day, dispatchPage, link, LoadError, money, one, Pager, pageNo, pick, recordId, SearchForm, Status } from "@/components/admin/dispatch/ui";
+import { blank, day, dispatchPage, link, LoadError, money, one, Pager, pageNo, pick, recordId, SearchForm, Status } from "@/components/admin/dispatch/ui";
 import { can, canExport } from "@/lib/auth/permissions";
 import { loadDispatch } from "@/lib/services/admin/dispatch";
 
@@ -41,7 +41,7 @@ export default async function ShippingReconciliationPage({ searchParams }) {
       </SearchForm>
       {list.error ? <LoadError error={list.error} what="the shipping reconciliation" /> : (
         <Card>
-          <MiniTable empty="No cases here." columns={[
+          <MiniTable empty={blank({ filtered: f.q || f.from || f.to, clearHref: link(PATH, { view }), title: view === "all" ? "No self-shipped parcels yet" : `Nothing under "${VIEWS[view]}"`, description: "Every self-shipping case appears here by itself, with the courier refund and the payment to the seller.", href: can(user, "dispatch.selfShip", "view") ? "/admin/self-shipping" : "", linkLabel: "Open Self-Shipping" })} columns={[
             { key: "order", label: "Order", render: (c) => <Link className="font-medium text-brand-700 hover:underline" scroll={false} href={link(PATH, { view, ...f, page: page > 1 ? page : "", case: c.id })}>{c.orderId}</Link> },
             { key: "seller", label: "Seller", render: (c) => c.sellerName },
             { key: "status", label: "Case", render: (c) => <Status value={c.status} /> },

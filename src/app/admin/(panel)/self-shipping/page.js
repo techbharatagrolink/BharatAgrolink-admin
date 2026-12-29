@@ -4,7 +4,7 @@ import { LinkTabs } from "@/components/ui/page";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { CaseDetail } from "@/components/admin/dispatch/case-detail";
 import { QueryDrawer } from "@/components/admin/dispatch/query-drawer";
-import { dispatchPage, link, LoadError, money, one, Pager, pageNo, pick, recordId, SearchForm, Status, when } from "@/components/admin/dispatch/ui";
+import { blank, dispatchPage, link, LoadError, money, one, Pager, pageNo, pick, recordId, SearchForm, Status, when } from "@/components/admin/dispatch/ui";
 import { can } from "@/lib/auth/permissions";
 import { loadDispatch } from "@/lib/services/admin/dispatch";
 
@@ -30,7 +30,7 @@ export default async function SelfShippingPage({ searchParams }) {
       <SearchForm action={PATH} hidden={{ status }} q={q} placeholder="Order, AWB or seller" clearHref={link(PATH, { status })} />
       {list.error ? <LoadError error={list.error} what="the self-shipping cases" /> : (
         <Card>
-          <MiniTable empty="No cases here." columns={[
+          <MiniTable empty={blank({ filtered: q, clearHref: link(PATH, { status }), title: status === "open" ? "No open self-shipping cases" : "No cases with this status", description: "To start one, open the parcel with the failed pickup in Dispatch Control and click \"Request self-shipping\".", href: "/admin/dispatch-control?tab=pickup_missed", linkLabel: "See failed pickups" })} columns={[
             { key: "order", label: "Order", render: (c) => <Link className="font-medium text-brand-700 hover:underline" scroll={false} href={link(PATH, { ...params, case: c.id })}>{c.orderId}</Link> },
             { key: "status", label: "Status", render: (c) => <Status value={c.status} /> },
             { key: "seller", label: "Seller", render: (c) => c.sellerName },

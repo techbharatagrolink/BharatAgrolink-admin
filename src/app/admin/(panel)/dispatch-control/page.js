@@ -7,7 +7,7 @@ import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { QueryDrawer } from "@/components/admin/dispatch/query-drawer";
 import { SettingsButton } from "@/components/admin/dispatch/settings-dialog";
 import { Step } from "@/components/admin/dispatch/step";
-import { Block, dispatchPage, FileLink, History, link, LoadError, one, OrderLink, Pager, pageNo, pick, recordId, SearchForm, Status, when } from "@/components/admin/dispatch/ui";
+import { blank, Block, dispatchPage, FileLink, History, link, LoadError, one, OrderLink, Pager, pageNo, pick, recordId, SearchForm, Status, when } from "@/components/admin/dispatch/ui";
 import { can, canExport } from "@/lib/auth/permissions";
 import { loadDispatch } from "@/lib/services/admin/dispatch";
 
@@ -148,7 +148,7 @@ export default async function DispatchControlPage({ searchParams }) {
       ) : (
         <Card>
           {cases ? (
-            <MiniTable empty="No delay cases here." columns={[
+            <MiniTable empty={blank({ filtered: q || f.level || f.unowned, clearHref: link(PATH, { tab }), title: f.status === "resolved" ? "No closed delay cases yet" : "No delay cases", description: "A case opens by itself when an order misses its review, manifest or pickup deadline. Checked every 10 minutes.", href: link(PATH, { tab: "all" }), linkLabel: "See all parcels" })} columns={[
               { key: "order", label: "Order", render: (e) => <Link className="font-medium text-brand-700 hover:underline" scroll={false} href={link(PATH, { ...params, exception: e.id })}>{e.orderId}</Link> },
               { key: "type", label: "Delay", render: (e) => e.typeLabel },
               { key: "status", label: "Status", render: (e) => <Status value={e.status} /> },
@@ -159,7 +159,7 @@ export default async function DispatchControlPage({ searchParams }) {
               { key: "since", label: "Found", render: (e) => when(e.detectedAt) },
             ]} rows={list.data.rows} />
           ) : (
-            <MiniTable empty="No parcels here." columns={[
+            <MiniTable empty={blank({ filtered: q, clearHref: link(PATH, { tab }), ...(tab === "all" ? { title: "No parcels waiting for dispatch", description: "Orders of the last 45 days that are not yet with a courier show here by themselves.", href: "/admin/orders", linkLabel: "Open Manage Orders" } : { title: `No parcels under "${TABS[tab]}"`, description: "Parcels move here by themselves when they reach this step.", href: link(PATH, { tab: "all" }), linkLabel: "See all parcels" }) })} columns={[
               { key: "order", label: "Order", render: (r) => <Link className="font-medium text-brand-700 hover:underline" scroll={false} href={link(PATH, { ...params, parcel: r.key })}>{r.orderId}</Link> },
               { key: "seller", label: "Seller", render: (r) => r.sellerName },
               { key: "stage", label: "Waiting for", render: (r) => STAGE[r.current] ?? "—" },

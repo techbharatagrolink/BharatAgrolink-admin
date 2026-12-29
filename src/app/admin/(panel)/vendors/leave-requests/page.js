@@ -5,7 +5,7 @@ import { DescriptionList, LinkTabs, Notice } from "@/components/ui/page";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
 import { QueryDrawer } from "@/components/admin/dispatch/query-drawer";
 import { Step } from "@/components/admin/dispatch/step";
-import { Block, dispatchPage, FileLink, History, istToday, link, LoadError, one, OrderLink, Pager, pageNo, pick, recordId, SearchForm, Status, when } from "@/components/admin/dispatch/ui";
+import { blank, Block, dispatchPage, FileLink, History, istToday, link, LoadError, one, OrderLink, Pager, pageNo, pick, recordId, SearchForm, Status, when } from "@/components/admin/dispatch/ui";
 import { can } from "@/lib/auth/permissions";
 import { loadDispatch } from "@/lib/services/admin/dispatch";
 
@@ -173,7 +173,7 @@ export default async function LeaveRequestsPage({ searchParams }) {
           ) : (
             <Card>
               <MiniTable
-                empty="No leave requests here."
+                empty={blank({ filtered: q, clearHref: link(PATH, { tab }), title: `No leave requests under "${TABS[tab][0]}"`, description: "Sellers send requests from Leave & Dispatch in their panel. You can also add one with \"Request for a seller\"." })}
                 columns={[
                   { key: "seller", label: "Seller", render: (r) => <Link href={link(PATH, { ...params, leave: r.id })} scroll={false} className="font-medium text-brand-700 hover:underline">{r.sellerName || r.sellerId}</Link> },
                   { key: "status", label: "Status", render: (r) => <Status value={r.phase} /> },

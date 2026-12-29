@@ -3,7 +3,7 @@ import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { StatCard, StatGrid } from "@/components/ui/page";
 import { FilterForm } from "@/components/data-table/filter-form";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
-import { day, dispatchPage, istToday, link, LoadError, money } from "@/components/admin/dispatch/ui";
+import { blank, day, dispatchPage, istToday, link, LoadError, money } from "@/components/admin/dispatch/ui";
 import { canExport } from "@/lib/auth/permissions";
 import { loadDispatch } from "@/lib/services/admin/dispatch";
 
@@ -21,6 +21,7 @@ export default async function AccountabilityPage({ searchParams }) {
   const { data, error } = await loadDispatch(user, "accountability", { from, to });
   const name = (s) => (canExport(user) ? s : undefined);
   const s = data?.summary;
+  const noParcels = blank({ title: "No parcels in these dates", description: "Only orders placed in the chosen dates count. Choose a longer range of up to 3 months." });
   return (
     <>
       {header(canExport(user) ? <a href={link("/admin/dispatch-control/export", { kind: "audit", from, to })} className="inline-flex h-9 items-center rounded-md border border-line-strong bg-surface px-3.5 text-button font-medium text-ink hover:bg-surface-muted">Export audit log</a> : null)}
@@ -40,14 +41,14 @@ export default async function AccountabilityPage({ searchParams }) {
           </StatGrid>
           <Card>
             <CardHeader title="Operations staff" />
-            <MiniTable exportName={name("staff-accountability")} empty="No parcels in these dates." columns={[
+            <MiniTable exportName={name("staff-accountability")} empty={noParcels} columns={[
               { key: "name", label: "Name" }, { key: "parcels", label: "Parcels", align: "right" }, { key: "reviewOnTime", label: "Reviewed on time", align: "right", render: (r) => pct(r.reviewOnTime) }, { key: "manifestOnTime", label: "Manifest on time", align: "right", render: (r) => pct(r.manifestOnTime) },
               { key: "staffDelays", label: "Own delays", align: "right" }, { key: "openCases", label: "Open cases", align: "right" }, { key: "casesWithoutAction", label: "Cases without action", align: "right" },
             ]} rows={data.staff.map((r) => ({ ...r, id: r.name }))} />
           </Card>
           <Card>
             <CardHeader title="Sellers" />
-            <MiniTable exportName={name("seller-accountability")} empty="No parcels in these dates." columns={[
+            <MiniTable exportName={name("seller-accountability")} empty={noParcels} columns={[
               { key: "sellerName", label: "Seller", render: (r) => r.sellerName || r.sellerId }, { key: "parcels", label: "Parcels", align: "right" }, { key: "pickupOnTime", label: "Pickup on time", align: "right", render: (r) => pct(r.pickupOnTime) },
               { key: "sellerDelays", label: "Seller's delays", align: "right" }, { key: "otherDelays", label: "Courier / internal delays", align: "right" }, { key: "unconfirmed", label: "Not confirmed", align: "right" }, { key: "leaves", label: "Leaves", align: "right" },
               { key: "penalties", label: "Penalties", align: "right" }, { key: "penaltyAmount", label: "Penalty amount", align: "right", render: (r) => money(r.penaltyAmount) }, { key: "appeals", label: "Appeals", align: "right" },

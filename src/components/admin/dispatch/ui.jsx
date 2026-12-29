@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader, Timeline } from "@/components/ui/page";
-import { ApiUnavailable, PermissionDenied } from "@/components/ui/states";
+import { ApiUnavailable, EmptyState, PermissionDenied } from "@/components/ui/states";
 import { FilterForm } from "@/components/data-table/filter-form";
 import { checkPermission } from "@/lib/auth/session";
 import { formatDateTime, formatINR } from "@/lib/format";
@@ -31,6 +31,15 @@ export async function dispatchPage({ permission, title, description }) {
 
 export function LoadError({ error, what }) {
   return <ApiUnavailable error={error} what={what} />;
+}
+
+/**
+ * What an empty list says: how the page fills, and where to go next. When a search or filter is on, that is the reason
+ * instead, with a link that clears it.
+ */
+export function blank({ title, description, href, linkLabel, filtered, clearHref }) {
+  if (filtered) return <EmptyState title="Nothing matches your search" description="Try other words or dates." action={<ButtonLink size="sm" href={clearHref}>Clear the search</ButtonLink>} />;
+  return <EmptyState title={title} description={description} action={href ? <ButtonLink size="sm" href={href}>{linkLabel}</ButtonLink> : null} />;
 }
 
 const LABELS = {
