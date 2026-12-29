@@ -14,7 +14,7 @@ export const metadata = { title: "Transaction Details" };
  * Transaction Details (ledger rows' document icon), laid out like Delhivery One's transaction page and about the
  * money itself, not the journal: the transaction's own id (payment id, AWB, UTR...), the amount with Money in /
  * Money out, what it was made of in plain words, the order and delivery, and every transaction of the same order
- * as a timeline. "Export to Excel" downloads the full Transaction Report.
+ * as a timeline. "Export Report (Excel)" downloads the full Transaction Report; the timeline runs oldest first.
  */
 
 const TONE = {
@@ -59,7 +59,7 @@ export default async function TransactionPage({ params }) {
   const j = d.journal;
   const v = j.view;
   const o = d.order;
-  const timeline = [{ ...j, current: true }, ...d.related].sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.id - a.id);
+  const timeline = [{ ...j, current: true }, ...d.related].sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.id - b.id);
   const partsTotal = Math.round(v.parts.reduce((s, p) => s + p.amount, 0) * 100) / 100;
 
   return (
@@ -84,7 +84,7 @@ export default async function TransactionPage({ params }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href={`${BOOKS}/transactions/${j.id}/excel`} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#e5e7eb] bg-white px-4 text-[13px] font-medium text-ink hover:bg-[#f2f3f7]"><Download className="size-4" />Export to Excel</a>
+          <a href={`${BOOKS}/transactions/${j.id}/excel`} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#e5e7eb] bg-white px-4 text-[13px] font-medium text-ink hover:bg-[#f2f3f7]"><Download className="size-4" />Export Report (Excel)</a>
           {d.originals.map((f) => (
             <a key={f.key} href={invoiceHref({ docKey: f.key })} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#e5e7eb] bg-white px-4 text-[13px] font-medium text-ink hover:bg-[#f2f3f7]"><FileText className="size-4" />Original invoice</a>
           ))}
