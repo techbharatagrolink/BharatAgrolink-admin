@@ -60,6 +60,10 @@ export default async function TransactionPage({ params }) {
   const v = j.view;
   const o = d.order;
   const timeline = [{ ...j, current: true }, ...d.related].sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.id - b.id);
+  const sumOf = (f) => Math.round(timeline.filter(f).reduce((s, t) => s + t.view.amount, 0) * 100) / 100;
+  const received = sumOf((t) => t.view.direction === "in" && ["order_payment", "order_courier"].includes(t.source));
+  const discount = sumOf((t) => t.source === "order_payment_discount");
+  const splitOut = sumOf((t) => t.view.direction === "out" && ["order_delivery", "order_refund", "order_advance_kept", "order_cancel"].includes(t.source));
   const partsTotal = Math.round(v.parts.reduce((s, p) => s + p.amount, 0) * 100) / 100;
 
   return (
@@ -156,6 +160,13 @@ export default async function TransactionPage({ params }) {
               <span className="font-medium text-ink">Order ID</span>
               <OrderLink id={o.orderId} />
             </div>
+          )}
+          {o && (
+            <dl className="mb-4 space-y-1.5 rounded-lg bg-[#f7f8fa] p-3 text-[13px]">
+              <div className="flex justify-between"><dt className="text-[#4b5563]">Received from customer</dt><dd className="tabular-nums text-[#1f9d55]">+ ₹ {money(received)}</dd></div>
+              <div className="flex justify-between"><dt className="text-[#4b5563]">Payment discount (Bharat Agrolink)</dt><dd className="tabular-nums text-[#b45309]">{discount ? `₹ ${money(discount)}` : "—"}</dd></div>
+              <div className="flex justify-between"><dt className="text-[#4b5563]">Delivered / refunded / kept</dt><dd className="tabular-nums text-[#d6455d]">- ₹ {money(splitOut)}</dd></div>
+            </dl>
           )}
           {timeline.map((t, i) => (
             <div key={t.id}>

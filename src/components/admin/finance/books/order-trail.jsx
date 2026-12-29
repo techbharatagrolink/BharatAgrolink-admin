@@ -9,6 +9,13 @@ export function hasOrderTrail(j) {
   return (j.lines ?? []).some((l) => l.accountCode === "2202" && l.refType === "order" && l.refId);
 }
 
+/* one row per account (an order with several items has the same accounts once per item) */
+const byAccount = (lines) => {
+  const m = new Map();
+  for (const l of lines) if (l.amount > 0) { const x = m.get(l.code) ?? { code: l.code, name: l.name, amount: 0 }; x.amount = Math.round((x.amount + l.amount) * 100) / 100; m.set(l.code, x); }
+  return [...m.values()];
+};
+
 const EntryLink = ({ e }) => <Link href={`${BOOKS}/journals/${e.id}`} className="text-[#408dfb] hover:underline">{e.journalNo}</Link>;
 
 function Status({ t }) {
@@ -99,7 +106,7 @@ function OneOrder({ o, focusId }) {
                 <td className="px-2 py-2"><EntryLink e={e} /></td>
                 <td className="px-2 py-2 text-ink-soft">{sourceLabel(e.source)}</td>
                 <td className="px-2 py-2 text-[13px] text-ink-soft">
-                  {e.dir === "out" ? e.lines.filter((l) => l.amount > 0).map((l) => <div key={l.code}>{l.name}: {money(l.amount)}</div>) : "—"}
+                  {e.dir === "out" ? byAccount(e.lines).map((l) => <div key={l.code}>{l.name}: {money(l.amount)}</div>) : "—"}
                 </td>
                 <td className="px-2 py-2 text-right tabular-nums">{e.dir === "in" ? money(e.amount) : ""}</td>
                 <td className="px-4 py-2 text-right tabular-nums">{e.dir === "out" ? money(e.amount) : ""}</td>
