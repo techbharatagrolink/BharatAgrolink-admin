@@ -45,24 +45,44 @@ const MAX_FILES = 5;
 const MAX_BYTES = 10 * 1024 * 1024;
 const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
-/** Zoho "Attach Receipt": pick up to 5 PDF / JPG / PNG files of 10 MB each. */
+/** Zoho "Attach Receipt": pick or drag & drop up to 5 PDF / JPG / PNG files of 10 MB each. */
+const OK_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 function ReceiptPicker({ files, setFiles, already = 0 }) {
   const { notify } = useToast();
+  const [over, setOver] = useState(false);
   const room = MAX_FILES - already;
-  const add = (e) => {
-    const picked = [...(e.target.files ?? [])];
-    e.target.value = "";
+  const full = room <= files.length;
+  const take = (picked) => {
+    const bad = picked.find((f) => !OK_TYPES.includes(f.type));
+    if (bad) { notify({ tone: "error", message: `${bad.name}: only PDF, JPG or PNG files.` }); return; }
     const big = picked.find((f) => f.size > MAX_BYTES);
     if (big) { notify({ tone: "error", message: `${big.name} is over 10 MB.` }); return; }
     const next = [...files, ...picked].slice(0, room);
     if (files.length + picked.length > room) notify({ tone: "error", message: `At most ${MAX_FILES} files on one record.` });
     setFiles(next);
   };
+  const add = (e) => {
+    const picked = [...(e.target.files ?? [])];
+    e.target.value = "";
+    take(picked);
+  };
+  const drop = (e) => {
+    e.preventDefault();
+    setOver(false);
+    if (!full) take([...(e.dataTransfer?.files ?? [])]);
+  };
   return (
     <div>
       <div className="text-[13px] text-ink">Attach Receipt</div>
-      <label className={cn("mt-1.5 inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-dashed border-[#c9ccd8] px-3 text-sm text-ink hover:bg-[#f7f9fc]", room <= files.length && "pointer-events-none opacity-50")}>
-        <Upload className="size-4" />Upload File
+      <label
+        onDragOver={(e) => { e.preventDefault(); if (!full) setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={drop}
+        className={cn("mt-1.5 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed px-3 py-4 text-center text-sm text-ink hover:bg-[#f7f9fc]",
+          over ? "border-[#408dfb] bg-[#eef5ff]" : "border-[#c9ccd8]", full && "pointer-events-none opacity-50")}
+      >
+        <Upload className="size-5 text-ink-soft" />
+        <span><span className="font-medium text-[#408dfb]">Upload File</span> or drag &amp; drop here</span>
         <input type="file" multiple accept="application/pdf,image/jpeg,image/png" onChange={add} className="hidden" />
       </label>
       <p className="mt-1 text-xs text-ink-soft">You can upload a maximum of {MAX_FILES} files, 10MB each</p>
