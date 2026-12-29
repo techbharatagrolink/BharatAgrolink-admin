@@ -58,6 +58,12 @@ function OneOrder({ o, focusId }) {
                   </Fragment>
                 );
               })}
+              {discountTotal > 0.004 && !s.parts.some((x) => /^41/.test(x.code)) && (
+                <tr className="border-t border-[#f5f5f8]">
+                  <td className="py-1.5 text-[13px] text-ink-soft">Payment discount to customer <span className="text-xs">(4105, borne by Bharat Agrolink; service charge was paid from the advance)</span></td>
+                  <td className="py-1.5 text-right text-[13px] tabular-nums text-[#b42318]">-{money(discountTotal)}</td>
+                </tr>
+              )}
               {s.pending > 0.004 && (
                 <tr className="border-t border-[#f5f5f8]">
                   <td className="py-1.5 text-ink">Customer Advances - Orders <span className="text-xs text-ink-soft">(2202) · Cr balance</span></td>
