@@ -205,7 +205,8 @@ export async function reconcileGstr2b(formData, user) {
 export function setSettlementMode(values, user, reason) {
   return write("settings/settlement-mode", user, "PUT", {
     mode: values?.mode === "escrow" ? "escrow" : "direct", escrowFrom: DATE.test(String(values?.escrowFrom ?? "")) ? values.escrowFrom : "",
-    refundCreditsMin: Number(values?.refundCreditsMin) || 0, reason: String(reason ?? "").trim(),
+    refundCreditsMin: Number(values?.refundCreditsMin) || 0, refundCreditsOpening: Math.max(0, Number(values?.refundCreditsOpening) || 0),
+    reason: String(reason ?? "").trim(),
   }, "Could not change the settlement mode.");
 }
 

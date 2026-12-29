@@ -30,6 +30,7 @@ const COLUMNS = [
   { key: "igst", label: "IGST", type: "currency" },
   { key: "serviceInclGst", label: "Service Charges Incl. GST", type: "currency", hidden: true },
   { key: "tcs", label: "TCS", type: "currency" },
+  { key: "penalty", label: "Penalty", type: "currency" },
   { key: "totalNrv", label: "Total NRV", type: "currency" },
   { key: "finalPayout", label: "Final seller Payout", type: "currency" },
   { key: "pendingPayout", label: "Pending Payment", type: "currency" },

@@ -92,6 +92,7 @@ const COLUMNS = [
   { group: "financial", key: "serviceExclGst", label: "Service Charges Exclusive GST", width: 140, ...money("serviceExclGst") },
   { group: "financial", key: "serviceGst", label: "Service Charges GST", width: 120, ...money("serviceGst") },
   { group: "financial", key: "tcs", label: "TCS", width: 100, ...money("tcs") },
+  { group: "financial", key: "penalty", label: "Penalty", width: 100, align: "right", render: (r) => (r.penalty == null ? <span className="text-ink-muted">—</span> : <span className="tabular" title={r.penaltyReason ?? ""}>{formatINR(r.penalty)}</span>) },
   { group: "financial", key: "totalNrv", label: "Total NRV", width: 120, ...money("totalNrv") },
   { group: "financial", key: "singleQtyNrv", label: "Single Qty NRV", width: 120, ...money("singleQtyNrv") },
   { group: "financial", key: "finalPayout", label: "Final seller Payout", width: 140, align: "right", render: (r) => <b className="tabular text-ink">{formatINR(r.finalPayout)}</b> },

@@ -72,7 +72,7 @@ export default async function BooksSettingsPage({ searchParams }) {
                 { label: "Refund Credits alert below", value: `₹${Number(settings.data.refundCreditsMin ?? 0).toLocaleString("en-IN")}` },
               ]}
             />
-            {superAdmin ? <SettlementModeForm mode={settings.data.settlementMode} escrowFrom={settings.data.escrowFrom} refundCreditsMin={settings.data.refundCreditsMin} />
+            {superAdmin ? <SettlementModeForm mode={settings.data.settlementMode} escrowFrom={settings.data.escrowFrom} refundCreditsMin={settings.data.refundCreditsMin} refundCreditsOpening={settings.data.refundCreditsOpening} />
               : <p className="text-xs text-ink-muted">Only the Super Admin can change the settlement mode.</p>}
           </div>
         </Card>

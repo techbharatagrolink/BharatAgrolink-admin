@@ -13,7 +13,6 @@ function sumOf(accounts, test) {
   return accounts.filter((a) => !a.isGroup && test(a)).reduce((s, a) => s + (Number(a.balance) || 0), 0);
 }
 
-const WATCH = ["1101", "1210", "1220", "1221", "1301", "1302", "2201", "2202", "2310", "1404"];
 
 export default async function AccountsHome() {
   const { user, allowed } = await checkPermission(BOOKS_PERMISSION);
@@ -43,11 +42,11 @@ export default async function AccountsHome() {
         <StatCard label="Open exceptions" value={String(open.length)} hint="Lines the rules could not post" href={`${BOOKS}/settings`} tone={open.length ? "warning" : "success"} />
       </StatGrid>
       <Card className="mt-4">
-        <CardHeader title="Key balances" description="Click an account to see its entries." />
+        <CardHeader title="Key balances" description="Every account with a balance. Click an account to see its entries." />
         <BooksTable>
           <thead><tr><th className={th}>Account</th><th className={thR}>Balance</th></tr></thead>
           <tbody>
-            {WATCH.map((code) => list.find((a) => a.code === code)).filter(Boolean).map((a) => (
+            {list.filter((a) => !a.isGroup && Math.abs(Number(a.balance) || 0) >= 0.005).sort((a, b) => String(a.code).localeCompare(String(b.code))).map((a) => (
               <tr key={a.id}>
                 <td className={td}><Link href={`${BOOKS}/general-ledger?accountId=${a.id}`} className="hover:text-[#408dfb] hover:underline">{a.code} · {a.name}</Link></td>
                 <td className={tdR}>{balanceText(a.balance, a.normalBalance)}</td>

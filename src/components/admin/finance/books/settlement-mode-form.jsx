@@ -12,10 +12,10 @@ import { setSettlementModeAction } from "@/lib/actions/admin/finance-books";
  * Escrow = from the start date Razorpay's escrow pays the seller directly (seller payouts settle out of Razorpay
  * Receivable, not the bank). Payments before the start date keep their route. Refund Credits alert level in rupees.
  */
-export function SettlementModeForm({ mode, escrowFrom, refundCreditsMin }) {
+export function SettlementModeForm({ mode, escrowFrom, refundCreditsMin, refundCreditsOpening }) {
   const router = useRouter();
   const { notify } = useToast();
-  const [values, setValues] = useState({ mode: mode || "direct", escrowFrom: escrowFrom || "", refundCreditsMin: String(refundCreditsMin ?? 1000) });
+  const [values, setValues] = useState({ mode: mode || "direct", escrowFrom: escrowFrom || "", refundCreditsMin: String(refundCreditsMin ?? 1000), refundCreditsOpening: String(refundCreditsOpening ?? 0) });
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
@@ -33,7 +33,7 @@ export function SettlementModeForm({ mode, escrowFrom, refundCreditsMin }) {
   });
 
   return (
-    <div className="grid gap-3 sm:grid-cols-5 sm:items-end">
+    <div className="grid gap-3 sm:grid-cols-6 sm:items-end">
       <Field label="Settlement mode">
         <Select value={values.mode} onChange={set("mode")}>
           <option value="direct">Direct bank settlement</option>
@@ -46,11 +46,14 @@ export function SettlementModeForm({ mode, escrowFrom, refundCreditsMin }) {
       <Field label="Refund Credits alert below (₹)">
         <Input type="number" min="0" step="1" value={values.refundCreditsMin} onChange={set("refundCreditsMin")} />
       </Field>
+      <Field label="Refund Credits on books start (₹)" hint="Opening balance: posted Dr 1305 / Cr 3004">
+        <Input type="number" min="0" step="0.01" value={values.refundCreditsOpening} onChange={set("refundCreditsOpening")} />
+      </Field>
       <Field label="Reason" required>
         <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. Route agreement signed" />
       </Field>
       <div><Button variant="primary" onClick={save} loading={pending}>Save</Button></div>
-      {message && <p className="text-sm text-danger-ink sm:col-span-5">{message}</p>}
+      {message && <p className="text-sm text-danger-ink sm:col-span-6">{message}</p>}
     </div>
   );
 }

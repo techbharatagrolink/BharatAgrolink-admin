@@ -39,6 +39,7 @@ export const SOURCE_LABEL = {
   manual: "Manual",
   reversal: "Reversal",
   opening: "Opening balance",
+  refund_credits_opening: "Refund Credits opening",
   razorpay: "Razorpay",
   cod: "COD",
   payout: "Seller payout",
@@ -122,7 +123,7 @@ export function ZStatus({ tone = "neutral", children }) {
 
 /** Zoho's "Transaction Type" for an entry source (Journal, Expense, Bill, Invoice ...). */
 const TXN_TYPE = {
-  manual: "Journal", opening: "Opening Balance", reversal: "Journal", expense: "Expense", bill: "Bill", vendor_payment: "Payment Made",
+  manual: "Journal", opening: "Opening Balance", refund_credits_opening: "Opening Balance", reversal: "Journal", expense: "Expense", bill: "Bill", vendor_payment: "Payment Made",
   vendor_credit: "Vendor Credits", sales_doc: "Invoice", sales_receipt: "Customer Payment", bank: "Bank Transaction", zoho_wallet: "Journal", transfer: "Transfer Fund",
 };
 export const txnType = (source) => TXN_TYPE[source] ?? sourceLabel(source);
