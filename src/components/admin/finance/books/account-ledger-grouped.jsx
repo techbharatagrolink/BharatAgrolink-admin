@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { invoiceHref, money, sourceLabel, txnType } from "@/components/admin/finance/books/books-parts";
+import { BOOKS, invoiceHref, money, sourceLabel, txnType } from "@/components/admin/finance/books/books-parts";
 
 /*
  * Account Transactions grouped: the same ledger as AccountLedger, but entries that come one per order (sales,
@@ -179,7 +179,7 @@ export function AccountLedgerBunch({ d }) {
                   <div className="flex flex-col gap-0.5">
                     {g.source === "order_delivery" && <a href={invoiceHref({ docKey: `bunch:${g.id}` })} target="_blank" rel="noreferrer" className={cn(blue, "hover:underline")}>Order report</a>}
                     {g.invoice && <a href={invoiceHref({ docKey: g.invoice.key })} target="_blank" rel="noreferrer" className={cn(blue, "hover:underline")}>Service invoice {g.invoice.no}</a>}
-                    <a href={invoiceHref({ docKey: `report:${g.id}` })} target="_blank" rel="noreferrer" className={cn(blue, "hover:underline")}>Transaction report</a>
+                    <a href={`${BOOKS}/transactions/${g.id}`} target="_blank" rel="noreferrer" className={cn(blue, "hover:underline")}>Transaction details</a>
                   </div>
                 </td>
               </tr>
