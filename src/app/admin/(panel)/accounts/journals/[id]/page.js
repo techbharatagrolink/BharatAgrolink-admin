@@ -38,7 +38,8 @@ function LinesTable({ j, withCodes = false }) {
   const h = "px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6c718a]";
   return (
     <>
-      <table className="w-full border-collapse text-[14px]">
+      <table className="w-full table-fixed border-collapse text-[14px]">
+        <colgroup><col /><col className="w-[30%]" /><col className="w-[150px]" /><col className="w-[150px]" /></colgroup>
         <thead className="border-y border-[#ebeaf2] bg-[#f9f9fb]">
           <tr><th className={cn(h, "text-left")}>{withCodes ? "Account" : "Item"}</th><th className={cn(h, "text-left")}>Contact</th><th className={cn(h, "border-l border-[#ebeaf2] text-right")}>Debit</th><th className={cn(h, "text-right")}>Credit</th></tr>
         </thead>
@@ -57,11 +58,11 @@ function LinesTable({ j, withCodes = false }) {
             </tr>
           ))}
         </tbody>
+        <tfoot>
+          <tr className="text-ink-soft"><td colSpan={2} className="px-4 pb-1.5 pt-4 text-right">Sub Total</td><td className="px-4 pb-1.5 pt-4 text-right tabular-nums">{dr.toFixed(2)}</td><td className="px-4 pb-1.5 pt-4 text-right tabular-nums">{cr.toFixed(2)}</td></tr>
+          <tr className="text-[17px] font-medium text-ink"><td colSpan={2} className="px-4 py-2 text-right">Total Amount</td><td className="px-4 py-2 text-right tabular-nums">{dr.toFixed(2)}</td><td className="px-4 py-2 text-right tabular-nums">{cr.toFixed(2)}</td></tr>
+        </tfoot>
       </table>
-      <div className="ml-auto mt-4 w-full max-w-md text-[14px]">
-        <div className="grid grid-cols-[1fr_110px_110px] gap-2 py-1.5 text-ink-soft"><span className="text-right">Sub Total</span><span className="text-right tabular-nums">{dr.toFixed(2)}</span><span className="text-right tabular-nums">{cr.toFixed(2)}</span></div>
-        <div className="grid grid-cols-[1fr_110px_110px] gap-2 py-2 text-[17px] font-medium text-ink"><span className="text-right">Total Amount</span><span className="text-right tabular-nums">{dr.toFixed(2)}</span><span className="text-right tabular-nums">{cr.toFixed(2)}</span></div>
-      </div>
     </>
   );
 }

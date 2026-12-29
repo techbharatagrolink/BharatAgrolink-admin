@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { formatDate } from "@/lib/format";
 import { BOOKS, money, sourceLabel } from "@/components/admin/finance/books/books-parts";
@@ -18,6 +19,7 @@ function Status({ t }) {
 
 function OneOrder({ o, focusId }) {
   const s = o.share;
+  const discountTotal = Math.round((o.discounts ?? []).reduce((t, d) => t + (Number(d.amount) || 0), 0) * 100) / 100;
   return (
     <div className="mt-3 rounded-md border border-[#ebeaf2] text-sm">
       <div className="flex items-center justify-between gap-3 border-b border-[#f0f0f4] bg-[#fafafc] px-4 py-2.5">
@@ -33,12 +35,29 @@ function OneOrder({ o, focusId }) {
             : "What is left after the online advance: Bharat Agrolink's remaining part first, then the seller."}</div>
           <table className="w-full max-w-xl">
             <tbody>
-              {s.parts.map((p) => (
-                <tr key={p.code} className="border-t border-[#f5f5f8] first:border-0">
-                  <td className="py-1.5 text-ink">{p.name} <span className="text-xs text-ink-soft">({p.code})</span></td>
-                  <td className="py-1.5 text-right tabular-nums">{money(p.amount)}</td>
-                </tr>
-              ))}
+              {s.parts.map((p, i) => {
+                const firstService = /^41/.test(p.code) && s.parts.findIndex((x) => /^41/.test(x.code)) === i;
+                return (
+                  <Fragment key={p.code}>
+                    <tr className="border-t border-[#f5f5f8] first:border-0">
+                      <td className="py-1.5 text-ink">{p.name} <span className="text-xs text-ink-soft">({p.code})</span></td>
+                      <td className="py-1.5 text-right tabular-nums">{money(p.amount)}</td>
+                    </tr>
+                    {firstService && discountTotal > 0.004 && (
+                      <>
+                        <tr>
+                          <td className="py-1 pl-4 text-[13px] text-ink-soft">Less: payment discount to customer (4105, borne by Bharat Agrolink)</td>
+                          <td className="py-1 text-right text-[13px] tabular-nums text-[#b42318]">-{money(discountTotal)}</td>
+                        </tr>
+                        <tr>
+                          <td className="py-1 pl-4 text-[13px] font-medium text-ink">Net service revenue after discount</td>
+                          <td className="py-1 text-right text-[13px] font-medium tabular-nums">{money(Math.round((p.amount - discountTotal) * 100) / 100)}</td>
+                        </tr>
+                      </>
+                    )}
+                  </Fragment>
+                );
+              })}
               {s.pending > 0.004 && (
                 <tr className="border-t border-[#f5f5f8]">
                   <td className="py-1.5 text-ink-soft">Still customer advance (2202)</td>
