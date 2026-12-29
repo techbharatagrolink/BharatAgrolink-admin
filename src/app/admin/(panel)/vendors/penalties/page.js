@@ -14,7 +14,7 @@ export const metadata = { title: "Seller Penalties" };
 const PATH = "/admin/vendors/penalties";
 const STATUSES = ["draft", "notice_sent", "appealed", "approved", "posted", "dismissed"];
 /* Fixed penalties of the seller agreement, section 8.1 (the API sets the amount: SELLER_FAULTS in dispatch.calc.js). */
-const FAULTS = [["stock_rejection", "SEL-01 Order rejected after showing stock", 50], ["seller_cancellation", "SEL-02 Order cancelled because of the seller", 100], ["packaging_damage", "SEL-13 Product damaged because of packaging", 100], ["wrong_product", "SEL-15 Wrong product dispatched", 100], ["expired_product", "SEL-17 Expired product dispatched", 500]];
+const FAULTS = [["stock_rejection", "SEL-01 Order rejected after showing stock", 50], ["seller_cancellation", "SEL-02 Order cancelled because of the seller", 100], ["packaging_damage", "SEL-13 Product damaged because of packaging", 100], ["wrong_quantity", "SEL-14 Wrong quantity dispatched", 100], ["wrong_product", "SEL-15 Wrong product dispatched", 100], ["defective_product", "SEL-16 Defective product dispatched", 500], ["expired_product", "SEL-17 Expired product dispatched", 500]];
 const isFault = (violation) => FAULTS.some(([value]) => value === violation);
 const VIOLATIONS = [...FAULTS.map(([value, label, amount]) => [value, `${label} (Rs ${amount} + loss)`]), ["late_dispatch", "Late dispatch"], ["unapproved_leave", "Unapproved leave"], ["alternate_plan_not_followed", "Approved alternate plan not followed"], ["other", "Other"]].map(([value, label]) => ({ value, label }));
 

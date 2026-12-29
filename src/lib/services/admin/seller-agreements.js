@@ -14,20 +14,20 @@ import { mockLatency, parseListParams, queryRows } from "./_query";
 /* The PHP page, or a Menu Master row linking admin/vendors/agreements (the API keys its grants "agreements"). */
 const AGREEMENT_PAGES = ["seller_agreements.php", "admin/vendors/agreements"];
 export const canViewAgreements = (user) => AGREEMENT_PAGES.some((page) => canPage(user, page, "view"));
-const SELLER_AGREEMENT_VERSION = "2.1";
+const SELLER_AGREEMENT_VERSION = "2.0";
 const STATUSES = ["accepted", "pending", "outdated"];
 const NOT_CONNECTED = "The admin API does not serve seller agreements yet, so no acceptances can be shown.";
 
 function demoAcceptances() {
   return [
-    { vendorId: "SEL01001", vendorName: "Shree Agro Kendra", accepted: true, version: "2.1", acceptedAt: "2026-10-10T10:30:00Z", signatory: "Rajesh Kumar", designation: "Proprietor", ipAddress: "103.45.12.78" },
-    { vendorId: "SEL01002", vendorName: "Jai Krishi Agencies", accepted: true, version: "2.1", acceptedAt: "2026-10-11T14:22:00Z", signatory: "Amit Sharma", designation: "Director", ipAddress: "117.220.45.91" },
+    { vendorId: "SEL01001", vendorName: "Shree Agro Kendra", accepted: true, version: "2.0", acceptedAt: "2026-10-10T10:30:00Z", signatory: "Rajesh Kumar", designation: "Proprietor", ipAddress: "103.45.12.78" },
+    { vendorId: "SEL01002", vendorName: "Jai Krishi Agencies", accepted: true, version: "2.0", acceptedAt: "2026-10-11T14:22:00Z", signatory: "Amit Sharma", designation: "Director", ipAddress: "117.220.45.91" },
     { vendorId: "SEL01003", vendorName: "Maa Beej Bhandar", accepted: false, version: "1.0", acceptedAt: null, signatory: "Sunita Devi", designation: "Owner", ipAddress: null },
-    { vendorId: "SEL01004", vendorName: "Navkar Agritech Pvt Ltd", accepted: true, version: "2.1", acceptedAt: "2026-10-09T09:15:00Z", signatory: "Vikram Singh", designation: "Manager", ipAddress: "49.207.33.112" },
+    { vendorId: "SEL01004", vendorName: "Navkar Agritech Pvt Ltd", accepted: true, version: "2.0", acceptedAt: "2026-10-09T09:15:00Z", signatory: "Vikram Singh", designation: "Manager", ipAddress: "49.207.33.112" },
     { vendorId: "SEL01005", vendorName: "Om Fertichem Enterprises", accepted: false, version: "1.0", acceptedAt: null, signatory: "Priya Patel", designation: "Partner", ipAddress: null },
-    { vendorId: "SEL01006", vendorName: "Gayatri Traders", accepted: true, version: "2.1", acceptedAt: "2026-10-12T16:45:00Z", signatory: "Mohan Lal", designation: "Proprietor", ipAddress: "182.73.156.201" },
+    { vendorId: "SEL01006", vendorName: "Gayatri Traders", accepted: true, version: "2.0", acceptedAt: "2026-10-12T16:45:00Z", signatory: "Mohan Lal", designation: "Proprietor", ipAddress: "182.73.156.201" },
     { vendorId: "SEL01007", vendorName: "Sai Krishi Kendra", accepted: false, version: "1.0", acceptedAt: null, signatory: "Kavita Joshi", designation: "Owner", ipAddress: null },
-    { vendorId: "SEL01008", vendorName: "Kisan Agro Agencies", accepted: true, version: "2.1", acceptedAt: "2026-10-08T11:00:00Z", signatory: "Ramesh Chandra", designation: "Director", ipAddress: "27.60.88.45" },
+    { vendorId: "SEL01008", vendorName: "Kisan Agro Agencies", accepted: true, version: "2.0", acceptedAt: "2026-10-08T11:00:00Z", signatory: "Ramesh Chandra", designation: "Director", ipAddress: "27.60.88.45" },
   ];
 }
 
