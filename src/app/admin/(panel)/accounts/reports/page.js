@@ -60,6 +60,14 @@ const CATEGORIES = [
     { name: "Vendor Credit Details", href: `${BOOKS}/purchases/vendor-credits` },
     { name: "Recurring Bills / Expenses", href: `${BOOKS}/purchases/recurring` },
   ] },
+  { name: "Marketplace Settlement & Refunds", reports: [
+    { name: "Customer Refund Register", href: `${REPORTS}/customer-refunds` },
+    { name: "Refund Credits Passbook", href: `${REPORTS}/refund-credits` },
+    { name: "Seller Remittance", href: `${REPORTS}/seller-remittance` },
+    { name: "Payment & Fund Allocation", href: `${REPORTS}/payment-allocation` },
+    { name: "COD Reconciliation", href: `${REPORTS}/cod-reconciliation` },
+    { name: "Finance Exceptions", href: `${REPORTS}/finance-exceptions` },
+  ] },
   { name: "Banking", reports: [
     { name: "Reconciliation Status", href: `${BOOKS}/banking` },
     { name: "Bank Rules", href: `${BOOKS}/banking/rules` },

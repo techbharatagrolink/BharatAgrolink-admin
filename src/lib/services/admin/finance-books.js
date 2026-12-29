@@ -201,6 +201,14 @@ export async function reconcileGstr2b(formData, user) {
   }
 }
 
+/** Settlement mode (escrow addendum): { mode: 'direct' | 'escrow', escrowFrom, refundCreditsMin }. Super Admin only. */
+export function setSettlementMode(values, user, reason) {
+  return write("settings/settlement-mode", user, "PUT", {
+    mode: values?.mode === "escrow" ? "escrow" : "direct", escrowFrom: DATE.test(String(values?.escrowFrom ?? "")) ? values.escrowFrom : "",
+    refundCreditsMin: Number(values?.refundCreditsMin) || 0, reason: String(reason ?? "").trim(),
+  }, "Could not change the settlement mode.");
+}
+
 export function setLockDate(lockDate, reason, user) {
   return write("settings/lock-date", user, "PUT", { lockDate: DATE.test(String(lockDate ?? "")) ? lockDate : "", reason: String(reason ?? "").trim() },
     "Could not change the lock date.");

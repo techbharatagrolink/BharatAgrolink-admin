@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { money, sourceLabel, txnType } from "@/components/admin/finance/books/books-parts";
+import { invoiceHref, money, sourceLabel, txnType } from "@/components/admin/finance/books/books-parts";
 
 /*
  * Account Transactions grouped: the same ledger as AccountLedger, but entries that come one per order (sales,
@@ -10,7 +10,7 @@ import { money, sourceLabel, txnType } from "@/components/admin/finance/books/bo
  * ledger for just that period. Server component.
  */
 
-export const LEDGER_VIEWS = [["lines", "Line wise"], ["day", "Group: Day wise"], ["month", "Group: Month wise"], ["type", "Group: Transaction type"]];
+export const LEDGER_VIEWS = [["lines", "Line wise"], ["bunch", "Group: Bunch wise"], ["day", "Group: Day wise"], ["month", "Group: Month wise"], ["type", "Group: Transaction type"]];
 
 const zth = "border-y border-[#ebeaf2] px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6c718a] whitespace-nowrap";
 const zthR = cn(zth, "text-right");
@@ -119,6 +119,77 @@ export function AccountLedgerGrouped({ d, by, path }) {
             <tr className="font-medium">
               <td className={cn(ztd, "whitespace-nowrap")}>As On {formatDate(d.to)}</td><td className={ztd} colSpan={by === "type" ? 3 : 4}>Closing Balance</td>
               <td className={ztdR}>{drCr(d.closing, nb)}</td>{by !== "type" && <td className={ztd} />}<td className={ztd} />
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+/**
+ * Bunch wise: one row per entry. An order-delivered entry is one seller's payout cycle (a bunch of order lines), so the
+ * row shows the seller / cycle, how many orders it holds, its amount and running balance, and opens the bunch's
+ * Order report, its BAL service charge invoice and the entry itself.
+ */
+export function AccountLedgerBunch({ d }) {
+  const nb = d.account?.normalBalance ?? "Dr";
+  const sign = nb === "Dr" ? 1 : -1;
+  const groups = new Map();
+  for (const l of d.items) {
+    if (!groups.has(l.journalId)) groups.set(l.journalId, { id: l.journalId, no: l.journalNo, date: String(l.date).slice(0, 10), source: l.source, reference: l.reference, narration: l.narration, orders: new Set(), lines: 0, debit: 0, credit: 0, invoice: null });
+    const g = groups.get(l.journalId);
+    if (l.refType === "order" && l.refId) g.orders.add(l.refId);
+    g.lines += 1;
+    g.debit += Math.round((Number(l.debit) || 0) * 100);
+    g.credit += Math.round((Number(l.credit) || 0) * 100);
+    g.invoice ||= l.serviceInvoice ?? null;
+  }
+  let run = Math.round((Number(d.opening) || 0) * 100);
+  const rows = [...groups.values()].map((g) => { run += sign * (g.debit - g.credit); return { ...g, run: run / 100 }; });
+  return (
+    <>
+      <div className="px-4 pt-7 pb-5 text-center">
+        <p className="text-[13px] text-[#6c718a]">Agrolink Manufacturing Pvt. Ltd.</p>
+        <h2 className="mt-1 text-xl font-normal text-[#21263c]">Account Transactions - Bunch wise</h2>
+        <p className="mt-2 text-[17px] text-[#21263c]">{d.account.name}</p>
+        <p className="mt-1 text-[13px] text-[#21263c]">From {formatDate(d.from)} To {formatDate(d.to)}</p>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[1100px] border-collapse">
+          <thead>
+            <tr>
+              <th className={zth}>Date</th><th className={zth}>Entry#</th><th className={zth}>Bunch / Details</th><th className={zthR}>Orders</th>
+              <th className={zthR}>Debit</th><th className={zthR}>Credit</th><th className={zthR}>Balance</th><th className={zth}>Proof</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td className={cn(ztd, "whitespace-nowrap")}>As On {formatDate(d.from)}</td><td className={ztd} colSpan={5}>Opening Balance</td><td className={ztdR}>{drCr(d.opening, nb)}</td><td className={ztd} /></tr>
+            {rows.length === 0 && <tr><td colSpan={8} className={cn(ztd, "py-8 text-center text-ink-muted")}>No transactions in this period.</td></tr>}
+            {rows.map((g) => (
+              <tr key={g.id} className="hover:bg-[#f7f9fc]">
+                <td className={cn(ztd, "whitespace-nowrap")}>{formatDate(g.date)}</td>
+                <td className={cn(ztd, "whitespace-nowrap")}><Link href={`/admin/accounts/journals/${g.id}`} className={cn(blue, "hover:underline")}>{g.no}</Link></td>
+                <td className={ztd}>{g.narration || sourceLabel(g.source)}<div className="text-[11px] text-ink-muted">{sourceLabel(g.source)}{g.reference ? ` · ${g.reference}` : ""}</div></td>
+                <td className={ztdR}>{g.orders.size || ""}</td>
+                <td className={cn(ztdR, blue)}>{g.debit ? money(g.debit / 100) : ""}</td>
+                <td className={cn(ztdR, blue)}>{g.credit ? money(g.credit / 100) : ""}</td>
+                <td className={ztdR}>{drCr(g.run, nb)}</td>
+                <td className={cn(ztd, "whitespace-nowrap text-[13px]")}>
+                  <div className="flex flex-col gap-0.5">
+                    {g.source === "order_delivery" && <a href={invoiceHref({ docKey: `bunch:${g.id}` })} target="_blank" rel="noreferrer" className={cn(blue, "hover:underline")}>Order report</a>}
+                    {g.invoice && <a href={invoiceHref({ docKey: g.invoice.key })} target="_blank" rel="noreferrer" className={cn(blue, "hover:underline")}>Service invoice {g.invoice.no}</a>}
+                    <a href={invoiceHref({ docKey: `report:${g.id}` })} target="_blank" rel="noreferrer" className={cn(blue, "hover:underline")}>Transaction report</a>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            <tr className="font-medium">
+              <td className={ztd}>Total</td><td className={ztd} /><td className={ztd}>{rows.length} entries</td><td className={ztdR}>{rows.reduce((t, g) => t + g.orders.size, 0) || ""}</td>
+              <td className={ztdR}>{money(d.totalDebit)}</td><td className={ztdR}>{money(d.totalCredit)}</td><td className={ztdR} /><td className={ztd} />
+            </tr>
+            <tr className="font-medium">
+              <td className={cn(ztd, "whitespace-nowrap")}>As On {formatDate(d.to)}</td><td className={ztd} colSpan={5}>Closing Balance</td><td className={ztdR}>{drCr(d.closing, nb)}</td><td className={ztd} />
             </tr>
           </tbody>
         </table>

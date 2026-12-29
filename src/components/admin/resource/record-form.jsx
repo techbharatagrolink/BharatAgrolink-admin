@@ -11,6 +11,7 @@ import { Notice } from "@/components/ui/page";
 import { ProductHtmlEditor } from "@/components/admin/products/product-html-editor";
 import { formFieldsFor, validateForm } from "@/lib/validation/admin/forms";
 import { leadLookupAction } from "@/lib/actions/admin/crm-sheet";
+import { slugify, smartSlugify } from "@/lib/utils";
 
 export const SOURCE_LABEL = { account: "website / app account", order: "last order" };
 
@@ -200,11 +201,30 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
   const [reason, setReason] = useState("");
   const [formError, setFormError] = useState(null);
   const [saving, startSaving] = useTransition();
+  const [manualSlugs, setManualSlugs] = useState(() => {
+    const out = {};
+    for (const f of baseFields) {
+      if (f.slugFrom && (record?.[f.name] || restored?.[f.name])) out[f.name] = true;
+    }
+    return out;
+  });
   const lookupField = !record ? fields.find((f) => f.lookup === "crmLead") : null;
   const lookup = useCrmLeadLookup(Boolean(lookupField), setValues, fields);
 
   const set = (name, value) => {
-    setValues((v) => ({ ...v, [name]: value }));
+    const fieldDef = fields.find((f) => f.name === name);
+    if (fieldDef?.slugFrom) {
+      setManualSlugs((m) => ({ ...m, [name]: String(value ?? "").trim() !== "" }));
+    }
+    setValues((v) => {
+      const next = { ...v, [name]: value };
+      for (const f of fields) {
+        if (f.slugFrom === name && !manualSlugs[f.name]) {
+          next[f.name] = smartSlugify(value, f.maxLength ?? 75);
+        }
+      }
+      return next;
+    });
     if (lookupField && name === lookupField.name) lookup.check(value);
     if (errors[name]) setErrors((e) => ({ ...e, [name]: undefined }));
   };
@@ -387,16 +407,40 @@ export function RecordFormDrawer({ open, onClose, title, description, fields: al
                     </div>
                   );
                 return (
-                  <Input
-                    {...common}
-                    type={field.type === "number" ? "number" : field.type === "date" ? "date" : field.type === "datetime" ? "datetime-local" : field.type === "month" ? "month" : field.type === "email" ? "email" : field.type === "password" ? "password" : "text"}
-                    inputMode={field.type === "number" ? "decimal" : undefined}
-                    min={field.min}
-                    max={field.max}
-                    step={field.type === "number" ? "any" : undefined}
-                    maxLength={field.maxLength}
-                    onChange={(e) => set(field.name, e.target.value)}
-                  />
+                  <div className="space-y-1.5">
+                    <Input
+                      {...common}
+                      type={field.type === "number" ? "number" : field.type === "date" ? "date" : field.type === "datetime" ? "datetime-local" : field.type === "month" ? "month" : field.type === "email" ? "email" : field.type === "password" ? "password" : "text"}
+                      inputMode={field.type === "number" ? "decimal" : undefined}
+                      min={field.min}
+                      max={field.max}
+                      step={field.type === "number" ? "any" : undefined}
+                      maxLength={field.maxLength}
+                      onChange={(e) => set(field.name, e.target.value)}
+                      onBlur={
+                        field.slugFrom
+                          ? (e) => {
+                              const raw = String(e.target.value ?? "").trim();
+                              if (!raw && values[field.slugFrom]) {
+                                setManualSlugs((m) => ({ ...m, [field.name]: false }));
+                                setValues((v) => ({ ...v, [field.name]: smartSlugify(v[field.slugFrom], field.maxLength ?? 75) }));
+                              } else if (raw) {
+                                setValues((v) => ({ ...v, [field.name]: slugify(raw).slice(0, field.maxLength ?? 200) }));
+                              }
+                            }
+                          : undefined
+                      }
+                    />
+                    {field.permalinkBase && (
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-line bg-surface-muted px-2.5 py-1.5 text-xs text-ink-muted">
+                        <span className="font-medium text-ink-soft">Permalink:</span>
+                        <span className="min-w-0 truncate font-mono text-brand-700">
+                          {field.permalinkBase}
+                          {values[field.name] || "your-slug"}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 );
               }}
             </Field>,

@@ -9,7 +9,7 @@ import { AccountDialog } from "@/components/admin/finance/books/account-dialog";
 import { BOOKS, BOOKS_PERMISSION, CLASS_LABEL, money } from "@/components/admin/finance/books/books-parts";
 import { AccountLedger } from "@/components/admin/finance/books/account-ledger";
 import { PeriodForm } from "@/components/admin/finance/books/report-parts";
-import { AccountLedgerGrouped, LEDGER_VIEWS, LedgerViewTabs } from "@/components/admin/finance/books/account-ledger-grouped";
+import { AccountLedgerBunch, AccountLedgerGrouped, LEDGER_VIEWS, LedgerViewTabs } from "@/components/admin/finance/books/account-ledger-grouped";
 
 export const metadata = { title: "Account" };
 
@@ -113,7 +113,7 @@ export default async function AccountDetailsPage({ params, searchParams }) {
           <LedgerViewTabs path={`${BOOKS}/chart-of-accounts/${a.id}`} period={period} view={view} d={d} />
           {d?.q && <p className="px-6 pt-2 text-xs text-ink-soft">{d.matched} line{d.matched === 1 ? "" : "s"} match “{d.q}”. Totals are of these lines; the balance column is the account’s running balance.</p>}
           {!ledger.ok ? <div className="p-4"><Notice tone="warning">{ledger.message}</Notice></div>
-            : d ? (view === "lines" ? <AccountLedger d={d} showAccountColumn={false} /> : <AccountLedgerGrouped d={d} by={view} path={`${BOOKS}/chart-of-accounts/${a.id}`} />) : null}
+            : d ? (view === "lines" ? <AccountLedger d={d} showAccountColumn={false} /> : view === "bunch" ? <AccountLedgerBunch d={d} /> : <AccountLedgerGrouped d={d} by={view} path={`${BOOKS}/chart-of-accounts/${a.id}`} />) : null}
           <div className="px-6 pt-3 text-[13px]">
             <Link href={`${BOOKS}/general-ledger?accountId=${a.id}&from=${period.from}${period.to ? `&to=${period.to}` : ""}`} className="text-[#408dfb] hover:underline">Open as a report</Link>
           </div>

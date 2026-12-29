@@ -4,7 +4,7 @@ import { BOOKS, money, sourceLabel } from "@/components/admin/finance/books/book
 
 /** Does this entry move an order's money in 2202 Customer Advances - Orders? (then the page shows where it went) */
 export function hasOrderTrail(j) {
-  if (j.source === "razorpay_settlement" || j.source === "seller_payout") return true;
+  if (j.source === "razorpay_settlement" || j.source === "seller_payout" || j.source === "order_payment_discount") return true;
   return (j.lines ?? []).some((l) => l.accountCode === "2202" && l.refType === "order" && l.refId);
 }
 
@@ -28,6 +28,9 @@ function OneOrder({ o, focusId }) {
       {s && (
         <div className="border-b border-[#f0f0f4] px-4 py-3">
           <div className="mb-2 text-ink">This entry: <span className="font-medium">{money(s.amount)}</span> <span className="text-ink-soft">({s.percent}% of {money(o.totals.in)} received for the order)</span></div>
+          <div className="mb-2 text-xs text-ink-soft">{s.advanceFirst
+            ? "Online advance: it pays Bharat Agrolink's part first (service charge, its GST, TCS), not the seller."
+            : "What is left after the online advance: Bharat Agrolink's remaining part first, then the seller."}</div>
           <table className="w-full max-w-xl">
             <tbody>
               {s.parts.map((p) => (
@@ -77,6 +80,18 @@ function OneOrder({ o, focusId }) {
                 <td className="px-4 py-2 text-right tabular-nums">{e.dir === "out" ? money(e.amount) : ""}</td>
               </tr>
             ))}
+          {(o.discounts ?? []).map((d) => (
+            <tr key={`d${d.id}`} className={`border-t border-[#f5f5f8] align-top ${d.id === focusId ? "bg-[#f3f8ff]" : ""}`}>
+              <td className="whitespace-nowrap px-4 py-2">{formatDate(d.date)}</td>
+              <td className="px-2 py-2"><EntryLink e={d} /></td>
+              <td className="px-2 py-2 text-ink-soft">Payment discount</td>
+              <td className="px-2 py-2 text-[13px] text-ink-soft">
+                <div>{d.note ?? "Customer payment discount"}</div>
+                <div>Borne by Bharat Agrolink (4105 Marketplace Payment Discount){d.against ? `; ${d.against.code === "2202" ? "customer paid" : "courier collected"} ${money(d.amount)} less (${d.against.name})` : ""}</div>
+              </td>
+              <td className="px-2 py-2 text-right tabular-nums text-ink-soft" colSpan={2}>Discount {money(d.amount)}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
       <div className="border-t border-[#ebeaf2] px-4 py-2.5 text-[13px]"><Status t={o.totals} /></div>

@@ -260,7 +260,7 @@ export const adminResources = {
     form: {
       fields: [
         { name: "title", label: "Title", type: "text", required: true, maxLength: 255 },
-        { name: "slug", label: "Slug", type: "text", maxLength: 200, hint: "The web address: bharatagrolink.com/news/<slug>. Leave blank to build it from the title. It stays unique." },
+        { name: "slug", label: "Slug", type: "text", slugFrom: "title", permalinkBase: "https://bharatagrolink.com/news/", maxLength: 200, hint: "Smart SEO-friendly URL slug auto-generated from the title; you can edit it manually." },
         { name: "excerpt", label: "Short description", type: "textarea", required: true, maxLength: 500, rows: 3, hint: "Shown on the news list and in search results." },
         { name: "body", label: "Content", type: "html", required: true, maxLength: 500000 },
         { name: "image", label: "Cover image", type: "file", accept: "image/jpeg,image/png,image/webp", hint: "Landscape works best (about 1600 × 900)." },

@@ -19,9 +19,9 @@ export async function salesTargetSummary(user, { agentId, agentName, from, to } 
   return data;
 }
 
-/** Card pop-ups: type orders | daily | adjustments; scope month | today; month "YYYY-MM". */
-export async function salesTargetDetails(user, { agentId, type, scope, month } = {}) {
-  const { data } = await api("admin/crm/sales-targets/details", { token: user.token, query: { agentId: agentId || undefined, type, scope, month } });
+/** Card pop-ups: type orders | daily | adjustments | delivered; scope month | today; month "YYYY-MM"; date "YYYY-MM-DD". */
+export async function salesTargetDetails(user, { agentId, type, scope, month, date } = {}) {
+  const { data } = await api("admin/crm/sales-targets/details", { token: user.token, query: { agentId: agentId || undefined, type, scope, month, date: date || undefined } });
   return data;
 }
 

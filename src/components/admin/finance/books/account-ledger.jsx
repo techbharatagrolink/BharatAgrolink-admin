@@ -6,7 +6,7 @@ import { BOOKS, invoiceHref, money, sourceLabel, txnType } from "@/components/ad
 
 /*
  * Account Transactions of one account (the general ledger report): opening balance "As On", every posted line
- * (transaction details = the other side of the entry, type, transaction#, reference#, debit, credit, line amount
+ * (transaction details = the other side of the entry, type, transaction#, debit, credit, line amount
  * and running balance Dr/Cr), total debits and credits of the period, closing balance. Shown on the general ledger report and on
  * the account's own page. Server component.
  */
@@ -33,11 +33,13 @@ function sideOf(n, nb) {
 }
 
 /** d = the general-ledger API result (account, from, to, opening, items, totalDebit, totalCredit, closing). */
-export function AccountLedger({ d, showAccountColumn = true }) {
+export function AccountLedger({ d, showAccountColumn: wantAccountColumn = true }) {
+  // the Account column only says something on a group's ledger (which account of the group each line is in)
+  const showAccountColumn = wantAccountColumn && Boolean(d.members);
   const nb = d.account?.normalBalance ?? "Dr";
   const [openDr, openCr] = sideOf(d.opening, nb);
   const [closeDr, closeCr] = sideOf(d.closing, nb);
-  const lead = showAccountColumn ? 5 : 4;
+  const lead = showAccountColumn ? 4 : 3;
   // Line amount and running balance (opening + every line so far), on the account's normal side.
   const sign = nb === "Dr" ? 1 : -1;
   const rows = d.items.reduce((out, l) => {
@@ -60,7 +62,7 @@ export function AccountLedger({ d, showAccountColumn = true }) {
           <thead>
             <tr>
               <th className={zth}>Date</th>{showAccountColumn && <th className={zth}>Account</th>}<th className={zth}>Transaction Details</th><th className={zth}>Transaction Type</th>
-              <th className={zth}>Transaction#</th><th className={zth}>Reference#</th><th className={zthR}>Debit</th><th className={zthR}>Credit</th><th className={zthR}>Amount</th><th className={zthR}>Balance</th>
+              <th className={zth}>Transaction#</th><th className={zthR}>Debit</th><th className={zthR}>Credit</th><th className={zthR}>Amount</th><th className={zthR}>Balance</th>
             </tr>
           </thead>
           <tbody>
@@ -74,17 +76,16 @@ export function AccountLedger({ d, showAccountColumn = true }) {
               return (
                 <tr key={`${l.journalId}-${i}`} className="hover:bg-[#f7f9fc]">
                   <td className={cn(ztd, "whitespace-nowrap")}>{formatDate(l.date)}</td>
-                  {showAccountColumn && <td className={ztd}>{d.account.name}</td>}
-                  <td className={cn(ztd, "max-w-xs text-[13px]")}>
+                  {showAccountColumn && <td className={ztd}>{l.accountName ?? d.account.name}</td>}
+                  <td className={cn(ztd, "max-w-md text-[13px]")}>
                     {l.against.length > 0 && <div>{l.against.slice(0, 2).join(", ")}{l.against.length > 2 ? ` +${l.against.length - 2}` : ""}</div>}
                     <div className="text-[12px] text-ink-soft">{l.description || l.narration}</div>
                     {l.hasDocuments && (
-                      <a href={invoiceHref({ journal: l.journalId })} target="_blank" rel="noopener noreferrer" title="View document" className={cn(blue, "mt-1 inline-flex")}><FileText className="size-3.5" /></a>
+                      <a href={invoiceHref({ docKey: `report:${l.journalId}` })} target="_blank" rel="noopener noreferrer" title="View transaction report" className={cn(blue, "mt-1 inline-flex")}><FileText className="size-3.5" /></a>
                     )}
                   </td>
                   <td className={cn(ztd, "whitespace-nowrap")}>{txnType(l.source)}<div className="text-[11px] text-ink-muted">{sourceLabel(l.source)}</div></td>
                   <td className={cn(ztd, "whitespace-nowrap")}><Link href={`${BOOKS}/journals/${l.journalId}`} className={cn(blue, "hover:underline")}>{l.journalNo}</Link></td>
-                  <td className={cn(ztd, "break-all text-[13px]")}>{l.reference ?? ""}</td>
                   <td className={cn(ztdR, blue)}>{l.debit ? money(l.debit) : ""}</td>
                   <td className={cn(ztdR, blue)}>{l.credit ? money(l.credit) : ""}</td>
                   <td className={cn(ztdR, blue)}>{drCr(amt, nb)}</td>
