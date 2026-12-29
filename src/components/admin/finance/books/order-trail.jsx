@@ -60,7 +60,7 @@ function OneOrder({ o, focusId }) {
               })}
               {s.pending > 0.004 && (
                 <tr className="border-t border-[#f5f5f8]">
-                  <td className="py-1.5 text-ink-soft">Still customer advance (2202)</td>
+                  <td className="py-1.5 text-ink-soft">Not split yet: waits for delivery, refund or RTO (stays in 2202 Customer Advances)</td>
                   <td className="py-1.5 text-right tabular-nums">{money(s.pending)}</td>
                 </tr>
               )}
