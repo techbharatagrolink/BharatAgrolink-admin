@@ -181,6 +181,15 @@ const EXTRA_PAGES = {
   "support.settings": ["admin_dashboard.php"],
   // Live summary cards on Manage Orders: their own grant (operations roles + super admin), same as the API.
   "orders.summary": ["orders_live_summary.php"],
+  // Seller leave & dispatch control: their own menus, same keys as /admin/dispatch in the API.
+  "dispatch.leaves": ["seller_leave_requests.php"],
+  "dispatch.penalties": ["seller_penalties.php"],
+  "dispatch.control": ["dispatch_control.php"],
+  "dispatch.selfShip": ["self_shipping.php"],
+  "dispatch.recon": ["shipping_reconciliation.php"],
+  "dispatch.report": ["dispatch_accountability.php"],
+  // Permission-only row: "edit" = manager who approves leave and self-shipping and changes the settings.
+  "dispatch.approvals": ["dispatch_approvals.php"],
 };
 
 /** permission key -> PHP menu filenames that grant it. */
@@ -327,6 +336,12 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/operations/team/records",
   "/admin/my-orders",
   "/admin/my-orders/records",
+  "/admin/dispatch-control",
+  "/admin/self-shipping",
+  "/admin/accountability",
+  "/admin/vendors/leave-requests",
+  "/admin/vendors/penalties",
+  "/admin/finance/shipping-reconciliation",
   "/admin/operations/team/assignments",
   "/admin/operations/team/agents",
   "/admin/operations/team/setup",

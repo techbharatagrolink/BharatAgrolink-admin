@@ -40,10 +40,14 @@ const COLUMNS = [
   { key: "net", label: "Net Amount", type: "currency", sortable: true },
   { key: "paidBsa", label: "Paid BSA", type: "currency", sortable: true },
   { key: "pendingBsa", label: "Pending BSA", type: "currency", sortable: true },
+  { key: "penalty", label: "Penalty", type: "currency", sortable: true },
   { key: "pendingItems", label: "Pending items", type: "number", hidden: true },
   { key: "status", label: "Status", type: "status", sortable: true },
   { key: "view", label: "Action", href: "{viewHref}" },
 ];
+
+/** Shown at first; the others are under Columns. Penalty is taken off Pending BSA when the cycle is paid, so both are here. */
+const KEY_COLUMNS = ["sr", "vendor", "gross", "taxable", "totalGst", "cgst", "pendingBsa", "penalty", "status"];
 
 const ROW_ACTIONS = [
   { id: "items", label: "View payout items", href: "/admin/payouts/items?vendorId={vendorId}" },
@@ -369,6 +373,9 @@ export function PayoutSummaryTable({ data, cycles, exportColumns }) {
         Pending BSA <b className="text-warning-ink">{formatINR(t.pendingBsa)}</b>
       </span>
       <span>
+        Penalty <b className="text-warning-ink">{formatINR(t.penalty)}</b>
+      </span>
+      <span>
         Status: {formatNumber(counts.Pending ?? 0)} pending · {formatNumber(counts.Paid ?? 0)} paid
         {counts["On Hold"] ? ` · ${formatNumber(counts["On Hold"])} on hold` : ""}
       </span>
@@ -377,7 +384,7 @@ export function PayoutSummaryTable({ data, cycles, exportColumns }) {
   return (
     <div className="space-y-4">
       <CycleStrip cycles={cycles} />
-      <DataTable keyColumns
+      <DataTable keyColumns={KEY_COLUMNS}
         id="vendor-payouts"
         columns={COLUMNS}
         data={{ ...data, rows }}

@@ -98,6 +98,8 @@ export const navigation = [
 { key: "vendors-verification", label: "Seller Approval", href: "/admin/vendors/verification", page: "seller.php?status=pending", permission: "vendors.verification", badge: "pendingVendors" },
            { key: "vendors-agreements", label: "Seller Agreements", href: "/admin/vendors/agreements", page: "seller_agreements.php", permission: "vendors.agreements" },
            { key: "vendors-reports", label: "Vendor Reports", href: "/admin/vendors/reports", permission: "vendors.reports" },
+          { key: "vendors-leave", label: "Leave Requests", href: "/admin/vendors/leave-requests", page: "seller_leave_requests.php", permission: "dispatch.leaves" },
+          { key: "vendors-penalties", label: "Seller Penalties", href: "/admin/vendors/penalties", page: "seller_penalties.php", permission: "dispatch.penalties" },
         ],
       },
       {
@@ -433,6 +435,7 @@ export const navigation = [
           { key: "ops-command", label: "Operations Center", href: "/admin/operations", page: "operations_center/index.php", permission: "operations.center" },
           { key: "ops-team-setup", label: "Setup", href: "/admin/operations/team/setup", page: "operations_team/setup.php", permission: "operations.setup" },
           { key: "ops-orders", label: "Manage Orders", href: "/admin/orders", page: "manage_orders.php", permission: "orders" },
+          { key: "ops-dispatch-control", label: "Dispatch Control", href: "/admin/dispatch-control", page: "dispatch_control.php", permission: "dispatch.control" },
           { key: "ops-ndr", label: "NDR & Escalations", href: "/admin/operations/ndr", permission: "operations.center", badge: "openEscalations" },
           { key: "ops-recordings", label: "Call Recordings", href: "/admin/operations/recordings", permission: "operations.center" },
           { key: "ops-rules", label: "Rules & SLA", href: "/admin/operations/rules", permission: "operations.rules" },
@@ -445,6 +448,7 @@ export const navigation = [
         children: [
           { key: "shipping-shipments", label: "Shiprocket Orders", href: "/admin/shipping", page: "shiprocket_orders_report.php", permission: "shipping", badge: "pendingShipments" },
           { key: "shipping-delhivery", label: "Delivery Orders", href: "/admin/shipping/delhivery", page: "shipment_order_delhivery.php", permission: "shipping.delhivery" },
+          { key: "shipping-self", label: "Self-Shipping", href: "/admin/self-shipping", page: "self_shipping.php", permission: "dispatch.selfShip" },
           { key: "shipping-charges-sync", label: "Courier Charges Sync", href: "/admin/shipping/charges-sync", permission: "shipping" },
           { key: "shipping-weight", label: "Weight Discrepancy", href: "/admin/shipping/weight-discrepancy", page: "weight_discrapancy.php", permission: "shipping.weight" },
           { key: "returns-all", label: "Return Shipments", href: "/admin/returns", page: "manage_returns.php", permission: "returns", badge: "pendingReturns" },
@@ -496,6 +500,7 @@ export const navigation = [
         children: [
           { key: "ops-team-overall", label: "Overall Report", href: "/admin/operations/team/overall", page: "operations_team/overall_report.php", permission: "operations.overall" },
           { key: "ops-team-agents", label: "Agent Report", href: "/admin/operations/team/agents", page: "operations_team/agent_report.php", permission: "operations.team" },
+          { key: "ops-accountability", label: "Accountability", href: "/admin/accountability", page: "dispatch_accountability.php", permission: "dispatch.report" },
           { key: "dashboard-logistics", label: "Logistics Operations Dashboard", href: "/admin/dashboards/logistics", page: "logistics_operations_dashboard.php", permission: "dashboard.logistics" },
         ],
       },
@@ -562,6 +567,7 @@ export const navigation = [
         sensitive: true,
         children: [
           { key: "payouts-cycles", label: "Payout Vendor", href: "/admin/payouts", page: "payout_new.php", permission: "payouts" },
+          { key: "finance-shipping-recon", label: "Shipping Reconciliation", href: "/admin/finance/shipping-reconciliation", page: "shipping_reconciliation.php", permission: "dispatch.recon" },
           { key: "finance-hold-ledger", label: "Hold Ledger", href: "/admin/finance/hold-ledger", page: "hold_ledger.php", permission: "finance.holdLedger" },
           { key: "b2b-settlements", label: "B2B Settlements", href: "/admin/b2b/settlements", page: "b2b_orders/settlements.php", permission: "b2b.finance" },
           { key: "payouts-items", label: "Payout Items", href: "/admin/payouts/items", permission: "payouts" },

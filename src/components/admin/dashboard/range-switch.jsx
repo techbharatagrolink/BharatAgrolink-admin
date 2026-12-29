@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/states";
 import { StaticGrid } from "@/components/data-table/static-grid";
 import { ExportBar, ExportButton } from "@/components/data-table/export-button";
 import { ColumnsButton } from "@/components/data-table/columns-button";
@@ -69,10 +70,11 @@ function cellExportValue(column, row) {
  * may export (`canExport(user)`), as the rows are handed to the browser for the file. `exportColumns`
  * ([{ label, value(row) }]) sets the file's columns; otherwise each column's cell is used (see cellExportValue).
  * `selectable` adds row checkboxes on the desktop table, with Copy / Export selected for the ticked rows.
+ * `empty` is a line of text or a ready element (an EmptyState).
  * `columnsButton` adds the main tables' Columns button (choose the columns shown) beside Export, on the desktop table.
  */
 export function MiniTable({ columns, rows, empty = "No records.", exportName, exportColumns, selectable = false, remember = true, columnsButton = false }) {
-  if (!rows.length) return <p className="px-4 py-6 text-center text-sm text-ink-muted">{empty}</p>;
+  if (!rows.length) return typeof empty === "string" ? <p className="px-4 py-6 text-center text-sm text-ink-muted">{empty}</p> : empty;
   const sheet = exportName || selectable
     ? exportMatrix(
         exportColumns ?? columns.filter((c) => c.export !== false).map((c) => ({ label: typeof c.label === "string" ? c.label : c.key, value: (row) => cellExportValue(c, row) })),
@@ -134,7 +136,11 @@ export function MiniTable({ columns, rows, empty = "No records.", exportName, ex
       </ul>
       {/* Desktop: the shared AG Grid look. Cells are drawn here (server or client) and handed over as
           finished elements, because server pages can't pass render functions to a client component. */}
-      <div className="hidden md:block">
+      <div className="group/grid hidden md:block">
+        {/* The grid is drawn in the browser, a second or two after the page: until then show that rows are coming, not an empty card. */}
+        <div className="space-y-4 px-4 pt-4 group-has-[.ag-root]/grid:hidden" role="status" aria-label="Loading the table">
+          {rows.slice(0, 6).map((row, i) => <Skeleton key={i} className="h-4 w-full" />)}
+        </div>
         <StaticGrid
           columns={columns.map(({ key, label, align, wrap, width, growable }) => ({ key, label: typeof label === "string" ? label : "", align, wrap, width, growable }))}
           rows={rows.map((row, i) => ({

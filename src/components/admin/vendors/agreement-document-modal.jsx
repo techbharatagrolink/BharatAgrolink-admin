@@ -199,7 +199,7 @@ export function AgreementDocumentModal({ seller, open, onClose }) {
           <FileText className="size-5 text-brand-600" />
           <span>Seller SLA & Business Agreement</span>
           <StatusBadge status={isAccepted ? "delivered" : "pending"} dot>
-            {isAccepted ? "Accepted (v2.0)" : "Pending Acceptance"}
+            {isAccepted ? `Accepted (v${seller.version || agreementMeta.version})` : "Pending Acceptance"}
           </StatusBadge>
         </div>
       }
