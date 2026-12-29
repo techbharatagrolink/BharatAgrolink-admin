@@ -42,16 +42,16 @@ export default async function AccountabilityPage({ searchParams }) {
           <Card>
             <CardHeader title="Operations staff" />
             <MiniTable exportName={name("staff-accountability")} empty={noParcels} columns={[
-              { key: "name", label: "Name" }, { key: "parcels", label: "Parcels", align: "right" }, { key: "reviewOnTime", label: "Reviewed on time", align: "right", render: (r) => pct(r.reviewOnTime) }, { key: "manifestOnTime", label: "Manifest on time", align: "right", render: (r) => pct(r.manifestOnTime) },
-              { key: "staffDelays", label: "Own delays", align: "right" }, { key: "openCases", label: "Open cases", align: "right" }, { key: "casesWithoutAction", label: "Cases without action", align: "right" },
+              { key: "name", label: "Name", width: 190 }, { key: "parcels", label: "Parcels", width: 130, align: "right" }, { key: "reviewOnTime", label: "Reviewed on time", width: 200, align: "right", render: (r) => pct(r.reviewOnTime) }, { key: "manifestOnTime", label: "Manifest on time", width: 200, align: "right", render: (r) => pct(r.manifestOnTime) },
+              { key: "staffDelays", label: "Own delays", width: 150, align: "right" }, { key: "openCases", label: "Open cases", width: 150, align: "right" }, { key: "casesWithoutAction", label: "Cases without action", width: 220, align: "right" },
             ]} rows={data.staff.map((r) => ({ ...r, id: r.name }))} />
           </Card>
           <Card>
             <CardHeader title="Sellers" />
             <MiniTable exportName={name("seller-accountability")} empty={noParcels} columns={[
-              { key: "sellerName", label: "Seller", render: (r) => r.sellerName || r.sellerId }, { key: "parcels", label: "Parcels", align: "right" }, { key: "pickupOnTime", label: "Pickup on time", align: "right", render: (r) => pct(r.pickupOnTime) },
-              { key: "sellerDelays", label: "Seller's delays", align: "right" }, { key: "otherDelays", label: "Courier / internal delays", align: "right" }, { key: "unconfirmed", label: "Not confirmed", align: "right" }, { key: "leaves", label: "Leaves", align: "right" },
-              { key: "penalties", label: "Penalties", align: "right" }, { key: "penaltyAmount", label: "Penalty amount", align: "right", render: (r) => money(r.penaltyAmount) }, { key: "appeals", label: "Appeals", align: "right" },
+              { key: "sellerName", label: "Seller", width: 240, render: (r) => r.sellerName || r.sellerId }, { key: "parcels", label: "Parcels", width: 130, align: "right" }, { key: "pickupOnTime", label: "Pickup on time", width: 180, align: "right", render: (r) => pct(r.pickupOnTime) },
+              { key: "sellerDelays", label: "Seller's delays", width: 180, align: "right" }, { key: "otherDelays", label: "Courier / internal delays", width: 250, align: "right" }, { key: "unconfirmed", label: "Not confirmed", width: 170, align: "right" }, { key: "leaves", label: "Leaves", width: 130, align: "right" },
+              { key: "penalties", label: "Penalties", width: 140, align: "right" }, { key: "penaltyAmount", label: "Penalty amount", width: 190, align: "right", render: (r) => money(r.penaltyAmount) }, { key: "appeals", label: "Appeals", width: 130, align: "right" },
             ]} rows={data.sellers.map((r) => ({ ...r, id: r.sellerId }))} />
           </Card>
           <Card>
