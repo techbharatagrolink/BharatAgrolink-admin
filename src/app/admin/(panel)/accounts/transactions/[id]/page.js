@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowLeft, CalendarDays, Download, ExternalLink, FileText, History, MapPin, ReceiptText } from "lucide-react";
+import { ArrowDown, ArrowLeft, CalendarDays, Download, ExternalLink, FileText, History, MapPin, ReceiptText, Wallet } from "lucide-react";
 import { checkPermission } from "@/lib/auth/session";
 import { getJournalTransaction } from "@/lib/services/admin/finance-books";
 import { Notice, PageHeader } from "@/components/ui/page";
@@ -11,10 +11,10 @@ import { BOOKS, BOOKS_PERMISSION, invoiceHref, money } from "@/components/admin/
 export const metadata = { title: "Transaction Details" };
 
 /*
- * Transaction Details of one ledger entry (ledger rows' document icon), laid out like Delhivery One's transaction
- * page: number, type and date on top; the amount, order, AWB and notes; the lines and taxes; delivery details;
- * and on the right every entry of the same order as a timeline. "Export to Excel" downloads the full report
- * (with links to the original invoice files we received).
+ * Transaction Details (ledger rows' document icon), laid out like Delhivery One's transaction page and about the
+ * money itself, not the journal: the transaction's own id (payment id, AWB, UTR...), the amount with Money in /
+ * Money out, what it was made of in plain words, the order and delivery, and every transaction of the same order
+ * as a timeline. "Export to Excel" downloads the full Transaction Report.
  */
 
 const TONE = {
@@ -26,6 +26,8 @@ const TONE = {
 const tone = (source) => TONE[source] ?? "bg-[#f2f3f7] text-[#4b5563]";
 const card = "rounded-xl border border-[#e5e7eb] bg-white p-5";
 const blue = "text-[#4f6bed] hover:underline";
+const signed = (v) => (v.direction === "in" ? "+ " : v.direction === "out" ? "- " : "") + `₹ ${money(v.amount)}`;
+const dirTone = (v) => (v.direction === "in" ? "text-[#1f9d55]" : v.direction === "out" ? "text-[#d6455d]" : "text-ink");
 
 function CardHead({ icon: Icon, children }) {
   return (
@@ -38,18 +40,14 @@ function CardHead({ icon: Icon, children }) {
 
 function Field({ label, children }) {
   return (
-    <div>
+    <div className="min-w-0">
       <div className="text-[13px] font-medium text-[#374151]">{label}</div>
-      <div className="mt-0.5 text-[14px] text-ink">{children || "—"}</div>
+      <div className="mt-0.5 break-words text-[14px] text-ink">{children || "—"}</div>
     </div>
   );
 }
 
-const summary = (lines) => {
-  const dr = lines.find((l) => l.debit > 0);
-  const cr = lines.find((l) => l.credit > 0);
-  return [dr?.name, cr?.name].filter(Boolean).join(" → ");
-};
+const OrderLink = ({ id }) => <Link href={`/admin/orders/${encodeURIComponent(id)}`} className={cn(blue, "inline-flex items-center gap-1")}>{id}<ExternalLink className="size-3.5" /></Link>;
 
 export default async function TransactionPage({ params }) {
   const { user, allowed } = await checkPermission(BOOKS_PERMISSION);
@@ -59,28 +57,30 @@ export default async function TransactionPage({ params }) {
   if (!result.ok) return (<><PageHeader title="Transaction Details" /><Notice tone="warning">{result.message}</Notice></>);
   const d = result.data;
   const j = d.journal;
+  const v = j.view;
   const o = d.order;
-  const timeline = [{ ...j, lines: d.lines, current: true }, ...d.related].sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.id - a.id);
-  const dr = d.lines.reduce((s, l) => s + l.debit, 0);
-  const cr = d.lines.reduce((s, l) => s + l.credit, 0);
+  const timeline = [{ ...j, current: true }, ...d.related].sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.id - a.id);
+  const partsTotal = Math.round(v.parts.reduce((s, p) => s + p.amount, 0) * 100) / 100;
 
   return (
     <div className="mx-auto max-w-[1080px] px-4 py-6">
       <div className="mb-6 flex items-center gap-3">
-        <Link href={`${BOOKS}/journals/${j.id}`} className="flex size-10 items-center justify-center rounded-lg border border-[#e5e7eb] bg-white text-ink hover:bg-[#f2f3f7]" title="Open the journal"><ArrowLeft className="size-4" /></Link>
+        <Link href={o?.orderId ? `/admin/orders/${encodeURIComponent(o.orderId)}` : `${BOOKS}/general-ledger`} className="flex size-10 items-center justify-center rounded-lg border border-[#e5e7eb] bg-white text-ink hover:bg-[#f2f3f7]" title="Back"><ArrowLeft className="size-4" /></Link>
         <span className="text-[16px] font-semibold text-ink">Transaction Details</span>
       </div>
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="text-[12px] font-medium uppercase tracking-wide text-[#6b7280]">{v.idLabel}</div>
+          <div className="mt-1 flex items-center gap-3">
             <span className="flex size-9 items-center justify-center rounded-lg bg-[#3b4a6b] text-white"><ReceiptText className="size-[18px]" /></span>
-            <h1 className="text-[26px] font-bold text-ink">{j.journalNo}</h1>
+            <h1 className="break-all text-[24px] font-bold text-ink">{v.id ?? o?.orderId ?? j.type}</h1>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className={cn("rounded-full px-3 py-1 text-[12px] font-semibold", tone(j.source))}>{j.type}</span>
+            {v.direction && <span className={cn("rounded-full px-3 py-1 text-[12px] font-semibold", v.direction === "in" ? "bg-[#e9f7ef] text-[#1f9d55]" : "bg-[#fdecee] text-[#d6455d]")}>{v.direction === "in" ? "Money in" : "Money out"}</span>}
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f2f3f7] px-3 py-1 text-[12px] font-medium text-[#374151]"><CalendarDays className="size-3.5" />Transaction Date: {formatDate(j.date)}</span>
-            {j.cancelled && <span className="rounded-full bg-[#fdecee] px-3 py-1 text-[12px] font-semibold text-[#d6455d]">Reversed / void</span>}
+            {j.cancelled && <span className="rounded-full bg-[#fdecee] px-3 py-1 text-[12px] font-semibold text-[#d6455d]">Reversed</span>}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -91,49 +91,41 @@ export default async function TransactionPage({ params }) {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_330px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           <section className={card}>
-            <CardHead icon={ReceiptText}>Amount Details</CardHead>
+            <CardHead icon={ReceiptText}>Transaction Details</CardHead>
             <div className="rounded-lg bg-[#f7f8fa] p-6">
               <div className="text-center">
-                <div className="text-[15px] text-[#374151]">Entry Amount</div>
-                <div className="mt-1 text-[32px] font-bold tabular-nums text-ink">₹ {money(j.total)}</div>
+                <div className="text-[15px] text-[#374151]">{v.headline ?? "Amount"}</div>
+                <div className={cn("mt-1 text-[32px] font-bold tabular-nums", dirTone(v))}>{signed(v)}</div>
               </div>
               <div className="mt-6 grid gap-5 sm:grid-cols-3">
-                <Field label="Order ID">{o?.orderId ? <Link href={`/admin/orders/${encodeURIComponent(o.orderId)}`} className={cn(blue, "inline-flex items-center gap-1")}>{o.orderId}<ExternalLink className="size-3.5" /></Link> : j.reference}</Field>
-                <Field label="AWB Number">{o?.awb}</Field>
-                <Field label="Courier / Payment">{[o?.courier, o?.paymentMode ? String(o.paymentMode).toUpperCase() : null].filter(Boolean).join(" · ")}</Field>
+                <Field label="Order ID">{o?.orderId ? <OrderLink id={o.orderId} /> : null}</Field>
+                <Field label={v.idLabel}>{v.id}</Field>
+                {o?.awb && v.idLabel !== "AWB Number" && <Field label="AWB Number">{o.awb}</Field>}
+                {o?.courier && <Field label="Courier">{o.courier}</Field>}
+                {o?.paymentMode && <Field label="Order payment">{String(o.paymentMode).toUpperCase()}</Field>}
+                {v.facts.map((f) => <Field key={f.label} label={f.label}>{f.value}</Field>)}
                 <div className="sm:col-span-3"><Field label="Notes">{j.narration}</Field></div>
               </div>
             </div>
-
-            <table className="mt-5 w-full table-fixed border-collapse text-[13px]">
-              <colgroup><col /><col className="w-[30%]" /><col className="w-[110px]" /><col className="w-[110px]" /></colgroup>
-              <thead><tr className="border-y border-[#e5e7eb] bg-[#f9fafb] text-left text-[11px] uppercase tracking-wide text-[#6b7280]">
-                <th className="px-3 py-2 font-semibold">Account</th><th className="px-3 py-2 font-semibold">Party / Order</th><th className="px-3 py-2 text-right font-semibold">Debit</th><th className="px-3 py-2 text-right font-semibold">Credit</th>
-              </tr></thead>
-              <tbody>
-                {d.lines.map((l, i) => (
-                  <tr key={i} className="border-b border-[#f0f0f4] align-top">
-                    <td className="px-3 py-2.5"><span className="text-[#6b7280]">{l.code}</span> {l.name}{l.description && <div className="text-[12px] text-[#6b7280]">{l.description}</div>}</td>
-                    <td className="px-3 py-2.5 text-[#374151]">{l.party ?? "—"}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{l.debit ? money(l.debit) : ""}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{l.credit ? money(l.credit) : ""}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot><tr className="font-semibold"><td colSpan={2} className="px-3 py-2.5 text-right">Total</td><td className="px-3 py-2.5 text-right tabular-nums">{money(dr)}</td><td className="px-3 py-2.5 text-right tabular-nums">{money(cr)}</td></tr></tfoot>
-            </table>
-
-            {d.taxes.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {d.taxes.map((t, i) => (
-                  <span key={i} className="rounded-full bg-[#fff4e5] px-3 py-1 text-[12px] font-medium text-[#b45309]">{t.name}: ₹ {money(t.debit || t.credit)}</span>
-                ))}
-              </div>
-            )}
           </section>
+
+          {v.parts.length > 0 && (
+            <section className={card}>
+              <CardHead icon={Wallet}>{v.direction === "in" ? "Where this money went" : v.direction === "out" ? "Paid out to" : "Made of"}</CardHead>
+              <ul className="divide-y divide-[#f0f0f4]">
+                {v.parts.map((p, i) => (
+                  <li key={i} className="flex items-center justify-between gap-4 py-2.5 text-[14px]">
+                    <span><span className="text-ink">{p.label}</span><span className="ml-2 text-[12px] text-[#9ca3af]">{p.account}</span></span>
+                    <span className="tabular-nums text-ink">₹ {money(p.amount)}</span>
+                  </li>
+                ))}
+                <li className="flex items-center justify-between gap-4 py-2.5 text-[14px] font-semibold"><span>Total</span><span className="tabular-nums">₹ {money(partsTotal)}</span></li>
+              </ul>
+            </section>
+          )}
 
           {o && (
             <section className={card}>
@@ -162,28 +154,26 @@ export default async function TransactionPage({ params }) {
           {o?.orderId && (
             <div className="mb-4 flex items-center justify-between border-b border-[#e5e7eb] pb-3 text-[14px]">
               <span className="font-medium text-ink">Order ID</span>
-              <Link href={`/admin/orders/${encodeURIComponent(o.orderId)}`} className={cn(blue, "inline-flex items-center gap-1")}>{o.orderId}<ExternalLink className="size-3.5" /></Link>
+              <OrderLink id={o.orderId} />
             </div>
           )}
-          <div>
-            {timeline.map((t, i) => (
-              <div key={t.id}>
-                {i > 0 && <div className="flex justify-center py-1 text-[#9ca3af]"><ArrowDown className="size-4" /></div>}
-                <Link href={`${BOOKS}/transactions/${t.id}`} className={cn("block rounded-lg border p-3 hover:bg-[#f9fafb]", t.current ? "border-[#4f6bed] ring-1 ring-[#4f6bed]" : "border-[#e5e7eb]")}>
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[13px] font-semibold text-ink">{t.journalNo}</span>
-                    <span className="text-[13px] font-semibold tabular-nums text-ink">₹ {money(t.total)}</span>
-                  </div>
-                  <div className="mt-1 flex items-center justify-between gap-2">
-                    <span className={cn("rounded px-2 py-0.5 text-[11px] font-semibold", tone(t.source))}>{t.type}</span>
-                    <span className="text-[12px] text-[#6b7280]">{formatDate(t.date)}</span>
-                  </div>
-                  {summary(t.lines) && <div className="mt-2 border-t border-[#f0f0f4] pt-2 text-[12px] text-[#4b5563]">{summary(t.lines)}</div>}
-                </Link>
-              </div>
-            ))}
-          </div>
-          {d.more && <p className="mt-3 text-[12px] text-[#6b7280]">More entries exist; open the order or the account ledger for all of them.</p>}
+          {timeline.map((t, i) => (
+            <div key={t.id}>
+              {i > 0 && <div className="flex justify-center py-1 text-[#9ca3af]"><ArrowDown className="size-4" /></div>}
+              <Link href={`${BOOKS}/transactions/${t.id}`} className={cn("block rounded-lg border p-3 hover:bg-[#f9fafb]", t.current ? "border-[#4f6bed] ring-1 ring-[#4f6bed]" : "border-[#e5e7eb]")}>
+                <div className="flex items-start justify-between gap-2">
+                  <span className="break-all text-[13px] font-semibold text-ink">{t.view.id ?? t.type}</span>
+                  <span className={cn("shrink-0 text-[13px] font-semibold tabular-nums", dirTone(t.view))}>{signed(t.view)}</span>
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className={cn("rounded px-2 py-0.5 text-[11px] font-semibold", tone(t.source))}>{t.type}</span>
+                  <span className="text-[12px] text-[#6b7280]">{formatDate(t.date)}</span>
+                </div>
+                {t.view.headline && <div className="mt-2 border-t border-[#f0f0f4] pt-2 text-[12px] text-[#4b5563]">{t.view.headline}</div>}
+              </Link>
+            </div>
+          ))}
+          {d.more && <p className="mt-3 text-[12px] text-[#6b7280]">More transactions exist; open the order for all of them.</p>}
         </aside>
       </div>
     </div>
