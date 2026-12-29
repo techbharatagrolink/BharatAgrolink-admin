@@ -12,9 +12,9 @@ export const agreementMeta = {
   title: "Seller SLA & Business Agreement",
   company: "Agrolink Manufacturing Private Limited",
   platform: "Bharat Agrolink (Agrolink Manufacturing Pvt. Ltd.)",
-  effectiveDate: "2026-10-14",
-  version: "2.0",
-  fileName: "Bharat-AgroLink-Seller-SLA-Agreement-v2.0.pdf",
+  effectiveDate: "2026-12-29",
+  version: "2.1",
+  fileName: "Bharat-AgroLink-Seller-SLA-Agreement-v2.1.pdf",
   footer: "Where Dreams Take Root | www.bharatagrolink.com | +91-9993051222 | bharatagroinkofficial@gmail.com",
 };
 
@@ -167,7 +167,7 @@ export const agreementSections = [
           ["– Platform Deductions", "Confidential", "As per Seller Commercial Agreement"],
           total("= Seller NRV", "₹ 682.00", "Seller's declared price"),
           ["– TCS", "₹ 6.82", "As applicable — Income Tax Act"],
-          ["– Penalty (if applicable)", "₹ 0.00", "As per Dispatch SLA — Section 7"],
+          ["– Penalty (if applicable)", "₹ 0.00", "As per Dispatch SLA and Penalty Policy — Sections 7 and 8"],
           ["– Weight Discrepancy (if any)", "₹ 0.00", "As per Packaging clause — Section 9"],
           total("= Seller Payout", "₹ 675.18", "Net amount credited to Seller")
         ),
@@ -255,7 +255,17 @@ export const agreementSections = [
     key: "Penalties & Deductions",
     title: "Penalty & Deduction Policy",
     blocks: [
-      p("Penalties apply only when dispatch timelines are not met. If applicable, they will be auto-adjusted in your settlement — we always aim to keep these at zero."),
+      p("Penalties apply when dispatch timelines are not met (Section 7) or in the cases listed below. If applicable, they will be auto-adjusted in your settlement — we always aim to keep these at zero."),
+      sub("8.1", "Seller Fault Penalties"),
+      p("Besides the Dispatch SLA penalties in Section 7, a penalty applies per order when the Seller causes one of the following. The actual loss is recovered in addition to the penalty:"),
+      table(
+        ["Code", "Violation", "Penalty", "Also Recovered"],
+        ["SEL-01", "Order rejected after the product was shown as in stock", "₹50 Per Order", "Actual cost incurred"],
+        ["SEL-02", "Order cancelled because of the Seller", "₹100 Per Order", "Actual cost incurred"],
+        ["SEL-13", "Product damaged because of packaging", "₹100 Per Order", "Actual product and logistics loss"],
+        ["SEL-15", "Wrong product dispatched", "₹100 Per Order", "Actual return and replacement cost"],
+        ["SEL-17", "Expired product dispatched", "₹500 Per Order", "Full actual loss"],
+      ),
       list("Listing restrictions", "Temporary suspension", "Account deactivation"),
     ],
   },
