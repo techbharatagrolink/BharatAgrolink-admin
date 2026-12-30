@@ -54,6 +54,9 @@ export const getVendors = (sp, user) => {
   return read("vendors", user, { q: str(sp.q), status: VENDOR_STATUSES.includes(status) ? status : "active" }, "vendors");
 };
 export const getVendor = (id, user) => read(`vendors/${id}`, user, {}, "the vendor");
+/** Invoice PDFs from Google Drive that belong to the provider, each with its entry. */
+export const getVendorInvoiceFiles = (id, user) => read(`vendors/${id}/invoice-files`, user, {}, "the invoices from Drive");
+export const postForeignInvoice = (id, amount, user) => write(`invoice-files/${Number.parseInt(id, 10) || 0}/rupees`, user, "POST", { amount }, "Could not add this invoice.");
 
 export const getExpenses = (sp, user) => read("expenses", user, {
   from: date(sp.from), to: date(sp.to), q: str(sp.q), vendorId: int(sp.vendorId), accountCode: str(sp.accountCode), page: int(sp.page) ?? 1,

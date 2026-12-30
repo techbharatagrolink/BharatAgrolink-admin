@@ -63,6 +63,7 @@ export const STATEMENT_KINDS = ["all", "opening", "sale", "payout", "other"];
 export const getSellerStatement = (vendorId, sp, user) => read(`sellers/${encodeURIComponent(vendorId)}/statement`, user, {
   from: date(sp.from), to: date(sp.to), kind: pick(sp.kind, STATEMENT_KINDS, "all"), view: pick(sp.view, ["lines", "payouts"], "lines"), page: int(sp.page) ?? 1,
 }, "the seller statement");
+export const getSellerInvoiceFiles = (vendorId, user) => read(`sellers/${encodeURIComponent(vendorId)}/invoice-files`, user, {}, "the invoices from Drive");
 export const getArAging = (sp, user) => read("ar-aging", user, { asOf: date(sp.asOf) }, "the AR aging");
 
 export const createSalesDoc = (body, user) => write("docs", user, body, "Could not save the invoice.");

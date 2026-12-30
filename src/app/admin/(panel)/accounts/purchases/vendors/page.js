@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/form";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { PermissionDenied } from "@/components/ui/states";
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Amount, BOOKS_PERMISSION, BooksTable, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
 import { listHref, PURCHASES } from "@/components/admin/finance/purchases/purchase-parts";
@@ -50,12 +51,15 @@ export default async function VendorsPage({ searchParams }) {
                 <th className={th}>Company</th>
                 <th className={th}>GST</th>
                 <th className={th}>Phone</th>
+                <th className={thR}>Entries</th>
+                <th className={thR}>Total spent (₹)</th>
+                <th className={th}>Last entry</th>
                 <th className={thR}>Payables (₹)</th>
                 <th className={thR}>Unused credits (₹)</th>
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 && <tr><td className={cn(td, "py-8 text-center text-ink-muted")} colSpan={6}>No providers here yet.</td></tr>}
+              {rows.length === 0 && <tr><td className={cn(td, "py-8 text-center text-ink-muted")} colSpan={9}>No providers here yet.</td></tr>}
               {rows.map((v) => (
                 <tr key={v.id} className={cn(!v.isActive && "opacity-55")}>
                   <td className={td}>
@@ -68,6 +72,9 @@ export default async function VendorsPage({ searchParams }) {
                     {v.gstin && <div className="tabular text-ink-muted">{v.gstin}</div>}
                   </td>
                   <td className={td}>{v.phone ?? ""}</td>
+                  <td className={tdR}>{v.entries ? <Link href={`${base}/${v.id}?tab=transactions`} className="text-[#408dfb] hover:underline">{v.entries}</Link> : "—"}</td>
+                  <td className={tdR}><Amount value={v.spent} /></td>
+                  <td className={cn(td, "whitespace-nowrap")}>{v.lastDate ? formatDate(v.lastDate) : "—"}</td>
                   <td className={tdR}><Amount value={v.payables} /></td>
                   <td className={tdR}><Amount value={v.unusedCredits} /></td>
                 </tr>

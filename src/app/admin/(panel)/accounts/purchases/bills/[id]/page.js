@@ -11,6 +11,7 @@ import { Amount, BOOKS_PERMISSION, BooksTable, td, tdR, th, thR } from "@/compon
 import { Field, HistoryList, JournalLink, PURCHASES, rupee, StatusBadge } from "@/components/admin/finance/purchases/purchase-parts";
 import { VoidButton } from "@/components/admin/finance/purchases/purchase-forms";
 import { MakeRecurringButton } from "@/components/admin/finance/purchases/recurring-parts";
+import { OriginalInvoices } from "@/components/admin/finance/purchases/original-invoices";
 
 export const metadata = { title: "Bill" };
 
@@ -68,6 +69,7 @@ export default async function BillPage({ params }) {
               <Field label="Ledger entry"><JournalLink id={b.journalId} no={b.journalNo} /></Field>
               <Field label="Recorded by">{b.createdBy}</Field>
             </dl>
+            <OriginalInvoices journalId={b.journalId} user={user} className="mt-4" />
           </Card>
           <Card>
             <BooksTable>

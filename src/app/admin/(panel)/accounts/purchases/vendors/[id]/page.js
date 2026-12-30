@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 import { ChevronDown, Pencil, Plus, X } from "lucide-react";
 import { checkPermission } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
-import { getBills, getExpenses, getPurchaseHistory, getVendor, getVendorCredits, getVendorPayments, getVendors } from "@/lib/services/admin/finance-purchases";
+import { getBills, getExpenses, getPurchaseHistory, getVendor, getVendorCredits, getVendorInvoiceFiles, getVendorPayments, getVendors } from "@/lib/services/admin/finance-purchases";
 import { Notice, PageHeader } from "@/components/ui/page";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { BOOKS_PERMISSION, invoiceHref } from "@/components/admin/finance/books/books-parts";
 import { HistoryList, PURCHASES } from "@/components/admin/finance/purchases/purchase-parts";
+import { InvoiceFiles } from "@/components/admin/finance/purchases/invoice-files";
 import { TREATMENT_LABEL } from "@/components/admin/finance/purchases/purchase-forms";
 import { inr } from "@/components/admin/finance/sales/sales-view";
 
@@ -78,13 +79,14 @@ export default async function VendorPage({ params, searchParams }) {
   const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab : "overview";
   const needDocs = tab === "transactions" || tab === "statement";
   const none = Promise.resolve(null);
-  const [vendor, list, bills, payments, expenses, credits, history] = await Promise.all([
+  const [vendor, list, bills, payments, expenses, credits, history, files] = await Promise.all([
     getVendor(id, user), getVendors({}, user),
     needDocs ? getBills({ vendorId: id }, user) : none,
     needDocs ? getVendorPayments({ vendorId: id }, user) : none,
     tab === "transactions" ? getExpenses({ vendorId: id, from: "2026-04-01" }, user) : none,
     needDocs ? getVendorCredits({ vendorId: id }, user) : none,
     tab === "comments" ? getPurchaseHistory("vendor", id, user) : none,
+    tab === "transactions" ? getVendorInvoiceFiles(id, user) : none,
   ]);
   if (!vendor.ok) return (<><PageHeader title="Provider" /><Notice tone="warning">{vendor.message}</Notice></>);
   const v = vendor.data;
@@ -205,6 +207,7 @@ export default async function VendorPage({ params, searchParams }) {
                 </tr>
               ))}
             </Block>
+            <InvoiceFiles rows={rowsOf(files)} canAdd={canAdd} />
             <Block title="Bill Payments" count={payRows.length} newHref={canAdd ? `${PURCHASES}/payments/new?vendorId=${v.id}` : null} empty="No payments have been made or recorded yet."
               head={[["Date"], ["Payment#"], ["Reference Number"], ["Payment Mode"], ["Amount", true], ["Unused Amount", true]]}>
               {payRows.map((p) => (

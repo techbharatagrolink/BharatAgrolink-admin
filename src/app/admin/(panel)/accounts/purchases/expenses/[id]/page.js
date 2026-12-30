@@ -12,6 +12,7 @@ import { BOOKS, BOOKS_PERMISSION, invoiceHref, money } from "@/components/admin/
 import { HistoryList, PURCHASES, rupee } from "@/components/admin/finance/purchases/purchase-parts";
 import { TREATMENT_LABEL, VoidButton } from "@/components/admin/finance/purchases/purchase-forms";
 import { MakeRecurringButton } from "@/components/admin/finance/purchases/recurring-parts";
+import { OriginalInvoices } from "@/components/admin/finance/purchases/original-invoices";
 
 export const metadata = { title: "Expense Details" };
 
@@ -113,6 +114,7 @@ export default async function ExpenseDetailsPage({ params, searchParams }) {
             <div className="mt-1 text-[13px] uppercase text-ink">{live ? "Non-billable" : "Void"}{e.reverseCharge ? " · Reverse charge" : ""}{e.version > 1 ? ` · Edited v${e.version}` : ""}</div>
           </div>
           <div className="mb-6"><span className="inline-block bg-[#c9e6f5] px-4 py-1 text-[13px] text-ink">{e.expenseAccountName ?? e.expenseAccountCode}</span></div>
+          <OriginalInvoices journalId={e.journalId} user={user} className="mb-6" />
 
           <div className="max-w-xl">
             <Fact label="Paid Through">{e.paidThroughName ?? e.paidThroughCode}</Fact>

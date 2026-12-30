@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { assertPermission } from "@/lib/auth/session";
 import {
-  applyVendorCredit, createRecurringNow, createRecurringProfile, removeCreditApplication, savePurchase, updateRecurringProfile, voidPurchase,
+  applyVendorCredit, createRecurringNow, createRecurringProfile, postForeignInvoice, removeCreditApplication, savePurchase, updateRecurringProfile, voidPurchase,
 } from "@/lib/services/admin/finance-purchases";
 
 const BASE = "/admin/accounts/purchases";
@@ -37,6 +37,12 @@ async function guarded(action, run) {
   const result = await run(check.user);
   if (result.ok) revalidatePath(BASE, "layout");
   return result;
+}
+
+/** A USD invoice from Drive: makes its expense with the rupees charged on the card. */
+export async function postForeignInvoiceAction(id, amount) {
+  if (!(Number(amount) > 0)) return { ok: false, message: "Enter the rupees charged." };
+  return guarded("add", (user) => postForeignInvoice(id, Number(amount), user));
 }
 
 /** Sets a vendor credit against bills: allocations [{ billId, amount }]. */
