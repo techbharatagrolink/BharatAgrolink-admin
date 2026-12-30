@@ -25,7 +25,7 @@ function summary(a) {
   if (a.entity === "item") return after ? `Item ${after.name ?? ""}${after.isActive === false ? " (inactive)" : ""}` : "";
   if (after?.reversedBy) return `Reversed by ${after.reversedBy} on ${after.date}`;
   if (after?.reverses) return `Reverses ${after.reverses}`;
-  if (after?.total != null) return `₹${after.total} · ${after.lines} lines · ${after.source}${after.sourceRef ? ` ${after.sourceRef}` : ""}`;
+  if (after?.total != null) return [`₹${after.total}`, after.lines != null && `${after.lines} lines`, after.source && `${after.source}${after.sourceRef ? ` ${after.sourceRef}` : ""}`].filter(Boolean).join(" · ");
   return "";
 }
 

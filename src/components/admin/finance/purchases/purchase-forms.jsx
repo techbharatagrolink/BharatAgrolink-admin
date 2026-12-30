@@ -297,7 +297,7 @@ export function ExpenseForm({ expense, meta, vendors: vendorList }) {
           </p>
         </div>
       </Card>
-      <Footer pending={pending} message={message} cancelHref={expense ? `${PURCHASES}/expenses/${expense.id}` : `${PURCHASES}/expenses`} />
+      <Footer pending={pending} message={message} cancelHref={expense?.id ? `${PURCHASES}/expenses/${expense.id}` : `${PURCHASES}/expenses`} />
     </form>
   );
 }

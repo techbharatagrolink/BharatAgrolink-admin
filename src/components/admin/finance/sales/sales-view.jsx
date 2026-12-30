@@ -28,9 +28,10 @@ function intWords(n) {
 }
 /** "Indian Rupee One Thousand Seven Hundred Seventy Only", as on Zoho's receipt. */
 export function rupeeWords(amount) {
-  const paise = Math.round(Number(amount || 0) * 100);
+  const signed = Math.round(Number(amount || 0) * 100);
+  const paise = Math.abs(signed);
   const r = Math.floor(paise / 100), p = paise % 100;
-  return `Indian Rupee ${intWords(r)}${p ? ` and ${intWords(p)} Paise` : ""} Only`;
+  return `${signed < 0 ? "Minus " : ""}Indian Rupee ${intWords(r)}${p ? ` and ${intWords(p)} Paise` : ""} Only`;
 }
 
 /** Zoho's "Journal" tab under an invoice / payment: account, debit, credit and the total. */
