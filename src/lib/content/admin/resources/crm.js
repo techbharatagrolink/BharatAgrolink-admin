@@ -62,6 +62,9 @@ export const crmResources = {
       { key: "aiProductInterest", label: "AI product interest", width: 180, wrap: true },
       { key: "nextFollowUp", label: "Next follow-up", type: "date", sortable: true },
       { key: "city", label: "Location", width: 180 },
+      // the GPS position the customer shared with "Use my current location" on the website or app
+      { key: "latitude", label: "Latitude", type: "mono" },
+      { key: "longitude", label: "Longitude", type: "mono" },
       { key: "district", label: "District" },
       { key: "state", label: "State" },
       { key: "pincode", label: "PIN", type: "mono" },

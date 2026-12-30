@@ -494,6 +494,12 @@ export const navigation = [
         children: [{ key: "bulk-shipments", label: "Bulk Shipments", href: "/admin/bulk-orders/shipments", page: "bulk_orders/shipments.php", permission: "bulk.shipments" }],
       },
       {
+        key: "delivery-intel",
+        label: "Delivery Intelligence",
+        icon: "MapPin",
+        children: [{ key: "delivery-intel-hubs", label: "Hub & Distance Map", href: "/admin/operations/delivery-intelligence", page: "delivery_intelligence.php", permission: "operations.deliveryIntel" }],
+      },
+      {
         key: "ops-reports",
         label: "Operations Reports",
         icon: "FileBarChart",

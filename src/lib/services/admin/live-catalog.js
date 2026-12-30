@@ -178,6 +178,8 @@ const EXTRA_PAGES = {
   "cms.notifications": ["notification.php", "notification_list.php"],
   "cms.redirects": ["redirects.php"],
   "operations.center": ["ndr_escalations.php"],
+  // Delhivery hubs near an address, by road: its own menu, same key as /admin/delivery-intel in the API.
+  "operations.deliveryIntel": ["delivery_intelligence.php"],
   "support.settings": ["admin_dashboard.php"],
   // Live summary cards on Manage Orders: their own grant (operations roles + super admin), same as the API.
   "orders.summary": ["orders_live_summary.php"],
@@ -336,6 +338,7 @@ export const LIVE_ADMIN_PATHS = new Set([
   "/admin/operations/team/records",
   "/admin/my-orders",
   "/admin/my-orders/records",
+  "/admin/operations/delivery-intelligence",
   "/admin/dispatch-control",
   "/admin/self-shipping",
   "/admin/accountability",
