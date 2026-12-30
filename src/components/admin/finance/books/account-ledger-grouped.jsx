@@ -137,13 +137,14 @@ export function AccountLedgerBunch({ d }) {
   const sign = nb === "Dr" ? 1 : -1;
   const groups = new Map();
   for (const l of d.items) {
-    if (!groups.has(l.journalId)) groups.set(l.journalId, { id: l.journalId, no: l.journalNo, date: String(l.date).slice(0, 10), source: l.source, reference: l.reference, narration: l.narration, orders: new Set(), lines: 0, debit: 0, credit: 0, invoice: null });
+    if (!groups.has(l.journalId)) groups.set(l.journalId, { id: l.journalId, no: l.journalNo, date: String(l.date).slice(0, 10), source: l.source, reference: l.reference, narration: l.narration, orders: new Set(), lines: 0, debit: 0, credit: 0, invoice: null, fileKey: null });
     const g = groups.get(l.journalId);
     if (l.refType === "order" && l.refId) g.orders.add(l.refId);
     g.lines += 1;
     g.debit += Math.round((Number(l.debit) || 0) * 100);
     g.credit += Math.round((Number(l.credit) || 0) * 100);
     g.invoice ||= l.serviceInvoice ?? null;
+    g.fileKey ||= l.fileKey ?? null;
   }
   let run = Math.round((Number(d.opening) || 0) * 100);
   const rows = [...groups.values()].map((g) => { run += sign * (g.debit - g.credit); return { ...g, run: run / 100 }; });
@@ -179,6 +180,7 @@ export function AccountLedgerBunch({ d }) {
                   <div className="flex flex-col gap-0.5">
                     {g.source === "order_delivery" && <a href={invoiceHref({ docKey: `bunch:${g.id}` })} target="_blank" rel="noreferrer" className={cn(blue, "hover:underline")}>Order report</a>}
                     {g.invoice && <a href={invoiceHref({ docKey: g.invoice.key })} target="_blank" rel="noreferrer" className={cn(blue, "hover:underline")}>Service invoice {g.invoice.no}</a>}
+                    {g.fileKey && <a href={invoiceHref({ docKey: g.fileKey })} target="_blank" rel="noreferrer" className={cn(blue, "hover:underline")}>Original invoice</a>}
                     <a href={`${BOOKS}/transactions/${g.id}`} target="_blank" rel="noreferrer" className={cn(blue, "hover:underline")}>Transaction details</a>
                   </div>
                 </td>

@@ -47,7 +47,7 @@ const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max
 
 /** Zoho "Attach Receipt": pick or drag & drop up to 5 PDF / JPG / PNG files of 10 MB each. */
 const OK_TYPES = ["application/pdf", "image/jpeg", "image/png"];
-function ReceiptPicker({ files, setFiles, already = 0 }) {
+export function ReceiptPicker({ files, setFiles, already = 0 }) {
   const { notify } = useToast();
   const [over, setOver] = useState(false);
   const room = MAX_FILES - already;

@@ -13,6 +13,8 @@ import { HistoryList, PURCHASES, rupee } from "@/components/admin/finance/purcha
 import { TREATMENT_LABEL, VoidButton } from "@/components/admin/finance/purchases/purchase-forms";
 import { MakeRecurringButton } from "@/components/admin/finance/purchases/recurring-parts";
 import { OriginalInvoices } from "@/components/admin/finance/purchases/original-invoices";
+import { RecordAttachments } from "@/components/admin/finance/record-attachments";
+import { getAttachments } from "@/lib/services/admin/finance-banking";
 
 export const metadata = { title: "Expense Details" };
 
@@ -104,7 +106,7 @@ export default async function ExpenseDetailsPage({ params, searchParams }) {
             </details>
           )}
           {can(user, BOOKS_PERMISSION, "add") && <Link href={`${base}/new?clone=${e.id}`} className={tool}>Clone</Link>}
-          {live && can(user, BOOKS_PERMISSION, "delete") && <span className="px-2"><VoidButton kind="expense" id={e.id} label="Void" /></span>}
+          {live && can(user, BOOKS_PERMISSION, "delete") && <span className="px-2"><VoidButton kind="expense" id={e.id} /></span>}
         </div>
 
         <div className="px-6 py-6">
@@ -115,6 +117,7 @@ export default async function ExpenseDetailsPage({ params, searchParams }) {
           </div>
           <div className="mb-6"><span className="inline-block bg-[#c9e6f5] px-4 py-1 text-[13px] text-ink">{e.expenseAccountName ?? e.expenseAccountCode}</span></div>
           <OriginalInvoices journalId={e.journalId} user={user} className="mb-6" />
+          <div className="mb-6"><RecordAttachments entity="expense" id={e.id} attachments={(await getAttachments("expense", e.id, user)).data ?? []} canEdit={live && can(user, BOOKS_PERMISSION, "edit")} /></div>
 
           <div className="max-w-xl">
             <Fact label="Paid Through">{e.paidThroughName ?? e.paidThroughCode}</Fact>

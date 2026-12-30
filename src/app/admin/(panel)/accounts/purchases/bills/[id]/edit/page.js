@@ -16,7 +16,6 @@ export default async function EditBillPage({ params }) {
   const failed = [meta, vendors, bill].find((r) => !r.ok);
   let blocked = null;
   if (!failed && bill.data.status === "void") blocked = "A void bill cannot be edited.";
-  else if (!failed && bill.data.paid > 0) blocked = "This bill has payments against it. Void those payments first, then edit the bill.";
   return (
     <>
       <PageHeader title={bill.ok ? `Edit Bill ${bill.data.billNo}` : "Edit Bill"} description="Saving reverses the old entry and posts a new one." />

@@ -107,7 +107,7 @@ export async function uncategorizeBankLineAction(id) {
   return result;
 }
 
-const ENTITIES = ["expense", "bank_line"];
+const ENTITIES = ["expense", "bank_line", "bill", "vendor_payment"];
 
 /** Zoho "Attach Receipt": formData holds up to 5 "files". */
 export async function attachFilesAction(entity, id, formData) {

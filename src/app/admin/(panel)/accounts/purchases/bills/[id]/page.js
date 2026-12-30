@@ -4,7 +4,7 @@ import { can } from "@/lib/auth/permissions";
 import { getBill, getPurchaseHistory } from "@/lib/services/admin/finance-purchases";
 import { Notice, PageHeader } from "@/components/ui/page";
 import { Card } from "@/components/ui/card";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { PermissionDenied } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { Amount, BOOKS_PERMISSION, BooksTable, td, tdR, th, thR } from "@/components/admin/finance/books/books-parts";
@@ -12,6 +12,8 @@ import { Field, HistoryList, JournalLink, PURCHASES, rupee, StatusBadge } from "
 import { VoidButton } from "@/components/admin/finance/purchases/purchase-forms";
 import { MakeRecurringButton } from "@/components/admin/finance/purchases/recurring-parts";
 import { OriginalInvoices } from "@/components/admin/finance/purchases/original-invoices";
+import { RecordAttachments } from "@/components/admin/finance/record-attachments";
+import { getAttachments } from "@/lib/services/admin/finance-banking";
 
 export const metadata = { title: "Bill" };
 
@@ -28,7 +30,7 @@ export default async function BillPage({ params }) {
   const { user, allowed } = await checkPermission(BOOKS_PERMISSION);
   if (!allowed) return (<><PageHeader title="Bill" /><PermissionDenied module="Accounts" /></>);
   const { id } = await params;
-  const [result, history] = await Promise.all([getBill(id, user), getPurchaseHistory("bill", id, user)]);
+  const [result, history, files] = await Promise.all([getBill(id, user), getPurchaseHistory("bill", id, user), getAttachments("bill", id, user)]);
   if (!result.ok) return (<><PageHeader title="Bill" /><Notice tone="warning">{result.message}</Notice></>);
   const b = result.data;
   const live = b.status !== "void";
@@ -43,13 +45,11 @@ export default async function BillPage({ params }) {
         meta={<StatusBadge status={b.status} dueDate={b.dueDate} />}
         actions={(
           <div className="flex flex-wrap gap-2">
-            {live && canEdit && ((b.paid > 0 || b.creditsApplied > 0)
-              ? <Button variant="secondary" size="sm" disabled title="Void its payments / remove credits first">Edit</Button>
-              : <ButtonLink href={`${PURCHASES}/bills/${b.id}/edit`}>Edit</ButtonLink>)}
+            {live && canEdit && <ButtonLink href={`${PURCHASES}/bills/${b.id}/edit`}>Edit</ButtonLink>}
             {can(user, BOOKS_PERMISSION, "add") && <ButtonLink href={`${PURCHASES}/bills/new?clone=${b.id}`}>Clone</ButtonLink>}
             {live && can(user, BOOKS_PERMISSION, "add") && <MakeRecurringButton kind="bill" templateId={b.id} defaultName={`${b.vendorName} bill`} />}
             {live && b.balanceDue > 0 && can(user, BOOKS_PERMISSION, "add") && <ButtonLink href={`${PURCHASES}/vendor-credits/new?billId=${b.id}`}>Vendor Credit</ButtonLink>}
-            {live && can(user, BOOKS_PERMISSION, "delete") && <VoidButton kind="bill" id={b.id} disabledReason={b.paid > 0 || b.creditsApplied > 0 ? "Void its payments and remove its credits first." : undefined} />}
+            {live && can(user, BOOKS_PERMISSION, "delete") && <VoidButton kind="bill" id={b.id} paidNote={b.paid > 0 || b.creditsApplied > 0} />}
             {live && b.balanceDue > 0 && can(user, BOOKS_PERMISSION, "add") && (
               <ButtonLink href={`${PURCHASES}/payments/new?vendorId=${b.vendorId}`} variant="primary">Record Payment</ButtonLink>
             )}
@@ -70,6 +70,7 @@ export default async function BillPage({ params }) {
               <Field label="Recorded by">{b.createdBy}</Field>
             </dl>
             <OriginalInvoices journalId={b.journalId} user={user} className="mt-4" />
+            <div className="mt-4"><RecordAttachments entity="bill" id={b.id} attachments={files.ok ? files.data ?? [] : []} canEdit={live && canEdit} /></div>
           </Card>
           <Card>
             <BooksTable>

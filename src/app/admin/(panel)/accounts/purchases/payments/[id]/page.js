@@ -12,6 +12,8 @@ import { BOOKS, BOOKS_PERMISSION, invoiceHref } from "@/components/admin/finance
 import { HistoryList, PURCHASES } from "@/components/admin/finance/purchases/purchase-parts";
 import { VoidButton } from "@/components/admin/finance/purchases/purchase-forms";
 import { PaymentMadePaper } from "@/components/admin/finance/purchases/payment-made-view";
+import { RecordAttachments } from "@/components/admin/finance/record-attachments";
+import { getAttachments } from "@/lib/services/admin/finance-banking";
 import { DocJournal, inr } from "@/components/admin/finance/sales/sales-view";
 
 export const metadata = { title: "Payment Made" };
@@ -29,8 +31,9 @@ export default async function PaymentMadePage({ params, searchParams }) {
   const { id } = await params;
   if (!(Number(id) > 0)) notFound();
   const sp = await searchParams;
-  const [result, list, history, meta] = await Promise.all([
+  const [result, list, history, meta, files] = await Promise.all([
     getVendorPayment(id, user), getVendorPayments({ page: sp.page }, user), getPurchaseHistory("vendor_payment", id, user), getPurchaseMeta(user),
+    getAttachments("vendor_payment", id, user),
   ]);
   if (!result.ok) return (<><PageHeader title="Payment Made" /><Notice tone="warning">{result.message}</Notice></>);
   const p = result.data;
@@ -118,6 +121,7 @@ export default async function PaymentMadePage({ params, searchParams }) {
           )}
           <PaymentMadePaper p={p} placeOfSupply={placeOfSupply} />
           {p.notes && <p className="mx-auto mt-4 max-w-[800px] text-[13px] text-ink-soft"><span className="font-medium text-ink">Notes:</span> {p.notes}</p>}
+          <div className="mx-auto mt-4 max-w-[800px]"><RecordAttachments entity="vendor_payment" id={p.id} attachments={files.ok ? files.data ?? [] : []} canEdit={live && can(user, BOOKS_PERMISSION, "edit")} /></div>
         </div>
 
         <DocJournal kind="Vendor Payment" date={p.journalDate ?? p.date} lines={p.journalLines ?? []} journal={p.journalId ? { id: p.journalId, no: p.journalNo } : null}

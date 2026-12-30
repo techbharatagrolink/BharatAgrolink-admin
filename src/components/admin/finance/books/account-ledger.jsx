@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { FileText } from "lucide-react";
+import { FileText, Paperclip } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { BOOKS, money, sourceLabel, txnType } from "@/components/admin/finance/books/books-parts";
+import { BOOKS, invoiceHref, money, sourceLabel, txnType } from "@/components/admin/finance/books/books-parts";
 
 /*
  * Account Transactions of one account (the general ledger report): opening balance "As On", every posted line
@@ -82,6 +82,9 @@ export function AccountLedger({ d, showAccountColumn: wantAccountColumn = true }
                     <div className="text-[12px] text-ink-soft">{l.description || l.narration}</div>
                     {l.hasDocuments && (
                       <a href={`${BOOKS}/transactions/${l.journalId}`} target="_blank" rel="noopener noreferrer" title="Transaction details" className={cn(blue, "mt-1 inline-flex")}><FileText className="size-3.5" /></a>
+                    )}
+                    {l.fileKey && (
+                      <a href={invoiceHref({ docKey: l.fileKey })} target="_blank" rel="noopener noreferrer" title="Original invoice (PDF)" className={cn(blue, "ml-2 mt-1 inline-flex")}><Paperclip className="size-3.5" /></a>
                     )}
                   </td>
                   <td className={cn(ztd, "whitespace-nowrap")}>{txnType(l.source)}<div className="text-[11px] text-ink-muted">{sourceLabel(l.source)}</div></td>

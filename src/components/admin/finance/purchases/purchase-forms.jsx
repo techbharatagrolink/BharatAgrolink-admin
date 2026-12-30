@@ -433,6 +433,12 @@ export function BillForm({ bill, meta, vendors: vendorList, items, variant = "bi
         {errors.lines && <p className="px-5 text-xs text-danger-ink">{errors.lines}</p>}
         <div className="flex flex-wrap justify-between gap-4 px-5 py-4">
           <Button type="button" variant="secondary" size="sm" onClick={() => setV((s) => ({ ...s, lines: [...s.lines, { ...blankLine }] }))}><Plus className="size-4" />Add New Row</Button>
+          {items.length === 0 && (
+            <p className="mt-2 text-xs text-ink-soft">
+              No purchase items yet: this list shows the Items that have Purchase Information ticked (as in Zoho).
+              Add one in <a href="/admin/accounts/items" target="_blank" rel="noopener noreferrer" className="text-[#408dfb] hover:underline">Items</a>, or leave it blank and just pick the account.
+            </p>
+          )}
           <div className="w-full max-w-sm space-y-2 rounded-md bg-surface px-4 py-3 text-sm">
             <div className="flex justify-between"><span>Sub Total</span><span className="tabular">{fmt(totals.sub)}</span></div>
             <div className="flex items-center justify-between gap-2"><span>Discount (₹)</span><Input type="number" min="0" step="0.01" value={v.discount} onChange={set("discount")} className="w-28 text-right" /></div>
@@ -574,7 +580,7 @@ export function PaymentForm({ meta, vendors: vendorList, bills, vendorId: initia
 
 /* ---------------- void ---------------- */
 
-export function VoidButton({ kind, id, label = "Void", disabledReason }) {
+export function VoidButton({ kind, id, label = "Delete", disabledReason, paidNote = false }) {
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   const { notify } = useToast();
@@ -584,11 +590,11 @@ export function VoidButton({ kind, id, label = "Void", disabledReason }) {
     <>
       <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>{label}</Button>
       <ConfirmDialog open={open} onClose={() => setOpen(false)} title={`${label} this ${kind === "payment" ? "payment" : kind}?`}
-        description="Its ledger entry is reversed with a mirror entry. The record stays, marked void." confirmLabel={label} requireReason loading={pending}
+        description={`Its ledger entry is cancelled with a mirror (reversal) entry, as books cannot erase an entry; the record stays, marked Void.${paidNote ? " The payments on this bill stay and become an advance to the provider (unused credit); credits applied come off." : ""}`} confirmLabel={label} requireReason loading={pending}
         onConfirm={(reason) => start(async () => {
           const r = await voidPurchaseAction(kind, id, reason);
           if (!r.ok) { notify({ tone: "error", message: r.message }); return; }
-          notify({ tone: "success", message: "Voided; the entry is reversed." });
+          notify({ tone: "success", message: "Deleted (void); the entry is reversed." });
           setOpen(false);
           router.refresh();
         })} />
