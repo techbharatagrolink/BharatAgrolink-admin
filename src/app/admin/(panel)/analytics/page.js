@@ -104,11 +104,7 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
                 title="Website Data"
                 description="First-party storefront activity (platform = web)"
                 actions={
-                  platform === "all" ? (
-                    <ButtonLink href={platformHref("web")} size="xs" variant="outline">Filter Website</ButtonLink>
-                  ) : (
-                    <ButtonLink href={`/admin/analytics/visitors?from=${range.from}&to=${range.to}&platform=web`} size="xs" variant="outline">Website Visitor Journey</ButtonLink>
-                  )
+                  <ButtonLink href={`/admin/analytics/visitors?from=${range.from}&to=${range.to}&platform=web`} size="xs" variant="outline">Website Visitor Journey</ButtonLink>
                 }
               />
               <CardBody className="grid grid-cols-3 gap-3 text-sm">
