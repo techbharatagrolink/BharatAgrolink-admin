@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
-import { AnalyticsLoadState, DEVICE_LABELS, LocationCell, RangeNote, Tip, analyticsPage, TrafficSource, locationText, originLabel, rangeParams } from "@/components/admin/analytics/analytics-parts";
+import { AnalyticsLoadState, DEVICE_LABELS, LocationCell, PLATFORM_OPTIONS, RangeNote, Tip, analyticsPage, TrafficSource, locationText, originLabel, platformParam, rangeParams } from "@/components/admin/analytics/analytics-parts";
 
 import { ResetFiltersOnReload } from "@/components/data-table/reset-on-reload";
 import { FilterForm } from "@/components/data-table/filter-form";
@@ -38,11 +38,12 @@ export default async function VisitorJourneyListPage({ searchParams }) {
   if (page.denied) return page.denied;
 
   const type = TYPES.some((t) => t.value === sp.type) ? sp.type : "all";
+  const platform = platformParam(sp) ?? "all";
   const q = typeof sp.q === "string" ? sp.q.slice(0, 100) : "";
   const ctype = CUSTOMER_TYPES.includes(sp.ctype) ? sp.ctype : "";
   const rto = sp.rto === "1";
   const pageNo = Math.max(1, Number(sp.page) || 1);
-  const result = await loadAnalytics(page.user, "visitors", { ...rangeParams(sp), q: q || undefined, type, ctype: ctype || undefined, rto: rto ? "1" : undefined, page: pageNo });
+  const result = await loadAnalytics(page.user, "visitors", { ...rangeParams(sp), platform: platform === "all" ? undefined : platform, q: q || undefined, type, ctype: ctype || undefined, rto: rto ? "1" : undefined, page: pageNo });
   const blocked = AnalyticsLoadState({ result, what: "visitors" });
   if (blocked)
     return (
@@ -57,8 +58,8 @@ export default async function VisitorJourneyListPage({ searchParams }) {
   const allCount = typeCounts.reduce((sum, t) => sum + t.visitors, 0);
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const link = (changes) => {
-    const params = new URLSearchParams({ from: range.from, to: range.to, type, ...(q ? { q } : {}), ...(ctype ? { ctype } : {}), ...(rto ? { rto: "1" } : {}), ...changes });
-    for (const [k, v] of [...params]) if (!v || (k === "type" && v === "all") || (k === "page" && v === "1")) params.delete(k);
+    const params = new URLSearchParams({ from: range.from, to: range.to, type, ...(platform !== "all" ? { platform } : {}), ...(q ? { q } : {}), ...(ctype ? { ctype } : {}), ...(rto ? { rto: "1" } : {}), ...changes });
+    for (const [k, v] of [...params]) if (!v || (k === "type" && v === "all") || (k === "platform" && v === "all") || (k === "page" && v === "1")) params.delete(k);
     return `/admin/analytics/visitors?${params}`;
   };
 
@@ -67,11 +68,27 @@ export default async function VisitorJourneyListPage({ searchParams }) {
       {page.header(range)}
       <RangeNote range={{ ...range, comparison: null }} />
 
+      <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Platform">
+        <span className="mr-1 text-xs font-medium text-ink-soft">Platform:</span>
+        {PLATFORM_OPTIONS.map((opt) => (
+          <ButtonLink
+            key={opt.value}
+            href={link({ platform: opt.value, page: "1" })}
+            size="xs"
+            variant={platform === opt.value ? "primary" : "outline"}
+            aria-pressed={platform === opt.value}
+          >
+            {opt.value === "android" ? "App Visitor Journey (Android)" : opt.label}
+          </ButtonLink>
+        ))}
+      </div>
+
       <Card>
         <FilterForm method="get" action="/admin/analytics/visitors" className="ba-btn-row flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
-          <ResetFiltersOnReload keys={["ctype", "q", "rto", "type", "page"]} />
+          <ResetFiltersOnReload keys={["platform", "ctype", "q", "rto", "type", "page"]} />
           <input type="hidden" name="from" value={range.from} />
           <input type="hidden" name="to" value={range.to} />
+          {platform !== "all" && <input type="hidden" name="platform" value={platform} />}
           {type !== "all" && <input type="hidden" name="type" value={type} />}
           {ctype && <input type="hidden" name="ctype" value={ctype} />}
           {rto && <input type="hidden" name="rto" value="1" />}
@@ -156,6 +173,21 @@ export default async function VisitorJourneyListPage({ searchParams }) {
             { key: "searches", label: "Searches", render: (r) => formatNumber(r.searches) },
             { key: "cartAdds", label: "Cart Adds", render: (r) => formatNumber(r.cartAdds) },
             { key: "orders", label: "Orders", render: (r) => (r.orders ? <span className="font-medium text-success-ink">{formatNumber(r.orders)}</span> : "0"), exportValue: (r) => r.orders },
+            {
+              key: "platform",
+              label: "Platform",
+              render: (r) => {
+                const plats = r.platforms?.length ? r.platforms : [];
+                if (!plats.length) return <span className="text-ink-muted">—</span>;
+                return (
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    {plats.includes("android") && <Badge tone="brand">Android App{r.appVersion ? ` v${r.appVersion}` : ""}</Badge>}
+                    {plats.includes("web") && <Badge tone="info">Website</Badge>}
+                  </span>
+                );
+              },
+              exportValue: (r) => (r.platforms ?? []).join(", "),
+            },
             { key: "device", label: "Device", render: (r) => DEVICE_LABELS[r.device] ?? r.device ?? "—", exportValue: (r) => DEVICE_LABELS[r.device] ?? r.device ?? "" },
             { key: "source", label: "Traffic Source", render: (r) => <TrafficSource row={r} />, exportValue: (r) => originLabel(r) },
             { key: "firstSeen", label: "First Visit", render: (r) => formatDateTime(r.firstSeen), exportValue: (r) => r.firstSeen },

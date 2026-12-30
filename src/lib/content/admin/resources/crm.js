@@ -12,8 +12,9 @@ export const crmResources = {
     api: "GET /api/crm_leads/* → /api/admin/crm/leads",
     search: "Search name, mobile, crop or city",
     searchFields: ["name", "mobile", "crop", "city", "id", "code", "productInterest"],
-    filterFields: ["status", "priority", "source", "assignedTo", "customerType", "cameBack"],
+    filterFields: ["sourcePlatform", "status", "priority", "source", "assignedTo", "customerType", "cameBack"],
     filters: [
+      { key: "sourcePlatform", label: "Platform", options: ["Website", "Android App"] },
       { key: "priority", label: "Priority", options: ["Hot", "Warm", "Cold"] },
       { key: "customerType", label: "Farmer / Dealer", options: ["Farmer", "Dealer", "Retailer", "Distributor", "Others"] },
       {
@@ -41,6 +42,8 @@ export const crmResources = {
       { key: "cameBack", label: "Came back", type: "badge", titleKey: "cameBackBasis", tones: { "Came back": "warning", "Expert booked": "danger" } },
       { key: "lastActiveAt", label: "Last on site", type: "datetime", sortable: true },
       { key: "name", label: "Customer", width: 180 },
+      { key: "sourcePlatform", label: "Platform", type: "badge", tones: { "Android App": "brand", Website: "info" } },
+      { key: "source", label: "Source" },
       // who they are, from the website account + orders (API lead-profile.js customerLabel); hover for the numbers
       { key: "customerLabel", label: "Customer type", type: "badge", titleKey: "customerLabelBasis", tones: { Guest: "neutral", Registered: "info", "First-time Buyer": "brand", "Repeat Customer": "success", "Loyal Customer": "success" } },
       { key: "customerFlag", label: "RTO flag", type: "badge", titleKey: "customerLabelBasis", tones: { "RTO risk": "danger" } },
@@ -76,7 +79,6 @@ export const crmResources = {
       { key: "agentNotes", label: "Agent notes", width: 220, wrap: true },
       { key: "orderValue", label: "Order value", type: "currency", sortable: true },
       { key: "systemStatus", label: "System status", type: "status" },
-      { key: "source", label: "Source" },
     ],
     rowActions: [
       { id: "editLead", label: "Edit lead", permission: "edit", kind: "form", leadEdit: true },

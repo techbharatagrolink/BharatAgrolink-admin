@@ -5,7 +5,8 @@ import { StatCard, StatGrid } from "@/components/ui/page";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { BarChart, DonutChart, LineChart } from "@/components/charts/charts";
 import { MiniTable } from "@/components/admin/dashboard/range-switch";
-import { AnalyticsLoadState, AxisFrame, ComputedNote, DEVICE_LABELS, EVENT_LABELS, PAGE_LABELS, RangeNote, Tip, TrackingNote, analyticsPage, rangeParams } from "@/components/admin/analytics/analytics-parts";
+import { ButtonLink } from "@/components/ui/button";
+import { AnalyticsLoadState, AxisFrame, ComputedNote, DEVICE_LABELS, EVENT_LABELS, PAGE_LABELS, PLATFORM_OPTIONS, RangeNote, Tip, TrackingNote, analyticsPage, platformParam, rangeParams } from "@/components/admin/analytics/analytics-parts";
 import { UrlSelect } from "@/components/admin/analytics/analytics-controls";
 import { Suspense } from "react";
 export const metadata = { title: "Behaviour Overview" };
@@ -27,7 +28,8 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
   const page = await analyticsPage({ screen: "overview", title: "Behaviour Overview", description: "Website traffic, conversion and order outcomes for the selected period.", searchParams: sp });
   if (page.denied) return page.denied;
 
-  const result = await loadAnalytics(page.user, "overview", rangeParams(sp));
+  const platform = platformParam(sp) ?? "all";
+  const result = await loadAnalytics(page.user, "overview", { ...rangeParams(sp), platform: platform === "all" ? undefined : platform });
   const blocked = AnalyticsLoadState({ result, what: "the behaviour overview" });
   if (blocked)
     return (
@@ -37,7 +39,12 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
       </>
     );
 
-  const { range, trackingSince, kpis: k, changes: c, trend, hourly, sources: rawSources, channels, devices, pages, events, visitorMix, computed } = result.data;
+  const { range, byPlatform, trackingSince, kpis: k, changes: c, trend, hourly, sources: rawSources, channels, devices, pages, events, visitorMix, computed } = result.data;
+  const platformHref = (next) => {
+    const q = new URLSearchParams({ from: range.from, to: range.to });
+    if (next !== "all") q.set("platform", next);
+    return `/admin/analytics?${q}`;
+  };
   // Sales and Operations team members see their part only (the API leaves the rest out): no money for sales, no traffic for operations.
   const { hideMoney = false, hideTraffic = false } = result.data.access ?? {};
   // An API version without channels sends { source, sessions } rows: show them as they are instead of blank cells.
@@ -73,6 +80,66 @@ export default async function AnalyticsOverviewPage({ searchParams }) {
       {page.header(range)}
       <RangeNote range={range} />
       <TrackingNote range={range} since={trackingSince} />
+
+      <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Platform">
+        <span className="mr-1 text-xs font-medium text-ink-soft">Data Source:</span>
+        {PLATFORM_OPTIONS.map((opt) => (
+          <ButtonLink
+            key={opt.value}
+            href={platformHref(opt.value)}
+            size="xs"
+            variant={platform === opt.value ? "primary" : "outline"}
+            aria-pressed={platform === opt.value}
+          >
+            {opt.value === "web" ? "Website Data" : opt.value === "android" ? "Android App Data" : opt.label}
+          </ButtonLink>
+        ))}
+      </div>
+
+      {!hideTraffic && byPlatform && (
+        <div className={platform === "all" ? "mb-4 grid gap-4 md:grid-cols-2" : "mb-4 grid gap-4"}>
+          {(platform === "all" || platform === "web") && (
+            <Card>
+              <CardHeader
+                title="Website Data"
+                description="First-party storefront activity (platform = web)"
+                actions={
+                  platform === "all" ? (
+                    <ButtonLink href={platformHref("web")} size="xs" variant="outline">Filter Website</ButtonLink>
+                  ) : (
+                    <ButtonLink href={`/admin/analytics/visitors?from=${range.from}&to=${range.to}&platform=web`} size="xs" variant="outline">Website Visitor Journey</ButtonLink>
+                  )
+                }
+              />
+              <CardBody className="grid grid-cols-3 gap-3 text-sm">
+                <div><div className="text-xs text-ink-muted">Visitors</div><div className="font-semibold tabular">{formatNumber(byPlatform.web?.visitors ?? 0)}</div></div>
+                <div><div className="text-xs text-ink-muted">Sessions</div><div className="font-semibold tabular">{formatNumber(byPlatform.web?.sessions ?? 0)}</div></div>
+                <div><div className="text-xs text-ink-muted">Conversion</div><div className="font-semibold tabular">{formatPercent(byPlatform.web?.conversionPct)}</div></div>
+                <div><div className="text-xs text-ink-muted">Product Views</div><div className="font-semibold tabular">{formatNumber(byPlatform.web?.productViews ?? 0)}</div></div>
+                <div><div className="text-xs text-ink-muted">Add to Cart</div><div className="font-semibold tabular">{formatNumber(byPlatform.web?.addToCart ?? 0)}</div></div>
+                <div><div className="text-xs text-ink-muted">Orders</div><div className="font-semibold tabular">{formatNumber(byPlatform.web?.purchaseSessions ?? 0)}</div></div>
+              </CardBody>
+            </Card>
+          )}
+          {(platform === "all" || platform === "android") && (
+            <Card>
+              <CardHeader
+                title="Android App Data"
+                description="First-party mobile app activity (platform = android)"
+                actions={<ButtonLink href={`/admin/analytics/visitors?from=${range.from}&to=${range.to}&platform=android`} size="xs" variant="outline">App Visitor Journey</ButtonLink>}
+              />
+              <CardBody className="grid grid-cols-3 gap-3 text-sm">
+                <div><div className="text-xs text-ink-muted">App Visitors</div><div className="font-semibold tabular">{formatNumber(byPlatform.android?.visitors ?? 0)}</div></div>
+                <div><div className="text-xs text-ink-muted">Sessions</div><div className="font-semibold tabular">{formatNumber(byPlatform.android?.sessions ?? 0)}</div></div>
+                <div><div className="text-xs text-ink-muted">First Opens</div><div className="font-semibold tabular">{formatNumber(byPlatform.android?.firstOpens ?? 0)}</div></div>
+                <div><div className="text-xs text-ink-muted">Product Views</div><div className="font-semibold tabular">{formatNumber(byPlatform.android?.productViews ?? 0)}</div></div>
+                <div><div className="text-xs text-ink-muted">Add to Cart</div><div className="font-semibold tabular">{formatNumber(byPlatform.android?.addToCart ?? 0)}</div></div>
+                <div><div className="text-xs text-ink-muted">Orders</div><div className="font-semibold tabular">{formatNumber(byPlatform.android?.purchaseSessions ?? 0)}</div></div>
+              </CardBody>
+            </Card>
+          )}
+        </div>
+      )}
 
       <StatGrid>
         {!hideTraffic && (
