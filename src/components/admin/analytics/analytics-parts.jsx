@@ -27,6 +27,17 @@ export const ANALYTICS_SCREENS = [
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+export const PLATFORM_OPTIONS = [
+  { value: "all", label: "All Platforms" },
+  { value: "web", label: "Website" },
+  { value: "android", label: "Android App" },
+];
+
+/** The ?platform=web|android of a page, if set. */
+export function platformParam(sp) {
+  return sp?.platform === "web" || sp?.platform === "android" ? sp.platform : undefined;
+}
+
 /** The ?from&to of a page, only when both look like dates (the API validates and clamps the rest). */
 export function rangeParams(sp) {
   return { from: DAY.test(sp?.from ?? "") ? sp.from : undefined, to: DAY.test(sp?.to ?? "") ? sp.to : undefined };
@@ -55,6 +66,8 @@ export async function analyticsPage({ screen, title, description, searchParams, 
   const r = rangeParams(searchParams);
   if (r.from) keep.set("from", r.from);
   if (r.to) keep.set("to", r.to);
+  const plat = platformParam(searchParams);
+  if (plat) keep.set("platform", plat);
   const suffix = keep.size ? `?${keep.toString()}` : "";
   const screens = access.full ? ANALYTICS_SCREENS : ANALYTICS_SCREENS.filter((s) => ANALYTICS_TEAM_SCREENS.includes(s.value));
   return {
