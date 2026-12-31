@@ -72,6 +72,7 @@ const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&a
 
 const ICONS = {
   home: '<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+  area: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>',
   hub: '<path d="M3 21V9l9-5 9 5v12M7 21v-9h10v9M7 16.5h10"/>',
   store: '<path d="M4 4h16l1.5 5a3 3 0 0 1-2.5 2.9V20H5v-8.1A3 3 0 0 1 2.5 9zM9 20v-5h6v5"/>',
 };

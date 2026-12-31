@@ -32,7 +32,7 @@ const PURPOSES = [
 const PICKED = "Place picked on the map";
 const HERE = "My current place";
 const ROUGH_METRES = 150;
-const COLORS = { place: "#dc2626", nearest: "#15803d", inCharge: "#7c3aed", hub: "#2563eb" };
+const COLORS = { place: "#dc2626", area: "#d97706", nearest: "#15803d", inCharge: "#7c3aed", hub: "#2563eb" };
 
 const km = (hub) => (hub?.roadKm != null ? `${hub.roadKm} km by road` : hub?.straightKm != null ? `${hub.straightKm} km straight line` : null);
 const mins = (m) => (m == null ? "—" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`);
@@ -91,6 +91,9 @@ function RouteEnd({ icon, color, label, name, detail }) {
   );
 }
 
+/** Runs a server call again once: a call can get lost while a new version goes live. */
+const twice = (call) => call().catch(() => call());
+
 const placeText = (place) => [place.area, place.district, place.state].filter(Boolean).join(", ") + (place.pin ? ` (PIN ${place.pin})` : "");
 
 /** The location is nowhere near the PIN: one of them is wrong, so no hub is suggested until it is corrected. */
@@ -145,6 +148,15 @@ function Result({ data, point, onUsePin, onCheckPin, onClearLocation }) {
           </div>
         </div>
       )}
+      {data.pinArea && (
+        <div className="flex gap-3 rounded-lg bg-surface-muted p-3">
+          <MapPin className="mt-0.5 size-4.5 shrink-0" style={{ color: COLORS.area }} aria-hidden />
+          <div className="min-w-0">
+            <p className="text-micro font-medium text-ink-muted">Area of this PIN (approximate)</p>
+            <p className="text-sm font-medium text-ink">{data.pinArea.offices.slice(0, 6).join(", ") || pin.district || pin.pin}</p>
+          </div>
+        </div>
+      )}
       {pin.status === "REVIEW" && pin.remark && <p className="text-small text-ink-soft">Delhivery remark: {pin.remark}</p>}
       {blocked ? (
         <Notice tone="danger">Delhivery is not serving this PIN now. Use another courier.</Notice>
@@ -160,7 +172,7 @@ function Result({ data, point, onUsePin, onCheckPin, onClearLocation }) {
       )}
       {wrongPlace && <WrongPlace data={data} onUsePin={onUsePin} onClearLocation={onClearLocation} />}
       {data.addressNotFound && (
-        <Notice tone="warning">“{data.addressNotFound}” was not found near PIN {pin.pin}, so distances are from the PIN&apos;s own hub. Click the customer&apos;s place on the map for the exact distance.</Notice>
+        <Notice tone="warning">“{data.addressNotFound}” was not found near PIN {pin.pin}, so distances are from {data.pinArea ? "the middle of the PIN area" : "the PIN's own hub"}. Click the customer&apos;s place on the map for the exact distance.</Notice>
       )}
       {data.searched && (
         data.searched.leftOut ? (
@@ -183,7 +195,7 @@ function Result({ data, point, onUsePin, onCheckPin, onClearLocation }) {
             note={nearestHub.certain ? null : nearestHub.basis === "road" ? "Nearest of the hubs checked. Another hub could be nearer." : "Road distance is not available, so this is by straight line."}
           />
         ) : (
-          summary.locationMissing && <p className="text-sm text-ink-muted">To see the distance to the {data.purpose === "pickup" ? "seller" : "customer"}, click their place on the map and press Check.</p>
+          summary.locationMissing && <p className="text-sm text-ink-muted">{data.pinArea ? "Distances are from the middle of the PIN area. For the exact distance" : "To see the distance"} to the {data.purpose === "pickup" ? "seller" : "customer"}, click their place on the map and press Check.</p>
         )}
         {hubInCharge && !(nearestHub && data.nearestIsInCharge) && (
           <HubLine
@@ -265,9 +277,9 @@ export function DeliveryIntel({ mapKey }) {
     setPickedHub(null);
     let answer;
     try {
-      answer = await assessLocationAction(input);
+      answer = await twice(() => assessLocationAction(input));
     } catch {
-      answer = { ok: false, message: "The delivery check could not be reached. Please try again." };
+      answer = { ok: false, message: "The delivery check could not be reached. Refresh the page and try again." };
     }
     if (latest.current !== run) return;
     if (answer.ok && !input.pin && answer.data.pin.pin) {
@@ -319,7 +331,7 @@ export function DeliveryIntel({ mapKey }) {
     const run = ++latest.current;
     setFinding(true);
     setCustomerError("");
-    const answer = await findCustomerAction(customerText).catch(() => ({ ok: false, message: "The customer could not be looked up. Please try again." }));
+    const answer = await twice(() => findCustomerAction(customerText)).catch(() => ({ ok: false, message: "The customer could not be looked up. Refresh the page and try again." }));
     setFinding(false);
     if (latest.current !== run) return;
     if (!answer.ok) return setCustomerError(answer.message);
@@ -339,8 +351,9 @@ export function DeliveryIntel({ mapKey }) {
   const data = result?.ok ? result.data : null;
   const hubs = useMemo(() => (data && data.pinMatch !== "far" ? data.hubs : []), [data]);
   const fromPinHub = data?.measuredFrom === "pin_hub";
+  const area = data?.pinArea ?? null; // PIN only: the middle of the PIN's area, not the customer's place
   // PIN only: the hub(s) serving the PIN come first, as on delhivery.com, then the others around it.
-  const serving = fromPinHub ? data.websiteHubsForPin : [];
+  const serving = fromPinHub || area ? data.websiteHubsForPin : [];
   const isServing = (hub) => serving.some((h) => h.code === hub.code);
   const rows = [...serving, ...hubs.filter((h) => !isServing(h))];
 
@@ -348,15 +361,15 @@ export function DeliveryIntel({ mapKey }) {
   // is known; the other way round for a pickup. Same ends and direction as the distances in the list.
   const line = useMemo(() => {
     if (!data || data.pinMatch === "far") return null;
-    const end = fromPinHub ? (data.hubInCharge?.hub ?? data.websiteHubsForPin[0]) : point;
+    const end = fromPinHub ? (data.hubInCharge?.hub ?? data.websiteHubsForPin[0]) : (point ?? area);
     const candidates = [...hubs, ...(fromPinHub ? [] : data.websiteHubsForPin)];
-    const hub = candidates.find((h) => h.code === pickedHub) ?? hubs[0];
+    const hub = candidates.find((h) => h.code === pickedHub) ?? (area ? data.hubInCharge?.hub : null) ?? hubs[0];
     if (!end || !hub) return null;
     const a = { lat: hub.lat, lng: hub.lng };
     const b = { lat: end.lat, lng: end.lng };
     const [from, to] = data.purpose === "pickup" ? [b, a] : [a, b];
     return { key: [hub.code, from.lat, from.lng, to.lat, to.lng].join(), code: hub.code, hub, from, to };
-  }, [data, hubs, fromPinHub, point, pickedHub]);
+  }, [data, hubs, fromPinHub, area, point, pickedHub]);
 
   useEffect(() => {
     if (!line) return undefined;
@@ -399,21 +412,28 @@ export function DeliveryIntel({ mapKey }) {
         big: nearest || inCharge,
         label: data.pinMatch !== "far" && h.roadKm != null ? `${h.roadKm} km` : null,
         // With a location, start close enough to see its route; with a PIN only, show the area.
-        fit: nearest || inCharge || !hubs.length || (fromPinHub && i < 5),
+        fit: nearest || inCharge || !hubs.length || ((fromPinHub || area) && i < 5),
         title: h.name,
-        detail: [data.pinMatch === "far" ? null : fromPinHub && km(h) ? `${km(h)} from ${data.pinHubName}` : km(h), nearest && "Nearest hub", inCharge && "Hub in charge"].filter(Boolean).join(" · "),
+        detail: [data.pinMatch === "far" ? null : fromPinHub && km(h) ? `${km(h)} from ${data.pinHubName}` : area && km(h) ? `${km(h)} from the PIN area` : km(h), nearest && "Nearest hub", inCharge && "Hub in charge"].filter(Boolean).join(" · "),
       });
     });
     if (point) list.push({ id: "place", ...point, icon: purpose === "pickup" ? "store" : "home", color: COLORS.place, big: true, name: data?.place?.area || (purpose === "pickup" ? "Seller" : "Customer"), title: purpose === "pickup" ? "Seller pickup location" : "Customer location", detail: data?.place?.address || "" });
+    else if (area) list.push({ id: "place", lat: area.lat, lng: area.lng, icon: "area", color: COLORS.area, big: true, name: `PIN ${data.pin.pin} area`, title: `PIN ${data.pin.pin} area (approximate)`, detail: area.offices.slice(0, 6).join(", ") });
     return list.sort((a, b) => Number(a.big) - Number(b.big) || (b.text ?? 0) - (a.text ?? 0)); // the important pins and the nearer hubs on top
-  }, [data, hubs, fromPinHub, point, purpose]);
+  }, [data, hubs, fromPinHub, area, point, purpose]);
 
   // PIN only: keep the whole area in view until a hub is picked. Otherwise show the full route.
   const fitRoute = shownRoute && (pickedHub || !fromPinHub);
   const fitTo = fitRoute ? shownRoute.path.map(([lng, lat]) => ({ lat, lng })) : markers.filter((m) => m.fit !== false);
 
   const who = purpose === "pickup" ? "Seller" : "Customer";
-  const spot = {
+  const spot = area ? {
+    icon: MapPin,
+    color: COLORS.area,
+    label: "PIN area (approximate)",
+    name: [`PIN ${data.pin.pin}`, data.pin.district].filter(Boolean).join(", "),
+    detail: area.offices.slice(0, 6).join(", "),
+  } : {
     icon: purpose === "pickup" ? Store : House,
     color: COLORS.place,
     label: `${who} location`,
@@ -518,7 +538,7 @@ export function DeliveryIntel({ mapKey }) {
               onMarker={(id) => id !== "place" && setPickedHub(id)}
             />
           <ul className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-4 py-2.5 text-small text-ink-soft">
-            {[[COLORS.place, who], [COLORS.nearest, "Nearest hub"], [COLORS.inCharge, "Hub in charge"], [COLORS.hub, "Other hubs (click one to see its route)"]].map(([color, label]) => (
+            {[area ? [COLORS.area, "PIN area (approximate)"] : [COLORS.place, who], [COLORS.nearest, "Nearest hub"], [COLORS.inCharge, "Hub in charge"], [COLORS.hub, "Other hubs (click one to see its route)"]].map(([color, label]) => (
               <li key={label} className="flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: color }} aria-hidden />{label}</li>
             ))}
           </ul>
@@ -527,9 +547,9 @@ export function DeliveryIntel({ mapKey }) {
       {rows.length > 0 && (
         <Card>
           <CardHeader
-            title={fromPinHub ? `Delhivery hubs for PIN ${data.pin.pin} (${rows.length})` : `Nearby Delhivery hubs (${hubs.length})`}
+            title={fromPinHub || area ? `Delhivery hubs for PIN ${data.pin.pin} (${rows.length})` : `Nearby Delhivery hubs (${hubs.length})`}
             description={[
-              fromPinHub ? `${serving.map((h) => h.name).join(", ")} ${serving.length > 1 ? "serve" : "serves"} this PIN. The others are nearby: their distance is from ${data.pinHubName}, not from the ${purpose === "pickup" ? "seller" : "customer"}.` : `Sorted by road distance, ${purpose === "pickup" ? "seller to hub" : "hub to customer"}.`,
+              area ? `${serving.length ? `${serving.map((h) => h.name).join(", ")} ${serving.length > 1 ? "serve" : "serves"} this PIN. ` : ""}Distances are from the middle of the PIN area, not from the exact address.` : fromPinHub ? `${serving.map((h) => h.name).join(", ")} ${serving.length > 1 ? "serve" : "serves"} this PIN. The others are nearby: their distance is from ${data.pinHubName}, not from the ${purpose === "pickup" ? "seller" : "customer"}.` : `Sorted by road distance, ${purpose === "pickup" ? "seller to hub" : "hub to customer"}.`,
               data.summary.routed < data.summary.found && `Road distance found for ${data.summary.routed} of ${data.summary.found} hubs.`,
             ].filter(Boolean).join(" ")}
           />
@@ -548,13 +568,13 @@ export function DeliveryIntel({ mapKey }) {
                   </span>
                 ),
               },
-              { key: "roadKm", label: "Road km", render: (r) => r.roadKm ?? (isServing(r) ? "—" : "Not available") },
+              { key: "roadKm", label: "Road km", render: (r) => r.roadKm ?? (fromPinHub && isServing(r) ? "—" : "Not available") },
               {
                 key: "route",
                 label: "Route",
                 export: false,
                 render: (r) =>
-                  isServing(r) ? "—" : (
+                  fromPinHub && isServing(r) ? "—" : (
                     <Button size="sm" variant={line?.code === r.code ? "primary" : "secondary"} aria-pressed={line?.code === r.code} onClick={(e) => { e.stopPropagation(); showRoute(r.code); }}>
                       <Route className="size-3.5" aria-hidden /> {line?.code === r.code ? "On map" : "Show"}
                     </Button>
